@@ -1,4 +1,0 @@
-interface:
-  display_name: "Поле • Sentinel-2"
-  short_description: "Проверить снимки, маску облаков и расчёт NDVI"
-  default_prompt: "Используй $case24-ndvi для воспроизведения сравнения двух сезонов."

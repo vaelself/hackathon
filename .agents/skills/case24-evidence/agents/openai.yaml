@@ -1,4 +1,0 @@
-interface:
-  display_name: "Поле • Источники"
-  short_description: "Сверить распоряжение, правила НСА и данные района"
-  default_prompt: "Используй $case24-evidence для проверки карточки события и ссылок."
