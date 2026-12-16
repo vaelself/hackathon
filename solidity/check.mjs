@@ -1,0 +1,419 @@
+// Сверка Solidity-версии с JS-ядром. Одни и те же заявки проходят через submit из src/wallet.js
+// и через submit контракта в EVM. Сравнивается ответ целиком, любое расхождение — код выхода 1.
+import { readFileSync, writeFileSync } from 'node:fs'
+import { id } from 'ethers'
+import { createContract } from '../src/wallet.js'
+import { reference } from '../src/reference.js'
+import { applyPatch } from '../src/traps.js'
+import { compile, createChain, embed, encodeInput, file, readResult, settings, sizeLimit } from './lib.mjs'
+
+// Дата рассмотрения закреплена, чтобы прогон повторялся. Передаётся и в JS, и в контракт.
+const AS_OF = '2026-12-16'
+const MAX_SAFE = Number.MAX_SAFE_INTEGER
+
+const load = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url), 'utf8'))
+const scenario = number => load('data/scenarios/' + number + '.json')
+const expected = load('tests/expected.json')
+const trapsExpected = load('tests/traps.expected.json')
+const traps = load('data/traps/variants.json')
+const base = () => load('data/' + traps.base)
+const vary = patch => applyPatch(base(), patch)
+const doc = (input, name) => input.evidence.find(record => record.id === name)
+const edit = change => {
+  const input = base()
+  change(input)
+  return input
+}
+const without = (input, ...names) => {
+  input.evidence = input.evidence.filter(record => !names.includes(record.id))
+  return input
+}
+const renamed = (input, policyId) => {
+  input.policy.id = doc(input, 'POLICY').policyId = policyId
+  return input
+}
+
+// ── Набор входов. want — ожидание, с которым сверяется JS-ядро до сравнения с контрактом.
+
+const cases = []
+const single = (group, name, input, want, extra = {}) => cases.push({ group, name, steps: [{ input, want }], ...extra })
+const chain = (name, steps) => cases.push({ group: 'Цепочка', name, steps })
+
+for (const [number, want] of Object.entries(expected)) {
+  single('Сценарий', number, scenario(number),
+    { decision: want.decision, state: want.state, amountKopecks: String(want.amountKopecks) })
+}
+single('Ловушка', 'own.json', load('data/traps/own.json'), trapsExpected.own)
+for (const variant of traps.variants) {
+  single('Вариант', variant.id + ' · ' + variant.title, vary(variant.patch), trapsExpected[variant.id])
+}
+
+const waiting = { decision: 'NOT_ENOUGH_DATA', state: 'WAITING_DATA', creditedKopecks: '0', balanceKopecks: '0', duplicate: false }
+const paid = { decision: 'PAY_ADVANCE', state: 'ADVANCE_PAID', amountKopecks: '60000000', creditedKopecks: '60000000', balanceKopecks: '60000000', duplicate: false }
+const replay = { ...paid, creditedKopecks: '0', duplicate: true }
+chain('04 → 01 → 01', [
+  { label: '04 · ожидание', input: scenario('04'), want: waiting },
+  { label: '01 · выплата 600 000 ₽', input: scenario('01'), want: paid },
+  { label: '01 · повтор без начисления', input: scenario('01'), want: replay },
+])
+chain('04 → 04 → 01', [
+  { label: '04 · ожидание', input: scenario('04'), want: waiting },
+  { label: '04 · снова ожидание', input: scenario('04'), want: waiting },
+  { label: '01 · выплата', input: scenario('01'), want: paid },
+])
+chain('05 → 01', [
+  { label: '05 · передано человеку', input: scenario('05'), want: { state: 'MANUAL_REVIEW', duplicate: false } },
+  { label: '01 · решение не меняется', input: scenario('01'), want: { state: 'MANUAL_REVIEW', rule: 'NO_DAMAGE', creditedKopecks: '0', balanceKopecks: '0', duplicate: true } },
+])
+chain('02 → 01', [
+  { label: '02 · отказ', input: scenario('02'), want: { state: 'REJECTED', duplicate: false } },
+  { label: '01 · отказ остаётся', input: scenario('01'), want: { state: 'REJECTED', rule: 'COVERAGE', creditedKopecks: '0', balanceKopecks: '0', duplicate: true } },
+])
+chain('два полиса в одном кошельке', [
+  { label: 'первый полис', input: scenario('01'), want: paid },
+  { label: 'второй полис', input: renamed(scenario('01'), 'DEMO-55-002'), want: { ...paid, balanceKopecks: '120000000' } },
+  { label: 'повтор первого', input: scenario('01'), want: { ...replay, balanceKopecks: '120000000' } },
+])
+const huge = name => renamed(edit(input => { input.policy.sumKopecks = MAX_SAFE }), name)
+chain('переполнение кошелька', [
+  { label: 'аванс 1 из трёх', input: huge('BIG-1'), want: { rule: 'ALL_CONFIRMED', balanceKopecks: '2702159776422297' } },
+  { label: 'аванс 2 из трёх', input: huge('BIG-2'), want: { rule: 'ALL_CONFIRMED', balanceKopecks: '5404319552844594' } },
+  { label: 'аванс 3 из трёх', input: huge('BIG-3'), want: { rule: 'ALL_CONFIRMED', balanceKopecks: '8106479329266891' } },
+  { label: 'четвёртый не помещается', input: huge('BIG-4'), want: { error: 'переполнение кошелька' } },
+  { label: 'обычная заявка после отказа', input: scenario('01'), want: { rule: 'ALL_CONFIRMED', creditedKopecks: '60000000', balanceKopecks: '8106479389266891' } },
+])
+chain('заявка без идентификаторов не хранится', [
+  { label: 'пустой объект', input: {}, want: { rule: 'INPUT', duplicate: false } },
+  { label: 'пустой объект ещё раз', input: {}, want: { rule: 'INPUT', duplicate: false } },
+])
+
+const edge = (name, input, rule, extra) => single('Граница', name, input, typeof rule === 'string' ? { rule } : rule, extra)
+const late = day => vary({ ...traps.variants.find(variant => variant.id === 'late-policy').patch, policy: { issuedAt: day, start: day } })
+const trainingAct = revokedAt => {
+  const input = without(load('data/traps/own.json'), 'MCHS')
+  Object.assign(doc(input, 'ACT'), { origin: 'DEMO-ACT-09', url: 'urn:demo:act:09', simulated: true, revokedAt })
+  return input
+}
+
+// Даты. Все границы включительно.
+edge('asOf равен дате заключения 06.08.2026', base(), 'ALL_CONFIRMED', { asOf: '2026-08-06' })
+edge('asOf на день раньше заключения', base(), 'EVIDENCE_MISSING', { asOf: '2026-08-05' })
+edge('asOf равен дате события 10.07.2026', base(), 'EVIDENCE_MISSING', { asOf: '2026-07-10' })
+edge('asOf на день раньше события', base(), 'INPUT', { asOf: '2026-07-09' })
+edge('событие в последний день полиса', vary({ policy: { end: '2026-07-10' } }), 'ALL_CONFIRMED')
+edge('полис истёк накануне события', vary({ policy: { end: '2026-07-09' } }), 'COVERAGE')
+edge('событие в первый день полиса', vary({ policy: { start: '2026-07-10' } }), 'ALL_CONFIRMED')
+edge('полис начинается на следующий день после события', vary({ policy: { start: '2026-07-11' } }), 'COVERAGE')
+edge('полис оформлен в день начала засухи 18.06.2026', vary({ policy: { issuedAt: '2026-06-18' } }), 'ALL_CONFIRMED')
+edge('полис оформлен на следующий день после начала засухи', vary({ policy: { issuedAt: '2026-06-19' } }), 'HAZARD')
+edge('событие в день начала засухи', vary({ event: { date: '2026-06-18' } }), 'ALL_CONFIRMED')
+edge('событие накануне начала засухи', vary({ event: { date: '2026-06-17' } }), 'HAZARD')
+edge('событие в день отмены режима 24.09.2026',
+  vary({ event: { date: '2026-09-24' }, evidence: { FIELD: { date: '2026-09-25' } } }), 'ALL_CONFIRMED')
+edge('событие на следующий день после отмены режима',
+  vary({ event: { date: '2026-09-25' }, evidence: { FIELD: { date: '2026-09-26' } } }), 'PERIOD')
+edge('полис оформлен в день введения ЧС 04.08.2026', late('2026-08-04'), 'COVERAGE')
+edge('полис оформлен накануне введения ЧС', late('2026-08-03'), 'HAZARD')
+edge('заключение датировано днём события', vary({ evidence: { FIELD: { date: '2026-07-10' } } }), 'ALL_CONFIRMED')
+edge('заключение на день раньше события', vary({ evidence: { FIELD: { date: '2026-07-09' } } }), 'EVIDENCE_MISSING')
+edge('учебный акт отменён 24.09, событие 27.09', trainingAct('2026-09-24'), 'PERIOD')
+edge('учебный акт отменён 27.09, событие 27.09', trainingAct('2026-09-27'), 'ALL_CONFIRMED')
+edge('несуществующая дата 31.09 в сроке полиса', vary({ policy: { end: '2026-09-31' } }), 'INPUT')
+edge('29 февраля невисокосного года', vary({ policy: { issuedAt: '2026-02-29' } }), 'INPUT')
+edge('29 февраля високосного года', vary({ policy: { issuedAt: '2024-02-29' } }), 'ALL_CONFIRMED')
+edge('начало полиса позже окончания', vary({ policy: { start: '2026-10-01' } }), 'INPUT')
+
+// Площадь. Запись района в справочнике добавляется только на время прогона.
+const regionLimit = reference.sownAreaHa['Омская область'].value
+const districtLimit = value => ref => {
+  ref.sownAreaHa['Оконешниковский район'] = { value, year: 2026 }
+  return () => delete ref.sownAreaHa['Оконешниковский район']
+}
+edge('площадь ровно на пределе региона', vary({ policy: { areaHa: regionLimit } }), 'ALL_CONFIRMED')
+edge('площадь на 1 га больше предела', vary({ policy: { areaHa: regionLimit + 1 } }), 'AREA')
+edge('площадь на 1 м² больше предела', vary({ policy: { areaHa: regionLimit + 0.0001 } }), 'AREA')
+edge('предел района 79 га при поле 80 га', base(), 'AREA', { tune: districtLimit(79) })
+edge('предел района 80 га при поле 80 га', base(), 'ALL_CONFIRMED', { tune: districtLimit(80) })
+edge('запись района важнее записи региона', vary({ policy: { areaHa: regionLimit + 1 } }), 'ALL_CONFIRMED',
+  { tune: districtLimit(3000000) })
+
+// Акты и зона.
+const otherZone = { condition: 'U1', issuer: 'Учебный орган власти', method: 'legal_act', origin: 'DEMO-ACT-03',
+  url: 'urn:demo:act:03', date: '2026-08-04', region: 'Омская область', districts: ['Колосовский район'],
+  landUse: 'agricultural_production', status: 'verified', finding: 'emergency', simulated: true }
+edge('два акта с разной зоной', vary({ evidence: { ACT2: otherZone } }), 'ACT_CONFLICT')
+edge('земля не используется в сельхозпроизводстве', vary({ policy: { agriculturalUse: false } }), 'ZONE')
+edge('у известного акта подменена дата', vary({ evidence: { ACT: { date: '2026-07-01' } } }), 'EVIDENCE_MISSING')
+edge('у известного акта подменена зона', vary({ evidence: { ACT: { districts: ['Колосовский район'] } } }), 'ALL_CONFIRMED')
+edge('сообщение МЧС без акта', vary({ evidence: { ACT: null } }), 'EVIDENCE_MISSING')
+edge('метод акта с лишним пробелом', vary({ evidence: { ACT: { method: ' legal_act' } } }), 'EVIDENCE_MISSING')
+edge('номер акта с пробелами по краям', vary({ evidence: { ACT: { origin: ' 5500202608040002 ' } } }), 'ALL_CONFIRMED')
+edge('учебный акт прошлого сезона',
+  vary({ evidence: { MCHS: null, ACT: { ...otherZone, districts: ['*'], date: '2025-08-04' } } }), 'EVIDENCE_MISSING')
+
+// Ущерб.
+const second = change => edit(input => input.evidence.push({ ...doc(input, 'FIELD'), id: 'FIELD2', ...change }))
+edge('заключения damage и no_damage противоречат друг другу', second({ origin: 'DEMO-EXPERT-002',
+  url: 'urn:demo:assessment:002', issuer: 'Комиссия (учебная)', method: 'commission_act', finding: 'no_damage' }), 'FIELD_CONFLICT')
+edge('заключение по другому событию', vary({ evidence: { FIELD: { eventId: 'DEMO-OTHER' } } }), 'EVIDENCE_MISSING')
+edge('заключение по другому полю', vary({ evidence: { FIELD: { fieldId: 'DEMO-FIELD-02' } } }), 'EVIDENCE_MISSING')
+edge('метод заключения в другом регистре', vary({ evidence: { FIELD: { method: 'Satellite_Assessment' } } }), 'EVIDENCE_MISSING')
+edge('заключение комиссии вместо снимка', vary({ evidence: { FIELD: { method: 'commission_act' } } }), 'ALL_CONFIRMED')
+edge('заключение ссылается на номер акта с пробелами',
+  vary({ evidence: { FIELD: { origin: ' 5500202608040002 ' } } }), 'EVIDENCE_MISSING')
+edge('лишний документ с неизвестным условием U4', second({ condition: 'U4' }), 'ALL_CONFIRMED')
+edge('ущерба нет и акта нет', without(scenario('05'), 'ACT', 'MCHS'), 'EVIDENCE_MISSING')
+
+// Независимость источников.
+const one = 'Одна организация (учебная)'
+edge('все источники с одним issuer',
+  vary({ evidence: { ACT: { issuer: one }, MCHS: { issuer: one }, POLICY: { issuer: one }, FIELD: { issuer: one } } }), 'SOURCES_MISSING')
+edge('issuer отличается только регистром и пробелами', vary({ evidence: { ACT: { issuer: 'Учебная служба' },
+  POLICY: { issuer: ' учебная служба ' }, FIELD: { issuer: 'УЧЕБНАЯ СЛУЖБА' } } }), 'SOURCES_MISSING')
+edge('спорное авторство первоисточника не засчитано', edit(input => {
+  input.evidence.push({ ...doc(input, 'FIELD'), id: 'FIELD2', issuer: 'Другая служба (учебная)' })
+  doc(input, 'POLICY').issuer = doc(input, 'ACT').issuer
+}), 'SOURCES_MISSING')
+edge('у акта приоритет в группе с общим origin',
+  vary({ evidence: { POLICY: { origin: '5500202608040002' } } }), 'ALL_CONFIRMED')
+edge('паросочетание требует перестановки', edit(input => {
+  const agency = 'Ведомство А (учебное)'
+  doc(input, 'ACT').issuer = doc(input, 'FIELD').issuer = agency
+  doc(input, 'POLICY').method = 'satellite_assessment'
+  input.evidence = ['FIELD', 'ACT', 'POLICY'].map(name => doc(input, name))
+}), 'ALL_CONFIRMED')
+
+// Сумма и аванс.
+const sum = sumKopecks => vary({ policy: { sumKopecks } })
+edge('полкопейки округляются вверх · 123456785', sum(123456785), { rule: 'ALL_CONFIRMED', amountKopecks: '37037036' })
+edge('наименьшая сумма 2 копейки', sum(2), { rule: 'ALL_CONFIRMED', amountKopecks: '1' })
+edge('сумма 1 копейка не даёт аванса', sum(1), 'INPUT')
+edge('наибольшая сумма 2^53 − 1', sum(MAX_SAFE), { rule: 'ALL_CONFIRMED', amountKopecks: '2702159776422297' })
+edge('сумма 2^53 вне точности', sum(2 ** 53), 'INPUT')
+edge('дробная сумма', sum(100.5), 'INPUT')
+
+// Ошибки входа.
+edge('пустой объект', {}, 'INPUT')
+edge('пустой список документов', edit(input => { input.evidence = [] }), 'EVIDENCE_MISSING')
+edge('evidence не список', edit(input => { input.evidence = null }), 'INPUT')
+edge('повтор идентификатора документа', second({ id: 'FIELD' }), 'INPUT')
+edge('доля аванса 0,25', vary({ policy: { advanceShare: 0.25 } }), 'INPUT')
+edge('agriculturalUse строкой', vary({ policy: { agriculturalUse: 'да' } }), 'INPUT')
+edge('полис другой программы', vary({ policy: { program: 'Урожай' } }), 'COVERAGE')
+edge('риск не покрыт полисом', vary({ event: { risk: 'Град' } }), 'COVERAGE')
+
+// ── Ответы в общем виде.
+
+const compiled = compile()
+const { enums } = compiled
+const rules = enums.Rule.slice(1)
+const text = value => typeof value === 'string' ? value : JSON.stringify(value)
+
+function fromJs(receipt) {
+  // Журнал копит прошлые проверки. Берём записи последнего расчёта.
+  const last = receipt.log.findLastIndex(entry => rules.includes(entry.rule))
+  const previous = receipt.log.slice(0, last).findLastIndex(entry => rules.includes(entry.rule))
+  const run = receipt.log.slice(previous + 1, last + 1)
+  const named = { 'evidence.id': 'evidence' }
+  return {
+    decision: receipt.decision,
+    state: receipt.state,
+    rule: receipt.log[last].rule,
+    amountKopecks: String(receipt.amountKopecks),
+    creditedKopecks: String(receipt.creditedKopecks),
+    balanceKopecks: String(receipt.balanceKopecks),
+    duplicate: receipt.duplicate,
+    independentCount: receipt.independentCount,
+    sources: run.find(entry => entry.rule === 'INDEPENDENCE').evidenceIds.map(text).sort(),
+    accepted: ['U1', 'U2', 'U3'].map(key => receipt.evidenceByCondition[key].length),
+    conditions: ['U1', 'U2', 'U3'].map(key => run.find(entry => entry.rule === key).result),
+    gaps: [...new Set(receipt.missing.map(name => named[name] ?? name))].sort(),
+    history: receipt.history,
+    checks: receipt.duplicate ? null : run.filter(entry => entry.rule === 'EVIDENCE')
+      .map(entry => text(entry.evidenceIds[0]) + '=' + entry.result),
+  }
+}
+
+// ids — идентификаторы документов той подачи, по которой заявка рассчитана.
+function fromSolidity(sent, ids) {
+  const receipt = sent.result[0]
+  const result = readResult(receipt.result, enums)
+  const name = Object.fromEntries(ids.map(value => [id(text(value)), text(value)]))
+  const { sourcesMask, ...rest } = result
+  return {
+    ...rest,
+    creditedKopecks: String(receipt.creditedKopecks),
+    balanceKopecks: String(receipt.balanceKopecks),
+    duplicate: receipt.duplicate,
+    sources: ids.filter((_, index) => sourcesMask & (1n << BigInt(index))).map(text).sort(),
+    history: Array.from(receipt.history, value => enums.State[Number(value)]),
+    checks: receipt.duplicate ? null : sent.logs.filter(entry => entry.name === 'EvidenceChecked')
+      .map(entry => name[entry.args.evidenceId] + '=' + enums.Check[Number(entry.args.result)].toLowerCase()),
+  }
+}
+
+// Журнал событий и просмотр без записи должны говорить то же, что и ответ submit.
+function inner(sent, preview, balance) {
+  const notes = []
+  const receipt = sent.result[0]
+  const same = (a, b) => JSON.stringify(a, (_, value) => typeof value === 'bigint' ? String(value) : value) ===
+    JSON.stringify(b, (_, value) => typeof value === 'bigint' ? String(value) : value)
+  const events = kind => sent.logs.filter(entry => entry.name === kind)
+  if (String(balance.result[0]) !== String(receipt.balanceKopecks)) notes.push('balanceKopecks() не равен балансу в ответе')
+  if (receipt.duplicate) {
+    if (events('Duplicate').length !== 1 || sent.logs.length !== 1) notes.push('журнал повтора')
+    return notes
+  }
+  if (preview.reverted !== null || !same(preview.result[0].toArray(true), receipt.result.toArray(true))) notes.push('evaluate расходится с submit')
+  const decided = events('Decided')
+  if (decided.length !== 1 || !same(decided[0].args.result.toArray(true), receipt.result.toArray(true))) notes.push('событие Decided расходится с ответом')
+  const checks = events('EvidenceChecked').map(entry => Number(entry.args.result))
+  if (preview.reverted === null && !same(checks, Array.from(preview.result[1], Number))) notes.push('события EvidenceChecked расходятся с evaluate')
+  const credited = events('Credited')
+  if ((receipt.creditedKopecks !== 0n) !== (credited.length === 1)) notes.push('событие Credited')
+  return notes
+}
+
+const cell = outcome => outcome.error ? 'отказ · ' + outcome.error
+  : [outcome.decision, outcome.state, outcome.rule,
+    outcome.amountKopecks + ' / ' + outcome.creditedKopecks + ' / ' + outcome.balanceKopecks].join(' · ') +
+    (outcome.duplicate ? ' · повтор' : '')
+
+// ── Прогон.
+
+const net = await createChain(compiled)
+const rows = []
+const gas = {}
+
+for (const item of cases) {
+  const restore = item.tune?.(reference)
+  const wallet = createContract()
+  const contract = await net.deploy()
+  gas.deploy ??= contract.gas
+  const loaded = await contract.load(reference)
+  gas.reference ??= loaded
+  const lastIds = new Map()
+
+  for (const [index, step] of item.steps.entries()) {
+    const input = { ...step.input, asOf: item.asOf ?? AS_OF }
+    const claim = JSON.stringify([input.policy?.id, input.event?.id])
+    let js
+    try {
+      js = fromJs(wallet.submit(structuredClone(input)))
+    } catch (error) {
+      js = { error: error instanceof RangeError ? 'переполнение кошелька' : error.name + ' · ' + error.message }
+    }
+    const args = encodeInput(input)
+    const preview = await contract.call('evaluate', args)
+    const sent = await contract.send('submit', args)
+    let sol
+    let notes = []
+    if (sent.reverted !== null) {
+      sol = { error: sent.reverted === 'balance' ? 'переполнение кошелька' : 'revert · ' + sent.reverted }
+    } else {
+      if (!sent.result[0].duplicate) lastIds.set(claim, Array.isArray(input.evidence) ? input.evidence.map(record => record?.id) : [])
+      sol = fromSolidity(sent, lastIds.get(claim) ?? [])
+      notes = inner(sent, preview, await contract.call('balanceKopecks', []))
+    }
+    const keys = [...new Set([...Object.keys(js), ...Object.keys(sol)])]
+    const diff = keys.filter(key => JSON.stringify(js[key]) !== JSON.stringify(sol[key]))
+    const missed = Object.entries(step.want ?? {}).filter(([key, value]) => key !== 'why' && js[key] !== value)
+      .map(([key, value]) => 'JS не совпал с ожиданием · ' + key + ' = ' + value)
+    const name = item.group + ' · ' + item.name + (item.steps.length > 1 ? ' · шаг ' + (index + 1) + ' · ' + step.label : '')
+    if (item.group === 'Сценарий' && item.name === '01') gas.submit01 = sent.gas
+    rows.push({ number: rows.length + 1, input: name, asOf: input.asOf, js, solidity: sol, gas: sent.gas,
+      match: diff.length === 0 && notes.length === 0 && missed.length === 0, differs: [...diff, ...notes, ...missed] })
+  }
+  restore?.()
+}
+
+// ── Отчёт.
+
+const matched = rows.filter(row => row.match).length
+const summary = 'Сверка: входов ' + rows.length + ', совпало ' + matched + ', расхождений ' + (rows.length - matched)
+const mark = row => row.match ? 'да' : 'НЕТ · ' + row.differs.join(', ')
+
+console.log('вход | JS | Solidity | совпало')
+for (const row of rows) console.log([row.number + ' ' + row.input, cell(row.js), cell(row.solidity), mark(row)].join(' | '))
+console.log('\nsolc ' + compiled.version + ' · optimizer ' + settings.optimizer.runs + ' · viaIR ' + settings.viaIR +
+  ' · evmVersion ' + settings.evmVersion)
+console.log('Байткод ' + compiled.size + ' из ' + sizeLimit + ' байт · газ submit для сценария 01 — ' + gas.submit01)
+console.log(summary)
+
+const compared = ['решение', 'состояние', 'правило', 'аванс', 'начисление', 'баланс', 'признак повтора',
+  'число и состав независимых источников', 'число принятых документов и итог по U1–U3', 'перечень недостающего',
+  'история состояний', 'итог проверки каждого документа']
+const report = {
+  summary: { inputs: rows.length, matched, mismatched: rows.length - matched },
+  asOf: AS_OF,
+  compiler: { solc: compiled.version, file, ...settings, warnings: compiled.warnings },
+  evm: '@ethereumjs/vm, hardfork ' + settings.evmVersion,
+  bytecode: { bytes: compiled.size, limit: sizeLimit },
+  gas: { deploy: gas.deploy, reference: gas.reference, submitScenario01: gas.submit01 },
+  compared,
+  rows,
+}
+writeFileSync(new URL('results.json', import.meta.url), JSON.stringify(report, null, 2) + '\n')
+
+const number = new Intl.NumberFormat('ru-RU')
+const head = ['| № | Вход | JS | Solidity | Совпало |', '| ---: | --- | --- | --- | --- |']
+const line = row => '| ' + [row.number, row.input + (row.asOf === AS_OF ? '' : ' · asOf ' + row.asOf),
+  cell(row.js), cell(row.solidity), mark(row)].join(' | ') + ' |'
+const facts = [
+  '| Параметр | Значение |',
+  '| --- | --- |',
+  '| Компилятор | solc ' + compiled.version + ' |',
+  '| Настройки | optimizer включён, runs ' + settings.optimizer.runs + ', viaIR ' + (settings.viaIR ? 'включён' : 'выключен') + ', evmVersion ' + settings.evmVersion + ' |',
+  '| EVM | @ethereumjs/vm, hardfork ' + settings.evmVersion + ' |',
+  '| Размер байткода | ' + number.format(compiled.size) + ' из ' + number.format(sizeLimit) + ' байт |',
+  '| Газ `submit` для сценария 01 | ' + number.format(gas.submit01) + ' |',
+  '| Газ развёртывания | ' + number.format(gas.deploy) + ' |',
+  '| Газ загрузки справочника | ' + number.format(gas.reference) + ' |',
+]
+const legend = 'В ячейках: решение · состояние · правило · аванс / начисление / баланс в копейках.'
+writeFileSync(new URL('results.md', import.meta.url), [
+  '# Сверка Solidity-версии с JS-ядром',
+  '',
+  'Файл собран командой `npm run check`. Каждая строка — одна подача заявки в `submit` из [src/wallet.js](../src/wallet.js) и в `submit` контракта [Pole55.sol](Pole55.sol), развёрнутого в EVM внутри процесса. Дата рассмотрения `asOf` — ' + AS_OF + ', если в названии входа не указана другая.',
+  '',
+  '**' + summary + '.**',
+  '',
+  ...facts,
+  '',
+  legend + ' В столбце «Совпало» учтены также ' + compared.slice(6).join(', ') + '. Полные ответы обеих версий лежат в [results.json](results.json).',
+  '',
+  ...head,
+  ...rows.map(line),
+  '',
+].join('\n'))
+
+// В README попадают итог, обязательные входы и число строк по группам.
+const groups = [
+  ['Сценарий', 'Пять сценариев, каждый в новом кошельке'],
+  ['Ловушка', 'Своя ловушка own.json'],
+  ['Вариант', 'Варианты из variants.json поверх сценария 01'],
+  ['Цепочка', 'Несколько подач в один кошелёк, строка на каждую подачу'],
+  ['Граница', 'Свои пограничные входы'],
+]
+const required = rows.filter(row => !row.input.startsWith('Граница') &&
+  (!row.input.startsWith('Цепочка') || row.input.startsWith('Цепочка · 04 → 01 → 01')))
+embed('results', [
+  '',
+  '**' + summary + '.** Дата рассмотрения `asOf` — ' + AS_OF + '.',
+  '',
+  ...facts,
+  '',
+  '| Группа входов | Строк | Совпало |',
+  '| --- | ---: | ---: |',
+  ...groups.map(([group, title]) => {
+    const own = rows.filter(row => row.input.startsWith(group + ' · '))
+    return '| ' + [title, own.length, own.filter(row => row.match).length].join(' | ') + ' |'
+  }),
+  '',
+  'Обязательные входы. ' + legend + ' Все ' + rows.length + ' строк — в [results.md](results.md).',
+  '',
+  ...head,
+  ...required.map(line),
+  '',
+])
+process.exit(matched === rows.length ? 0 : 1)

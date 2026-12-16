@@ -1,0 +1,237 @@
+// Общая часть сверки: компиляция Pole55.sol, EVM внутри процесса и перевод заявки
+// из JSON в аргументы контракта. Сеть и узел не нужны.
+import { readFileSync, writeFileSync } from 'node:fs'
+import solc from 'solc'
+import { Interface, id } from 'ethers'
+import { createVM, runTx } from '@ethereumjs/vm'
+import { Common, Hardfork, Mainnet } from '@ethereumjs/common'
+import { createLegacyTx } from '@ethereumjs/tx'
+import { bytesToHex, createAccount, createAddressFromPrivateKey, hexToBytes } from '@ethereumjs/util'
+import { isText } from '../src/evidence.js'
+
+export const file = 'Pole55.sol'
+export const settings = { optimizer: { enabled: true, runs: 200 }, viaIR: false, evmVersion: 'prague' }
+export const sizeLimit = 24576
+
+const ZERO = '0x' + '0'.repeat(64)
+const OTHER = '0x' + '0'.repeat(63) + '1' // значение есть, но это не строка
+const MAX_U64 = 2n ** 64n - 1n
+
+// Имена полей входа в порядке битов gaps, начиная с восьмого.
+export const fields = ['policy.id', 'policy.fieldId', 'policy.region', 'policy.district', 'policy.program',
+  'policy.crop', 'policy.start', 'policy.end', 'policy.issuedAt', 'policy.risks', 'policy.agriculturalUse',
+  'policy.areaHa', 'policy.sumKopecks', 'policy.advanceShare', 'event.id', 'event.risk', 'event.date', 'evidence']
+
+export function compile() {
+  const source = readFileSync(new URL(file, import.meta.url), 'utf8')
+  const output = JSON.parse(solc.compile(JSON.stringify({
+    language: 'Solidity',
+    sources: { [file]: { content: source } },
+    settings: { ...settings, outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object', 'evm.deployedBytecode.object'], '': ['ast'] } } },
+  })))
+  const problems = (output.errors ?? []).filter(entry => entry.severity === 'error')
+  if (problems.length) throw new Error(problems.map(entry => entry.formattedMessage).join('\n'))
+  const contract = output.contracts[file].Pole55
+  // Имена значений enum читаем из исходника, чтобы не держать второй список.
+  const enums = {}
+  for (const node of output.sources[file].ast.nodes.find(entry => entry.name === 'Pole55').nodes) {
+    if (node.nodeType === 'EnumDefinition') enums[node.name] = node.members.map(member => member.name)
+  }
+  return {
+    abi: contract.abi,
+    bytecode: '0x' + contract.evm.bytecode.object,
+    size: contract.evm.deployedBytecode.object.length / 2,
+    version: solc.version(),
+    warnings: (output.errors ?? []).filter(entry => entry.severity !== 'error').map(entry => entry.formattedMessage),
+    enums,
+  }
+}
+
+// Заменяет в README.md блок между метками <!-- name:begin --> и <!-- name:end -->.
+export function embed(name, lines) {
+  const path = new URL('README.md', import.meta.url)
+  const [open, close] = ['<!-- ' + name + ':begin -->', '<!-- ' + name + ':end -->']
+  const text = readFileSync(path, 'utf8')
+  const [from, to] = [text.indexOf(open), text.indexOf(close)]
+  if (from < 0 || to < from) throw new Error('В README.md нет блока ' + name)
+  writeFileSync(path, text.slice(0, from + open.length) + '\n' + lines.join('\n') + '\n' + text.slice(to))
+}
+
+// ── Перевод заявки. Сравнения остаются в контракте, здесь только кодирование.
+
+const exact = value => isText(value) ? id(value) : ZERO
+const trimmed = value => isText(value) ? id(value.trim()) : ZERO
+const lowered = value => isText(value) ? id(value.trim().toLowerCase()) : ZERO
+const raw = value => typeof value === 'string' ? id(value) : ZERO
+const list = value => Array.isArray(value) ? value.map(exact) : []
+export const date = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? Number(value.replaceAll('-', '')) : 0
+
+// Площадь в квадратных метрах. Меньше метра не различаем.
+export function areaM2(hectares) {
+  if (!Number.isFinite(hectares) || hectares <= 0) return 0n
+  const value = hectares * 10000
+  return value >= 2 ** 64 ? MAX_U64 : BigInt(Math.max(1, Math.round(value)))
+}
+
+function shareBp(share) {
+  if (share === 0.30) return 3000
+  if (typeof share !== 'number' || !(share >= 0 && share <= 6)) return 0
+  const value = Math.round(share * 10000)
+  return value === 3000 ? 0 : value
+}
+
+function encodeRecord(record) {
+  const r = record ?? {}
+  return [
+    exact(r.id),
+    { U1: 1, U2: 2, U3: 3 }[r.condition] ?? 0,
+    r.status === 'verified',
+    lowered(r.issuer),
+    exact(r.method), trimmed(r.method), lowered(r.method),
+    exact(r.origin), trimmed(r.origin),
+    exact(r.url),
+    date(r.date),
+    exact(r.region),
+    list(r.districts),
+    raw(r.landUse),
+    exact(r.finding),
+    raw(r.policyId),
+    raw(r.fieldId),
+    r.eventId === undefined ? ZERO : typeof r.eventId === 'string' ? id(r.eventId) : OTHER,
+    date(r.revokedAt),
+  ]
+}
+
+// Возвращает аргументы submit и evaluate: policy, incident, evidence, asOf.
+export function encodeInput(input) {
+  const policy = input?.policy ?? {}
+  const event = input?.event ?? {}
+  return [
+    [
+      exact(policy.id), exact(policy.fieldId), exact(policy.region), exact(policy.district),
+      exact(policy.program), exact(policy.crop), list(policy.risks),
+      date(policy.issuedAt), date(policy.start), date(policy.end),
+      policy.agriculturalUse === true ? 2 : policy.agriculturalUse === false ? 1 : 0,
+      areaM2(policy.areaHa),
+      Number.isSafeInteger(policy.sumKopecks) && policy.sumKopecks >= 0 ? BigInt(policy.sumKopecks) : 0n,
+      shareBp(policy.advanceShare),
+    ],
+    [exact(event.id), exact(event.risk), date(event.date)],
+    // Если evidence не список, передаём одну пустую запись: контракт ответит INPUT.
+    Array.isArray(input?.evidence) ? input.evidence.map(encodeRecord) : [encodeRecord({})],
+    date(input?.asOf),
+  ]
+}
+
+// Вызовы владельца, которыми справочник из src/reference.js переносится в контракт.
+export function referenceCalls(reference) {
+  const calls = []
+  for (const [origin, act] of Object.entries(reference.acts)) {
+    calls.push(['setAct', [id(origin), date(act.date), exact(act.region), list(act.districts),
+      raw(act.landUse), date(act.revokedAt)]])
+  }
+  const seen = new Set()
+  for (const hazard of reference.hazards) {
+    const key = JSON.stringify([hazard.region, hazard.district, hazard.risk])
+    if (seen.has(key)) continue
+    seen.add(key)
+    calls.push(['setHazard', [id(hazard.region), id(hazard.district), id(hazard.risk), date(hazard.from)]])
+  }
+  for (const [territory, entry] of Object.entries(reference.sownAreaHa)) {
+    calls.push(['setSownArea', [id(territory), areaM2(entry.value)]])
+  }
+  for (const method of reference.damageMethods) calls.push(['setDamageMethod', [id(method), true]])
+  return calls
+}
+
+// ── EVM. Один процесс, один счёт владельца, каждое развёртывание — новый кошелёк.
+
+export async function createChain(compiled) {
+  const iface = new Interface(compiled.abi)
+  const common = new Common({ chain: Mainnet, hardfork: Hardfork.Prague })
+  const vm = await createVM({ common })
+  // Учебный ключ. Существует только в памяти этого процесса.
+  const key = hexToBytes('0x' + '11'.repeat(32))
+  const owner = createAddressFromPrivateKey(key)
+  await vm.stateManager.putAccount(owner, createAccount({ nonce: 0n, balance: 10n ** 30n }))
+  let nonce = 0n
+
+  async function transact(to, data) {
+    const tx = createLegacyTx({ nonce: nonce++, gasPrice: 10n ** 9n, gasLimit: 30_000_000n, to, data: hexToBytes(data) },
+      { common }).sign(key)
+    return runTx(vm, { tx, skipBlockGasLimitValidation: true })
+  }
+
+  function failure(execResult) {
+    if (!execResult.exceptionError) return null
+    try {
+      return iface.parseError(bytesToHex(execResult.returnValue))?.args?.[0] ?? execResult.exceptionError.error
+    } catch {
+      return execResult.exceptionError.error
+    }
+  }
+
+  async function deploy() {
+    const created = await transact(undefined, compiled.bytecode)
+    if (created.execResult.exceptionError) throw new Error('Развёртывание не удалось · ' + created.execResult.exceptionError.error)
+    const address = created.createdAddress
+
+    // Транзакция. Возвращает раскодированный ответ, журнал событий и газ вместе с базовой стоимостью.
+    async function send(name, args) {
+      const done = await transact(address, iface.encodeFunctionData(name, args))
+      const reverted = failure(done.execResult)
+      return {
+        gas: Number(done.totalGasSpent),
+        reverted,
+        result: reverted === null ? iface.decodeFunctionResult(name, bytesToHex(done.execResult.returnValue)) : null,
+        logs: (done.execResult.logs ?? []).map(([, topics, data]) =>
+          iface.parseLog({ topics: topics.map(topic => bytesToHex(topic)), data: bytesToHex(data) })),
+      }
+    }
+
+    // Вызов без изменения состояния.
+    async function call(name, args) {
+      await vm.evm.journal.checkpoint()
+      const done = await vm.evm.runCall({ to: address, caller: owner, gasLimit: 30_000_000n,
+        data: hexToBytes(iface.encodeFunctionData(name, args)), isStatic: true })
+      await vm.evm.journal.revert()
+      const reverted = failure(done.execResult)
+      return { reverted, result: reverted === null ? iface.decodeFunctionResult(name, bytesToHex(done.execResult.returnValue)) : null }
+    }
+
+    async function load(reference) {
+      let gas = 0
+      for (const [name, args] of referenceCalls(reference)) {
+        const done = await send(name, args)
+        if (done.reverted !== null) throw new Error('Справочник не загружен · ' + name + ' · ' + done.reverted)
+        gas += done.gas
+      }
+      return gas
+    }
+
+    return { address: address.toString(), gas: Number(created.totalGasSpent), send, call, load }
+  }
+
+  return { deploy, owner: owner.toString() }
+}
+
+// ── Ответ контракта в том же виде, что и квитанция JS-версии.
+
+const gapNames = bits => {
+  const names = ['U1', 'U2', 'U3', 'independentSources'].filter((_, index) => bits & (1 << index))
+  return names.concat(fields.filter((_, index) => bits & (1 << (index + 8))))
+}
+
+export function readResult(result, enums) {
+  return {
+    decision: enums.Decision[Number(result.decision)],
+    state: enums.State[Number(result.state)],
+    rule: enums.Rule[Number(result.rule)],
+    amountKopecks: String(result.amountKopecks),
+    independentCount: Number(result.independent),
+    sourcesMask: BigInt(result.sources),
+    accepted: Array.from(result.accepted, Number),
+    conditions: Array.from(result.conditions, value => enums.Cond[Number(value)].toLowerCase()),
+    gaps: gapNames(Number(result.gaps)).sort(),
+  }
+}
