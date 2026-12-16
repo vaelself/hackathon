@@ -12,7 +12,7 @@ const sample = id => read('data/scenarios/' + id + '.json')
 const normal = s => s.replace(/\s+/gu, ' ').trim()
 const displayed = async (page, selector) => normal(await page.locator(selector).innerText())
 const rules = ['ALL_CONFIRMED', 'COVERAGE', 'ZONE', 'EVIDENCE_MISSING', 'NO_DAMAGE']
-let browser, server, url = process.env.SITE_URL
+let browser, context, server, url = process.env.SITE_URL
 
 before(async () => {
   if (!url) {
@@ -21,6 +21,8 @@ before(async () => {
     url = 'http://127.0.0.1:' + server.address().port + '/'
   }
   browser = await chromium.launch({ channel: 'chrome' })
+  // Один чистый профиль на прогон, отдельная вкладка и экземпляр контракта на проверку.
+  context = await browser.newContext({ locale: 'ru-RU' })
 })
 
 after(async () => {
@@ -29,7 +31,8 @@ after(async () => {
 })
 
 async function visit(t, width = 1366) {
-  const page = await browser.newPage({ viewport: { width, height: 768 }, locale: 'ru-RU' })
+  const page = await context.newPage()
+  await page.setViewportSize({ width, height: 768 })
   const errors = []
   page.setDefaultTimeout(8000)
   page.on('pageerror', error => errors.push(error.message))
