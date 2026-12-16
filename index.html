@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Поле 55 · Проверка страховой заявки</title>
+  <link rel="icon" href="web/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="web/style.css">
+  <script type="module" src="web/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand"><img src="web/logo.svg" alt="" width="33" height="33">Поле 55 <span>Демо</span></div>
+      <nav aria-label="Разделы">
+        <button data-page="claim" aria-pressed="true">Заявка</button>
+        <button data-page="journal" aria-pressed="false">Журнал</button>
+        <button data-page="suite" aria-pressed="false">Все сценарии</button>
+      </nav>
+      <a class="pdf" href="output/pdf/okoneshnikovo-2026.pdf" target="_blank" rel="noopener">
+        Карточка события <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
+      </a>
+    </div>
+  </header>
+  <div id="loading" class="wrap" role="status">Загрузка данных…</div>
+  <noscript>Для запуска контракта включите JavaScript в браузере.</noscript>
+  <main class="wrap" hidden>
+    <div class="heading row">
+      <div>
+        <div class="eyebrow" id="region"></div>
+        <h1 id="district"></h1>
+        <div id="policy-summary"></div>
+      </div>
+      <div id="picker">
+        <label for="scenario">Сценарий</label>
+        <div class="select">
+          <select id="scenario">
+            <option value="01">01 · Ущерб подтверждён</option>
+            <option value="02">02 · Полис истёк</option>
+            <option value="03">03 · Район вне зоны ЧС</option>
+            <option value="04" selected>04 · Проверка заключения</option>
+            <option value="05">05 · Ущерб не выявлен</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="claim" class="workspace">
+      <section class="panel imagery" aria-label="Сравнение спутниковых наблюдений">
+        <div class="row">
+          <h2>NDVI участка</h2>
+          <div class="years" role="group" aria-label="Год наблюдений">
+            <button data-year="2025" aria-pressed="false">2025</button>
+            <button data-year="2026" aria-pressed="true">2026</button>
+          </div>
+        </div>
+        <div class="raster">
+          <img id="aug" alt="">
+          <img id="june" alt="">
+          <span class="date left"></span><span class="date right"></span>
+          <div class="divider" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></svg>
+          </div>
+          <input type="range" id="split" min="0" max="100" value="50" aria-label="Граница между снимками июня и августа">
+        </div>
+        <div class="legend">Низкий NDVI <span></span> Высокий</div>
+        <div class="row medians">
+          <div><span id="june-label"></span><strong id="june-value"></strong></div>
+          <div><span id="aug-label"></span><strong id="aug-value"></strong></div>
+        </div>
+        <div class="image-meta row">
+          <div><b id="area"></b><div id="clouds"></div></div>
+          <button class="text-link" id="chart-open">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 3v14h16M5 12l4-5 4 3 5-7"/></svg>График
+          </button>
+        </div>
+        <p class="note">Границы застрахованного поля неизвестны. По снимкам участка нельзя подтвердить ущерб хозяйству.</p>
+      </section>
+
+      <div class="checks">
+        <section class="panel conditions" aria-label="Проверка условий">
+          <div class="row"><h2>Условия выплаты</h2><span id="confirmed"></span></div>
+          <div id="conditions"></div>
+          <div class="row independence"><span>Независимые источники</span><button id="sources" class="text-link"></button></div>
+        </section>
+        <section class="panel result" aria-live="polite" aria-atomic="true">
+          <div class="row"><b id="decision" class="eyebrow"></b><span id="share"></span></div>
+          <h2 id="title"></h2>
+          <p id="reason"></p>
+          <div class="row payment">
+            <div>
+              <div class="wallet-label">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 8V6H4a2 2 0 0 1 0-4h10v4M2 4v11a2 2 0 0 0 2 2h12v-4M18 9h-5a2 2 0 0 0 0 4h5z"/></svg>
+                Учебный кошелёк
+              </div>
+              <strong id="balance"></strong>
+              <div id="credit"></div>
+            </div>
+            <button id="action" class="primary"></button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section id="journal" class="panel" hidden>
+      <div class="row section-head">
+        <h2>Журнал решения</h2>
+        <button id="back" class="text-link">К заявке →</button>
+      </div>
+      <div id="trail" aria-label="Состояния заявки"></div>
+      <div id="steps"></div>
+      <div class="row actions">
+        <a href="docs/architecture.svg" target="_blank" rel="noopener">Схема состояний ↗</a>
+        <button id="download-log" class="secondary">Скачать журнал JSON</button>
+      </div>
+    </section>
+
+    <section id="suite" class="panel" hidden>
+      <div class="row section-head">
+        <h2>Пять сценариев <span id="total" aria-live="polite"></span></h2>
+        <button class="primary" id="run">Запустить снова</button>
+      </div>
+      <p class="note">Контракт проверяет каждую заявку с пустым кошельком. Нажмите на название, чтобы открыть заявку заново.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Сценарий</th><th>Ожидание</th><th>Решение контракта</th><th>Баланс</th><th>Итог</th></tr></thead>
+          <tbody id="results"></tbody>
+        </table>
+      </div>
+      <div class="row actions">
+        <span class="note">Сверяем решение, состояние, сумму аванса, зачисление и баланс.</span>
+        <button class="secondary" id="download-suite">Скачать результаты JSON</button>
+      </div>
+    </section>
+
+    <footer class="row">
+      <span>Обработанные данные Copernicus Sentinel-2 L2A · 2025–2026</span>
+      <span id="simulation"></span>
+    </footer>
+  </main>
+  <dialog id="chart" aria-labelledby="chart-title">
+    <div class="row section-head"><h2 id="chart-title">Сезонный график NDVI</h2><form method="dialog"><button aria-label="Закрыть график" class="secondary">Закрыть</button></form></div>
+    <img src="data/case24/ndvi/season.png" alt="Медиана NDVI по участку с мая по сентябрь 2025 и 2026 годов">
+    <p class="note">Для каждого пролёта взята медиана по пригодным пикселям участка. NDVI = (B08 − B04) / (B08 + B04). Линии соединяют наблюдения. Сравнение двух сезонов не даёт климатическую норму.</p>
+  </dialog>
+</body>
+</html>

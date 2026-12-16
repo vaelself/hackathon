@@ -1,0 +1,189 @@
+import { after, before, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { readFileSync } from 'node:fs'
+import { chromium } from 'playwright-core'
+import { serve } from '../scripts/serve.js'
+import { createContract } from '../src/wallet.js'
+
+const read = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url), 'utf8'))
+const targets = read('tests/expected.json')
+const sample = id => read('data/scenarios/' + id + '.json')
+const normal = s => s.replace(/\s+/gu, ' ').trim()
+const displayed = async (page, selector) => normal(await page.locator(selector).innerText())
+const rules = ['ALL_CONFIRMED', 'COVERAGE', 'ZONE', 'EVIDENCE_MISSING', 'NO_DAMAGE']
+let browser, server, url = process.env.SITE_URL
+
+before(async () => {
+  if (!url) {
+    server = serve(0)
+    await once(server, 'listening')
+    url = 'http://127.0.0.1:' + server.address().port + '/'
+  }
+  browser = await chromium.launch({ channel: 'chrome' })
+})
+
+after(async () => {
+  await browser?.close()
+  server?.close()
+})
+
+async function visit(t, width = 1366) {
+  const page = await browser.newPage({ viewport: { width, height: 768 }, locale: 'ru-RU' })
+  const errors = []
+  page.setDefaultTimeout(8000)
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('response', response => {
+    if (response.status() >= 400) errors.push(response.status() + ' ' + response.url())
+  })
+  // Внешняя сеть не нужна. Для проверки Pages разрешён только домен самого проекта.
+  await page.route('**/*', route => {
+    if (new URL(route.request().url()).origin === new URL(url).origin) return route.continue()
+    errors.push(route.request().url())
+    return route.abort()
+  })
+  t.after(async () => {
+    await page.close()
+    assert.deepEqual(errors, [])
+  })
+  await page.goto(url, { timeout: 30000 })
+  await page.locator('#decision').waitFor()
+  return page
+}
+
+async function getDownload(page, selector) {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator(selector).click()])
+  return JSON.parse(readFileSync(await download.path(), 'utf8'))
+}
+
+for (const [id, target] of Object.entries(targets)) {
+  test('Сайт · ' + id + ' · ' + target.decision, async t => {
+    const page = await visit(t)
+    await page.locator('#scenario').selectOption(id)
+    const input = sample(id)
+    const receipt = createContract().submit(input)
+    const money = target.amountKopecks === 0 ? '0 ₽' : '600 000 ₽'
+    assert.equal(await displayed(page, '#district'), input.policy.district)
+    assert.equal(await displayed(page, '#decision'), target.decision)
+    const reason = receipt.reasons.join('. ').replace(/(\d{4})-(\d{2})-(\d{2})/g, '$3.$2.$1')
+    assert.equal(await displayed(page, '#reason'), normal(reason))
+    assert.equal(await displayed(page, '#balance'), money)
+    assert.equal(await displayed(page, '#credit'), 'Зачислено сейчас · ' + money)
+    assert.equal(await displayed(page, '#confirmed'), (id === '01' ? 3 : 2) + ' из 3')
+    assert.equal(await displayed(page, '#sources'), (id === '01' ? 3 : 2) + ' при минимуме 2 →')
+    assert.ok((await page.locator('#action').boundingBox()).y < 720)
+    for (const [index, key] of ['U1', 'U2', 'U3'].entries()) {
+      const details = page.locator('details').nth(index)
+      await details.locator('summary').click()
+      assert.equal(await details.getAttribute('data-result'), receipt.log.find(e => e.rule === key).result)
+      const text = await details.innerText()
+      for (const record of input.evidence.filter(e => e.condition === key)) {
+        assert.ok(text.includes(record.issuer) && text.includes(record.status))
+      }
+    }
+    await page.getByRole('button', { name: 'Журнал', exact: true }).click()
+    assert.equal(await displayed(page, '#trail'), receipt.history.join(' → '))
+    assert.ok((await displayed(page, '#trail')).endsWith(target.state))
+    const log = await displayed(page, '#steps')
+    assert.ok(log.includes(rules[Number(id) - 1]))
+    assert.ok(log.includes(receipt.log.find(e => e.rule === 'INDEPENDENCE').evidenceIds.join(' · ')))
+    assert.ok(log.includes('0 ₽ → ' + money))
+    const [step] = await getDownload(page, '#download-log')
+    assert.deepEqual(step.request, input)
+    assert.deepEqual(step.receipt, receipt)
+  })
+}
+
+test('Сайт · 04 → ответ эксперта → повтор без второго аванса', async t => {
+  const page = await visit(t)
+  assert.equal(await page.locator('#scenario').inputValue(), '04')
+  assert.equal(await displayed(page, '#balance'), '0 ₽')
+  await page.getByRole('button', { name: 'Получить ответ эксперта' }).click()
+  assert.equal(await displayed(page, '#decision'), 'PAY_ADVANCE')
+  assert.equal(await displayed(page, '#balance'), '600 000 ₽')
+  assert.equal(await displayed(page, '#credit'), 'Зачислено сейчас · 600 000 ₽')
+  await page.getByRole('button', { name: 'Повторить запрос' }).click()
+  assert.equal(await displayed(page, '#balance'), '600 000 ₽')
+  assert.equal(await displayed(page, '#credit'), 'Зачислено сейчас · 0 ₽')
+  await page.getByRole('button', { name: 'Открыть журнал' }).click()
+  const steps = await getDownload(page, '#download-log')
+  const contract = createContract()
+  assert.deepEqual(steps.map(s => s.receipt), ['04','01','01'].map(id => contract.submit(sample(id))))
+  assert.deepEqual(steps.map(s => s.before), [0, 0, 60000000])
+  assert.equal(await displayed(page, '#trail'), steps.at(-1).receipt.history.join(' → '))
+  assert.match(await displayed(page, '#steps'), /EVIDENCE_MISSING.*ALL_CONFIRMED.*DUPLICATE/)
+})
+
+test('Сайт · смена заявки не переносит баланс, переключение раздела сохраняет кошелёк', async t => {
+  const page = await visit(t)
+  for (const id of ['01', '04', '05', '01']) {
+    await page.locator('#scenario').selectOption(id)
+    assert.equal(await displayed(page, '#decision'), targets[id].decision)
+    assert.equal(await displayed(page, '#balance'), id === '01' ? '600 000 ₽' : '0 ₽')
+  }
+  await page.locator('#sources').click()
+  await page.locator('#back').click()
+  await page.locator('#action').click()
+  assert.equal(await displayed(page, '#credit'), 'Зачислено сейчас · 0 ₽')
+  assert.equal(await displayed(page, '#balance'), '600 000 ₽')
+})
+
+test('Сайт · сверка всех пяти заявок и выгрузка входов, ожиданий и результатов', async t => {
+  const page = await visit(t)
+  await page.getByRole('button', { name: 'Все сценарии' }).click()
+  await page.locator('#run').click()
+  assert.equal(await displayed(page, '#total'), '5 из 5')
+  assert.equal(await page.locator('#results .ok').count(), 5)
+  const results = await getDownload(page, '#download-suite')
+  assert.deepEqual(results.map(row => row.id), Object.keys(targets))
+  for (const row of results) {
+    assert.equal(row.passed, true)
+    assert.equal(row.balanceBeforeKopecks, 0)
+    assert.deepEqual(row.expected, targets[row.id])
+    assert.deepEqual(row.input, sample(row.id))
+    assert.deepEqual(row.actual, createContract().submit(row.input))
+  }
+  await page.locator('#results button').last().click()
+  assert.equal(await displayed(page, '#decision'), 'MANUAL_REVIEW')
+})
+
+test('Сайт · 375 px, два сезона, ползунок, график и отсутствие горизонтальной прокрутки', async t => {
+  const page = await visit(t, 375)
+  assert.ok((await page.locator('.result').boundingBox()).y < (await page.locator('.imagery').boundingBox()).y)
+  for (const year of ['2025', '2026']) {
+    await page.locator('[data-year="' + year + '"]').click()
+    for (const [i, scene] of read('data/sentinel/scenes.json').scenes.filter(s => s.date.startsWith(year)).entries()) {
+      const id = i ? '#aug' : '#june'
+      assert.equal(await displayed(page, id + '-value'), scene.ndviMedian.toFixed(3).replace('.', ','))
+      assert.equal(await page.locator(id).getAttribute('src'), 'data/case24/ndvi/' + scene.date + '.png')
+      await page.locator(id).evaluate(img => img.decode())
+    }
+  }
+  await page.locator('#split').press('End')
+  assert.equal(await page.locator('.date.right').isVisible(), false)
+  await page.locator('#split').press('Home')
+  assert.equal(await page.locator('.date.left').isVisible(), false)
+  await page.locator('#chart-open').click()
+  await page.locator('#chart img').evaluate(img => img.decode())
+  await page.keyboard.press('Escape')
+  assert.equal(await displayed(page, '#decision'), 'NOT_ENOUGH_DATA')
+  for (const screen of ['claim', 'journal', 'suite']) {
+    await page.locator('[data-page="' + screen + '"]').click()
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375)
+  }
+})
+
+// Отдельный эксперимент с копией входа в тестовом браузере. Публичные запросы остаются без подмен.
+test('Сайт · решение меняется от данных, даже когда номер примера прежний', { skip: Boolean(process.env.SITE_URL) }, async t => {
+  const page = await visit(t)
+  const altered = sample('01')
+  altered.policy.end = '2026-06-30'
+  await page.route('**/data/scenarios/01.json', route => route.fulfill({ json: altered }))
+  await page.reload()
+  await page.locator('#scenario').selectOption('01')
+  assert.equal(await displayed(page, '#decision'), 'NO_PAY')
+  assert.equal(await displayed(page, '#balance'), '0 ₽')
+  await page.locator('[data-page="suite"]').click()
+  assert.equal(await displayed(page, '#total'), '4 из 5')
+  assert.equal(await page.locator('#results .failed').count(), 1)
+})
