@@ -7,6 +7,7 @@
   "scripts": {
     "test": "node --test",
     "check": "node --test",
+    "demo": "node scripts/demo.js",
     "scenario": "node scripts/scenario.js"
   }
 }
