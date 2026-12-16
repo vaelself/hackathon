@@ -1,0 +1,4 @@
+interface:
+  display_name: "Поле • Защита"
+  short_description: "Подготовить семиминутный доклад и ответы жюри"
+  default_prompt: "Используй $case24-pitch для репетиции защиты кейса 24."
