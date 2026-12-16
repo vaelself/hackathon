@@ -3,62 +3,68 @@
 #   curl -fsSL https://raw.githubusercontent.com/vaelself/hackathon/main/deploy/install.sh | sudo DOMAIN=pole55.example.ru bash
 # Без домена (DOMAIN не задан) сервис будет доступен по IP-адресу сервера без HTTPS.
 set -euo pipefail
-REPO=${REPO:-https://github.com/vaelself/hackathon.git}
-BRANCH=${BRANCH:-main}
-DIR=${DIR:-/opt/pole55}
-DOMAIN=${DOMAIN:-:80}
+# Весь сценарий внутри функции: при запуске через «curl … | bash» он прочитан целиком до начала работы,
+# и команды, которые читают стандартный ввод, не съедают его остаток.
+main() {
+  REPO=${REPO:-https://github.com/vaelself/hackathon.git}
+  BRANCH=${BRANCH:-main}
+  DIR=${DIR:-/opt/pole55}
+  DOMAIN=${DOMAIN:-:80}
 
-if [ "$(id -u)" != 0 ]; then echo "Запустите от root: sudo bash install.sh"; exit 1; fi
+  if [ "$(id -u)" != 0 ]; then echo "Запустите от root: sudo bash install.sh"; exit 1; fi
 
-echo "== Docker и git"
-if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
-  apt-get update -q
-  apt-get install -y -q ca-certificates curl git openssl
-  apt-get install -y -q docker.io docker-compose-v2 || curl -fsSL https://get.docker.com | sh
-fi
-command -v git >/dev/null 2>&1 || { apt-get update -q; apt-get install -y -q git; }
-systemctl enable --now docker >/dev/null 2>&1 || true
-
-echo "== Код проекта в $DIR"
-if [ -d "$DIR/.git" ]; then
-  git -C "$DIR" fetch --depth 1 origin "$BRANCH"
-  git -C "$DIR" reset --hard "origin/$BRANCH"
-else
-  git clone --depth 1 --branch "$BRANCH" "$REPO" "$DIR"
-fi
-cd "$DIR"
-
-if [ ! -f .env ]; then
-  KEY=${POLE55_KEY:-$(openssl rand -hex 12)}
-  printf 'DOMAIN=%s\nPOLE55_KEY=%s\n' "$DOMAIN" "$KEY" > .env
-  chmod 600 .env
-fi
-
-if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
-  ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
-fi
-
-echo "== Сборка и запуск"
-docker compose up -d --build
-
-echo "== Проверка"
-for _ in $(seq 1 30); do
-  if docker compose exec -T app node -e "fetch('http://127.0.0.1:5525/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))" 2>/dev/null; then
-    ready=1; break
+  echo "== Docker и git"
+  if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
+    apt-get update -q
+    apt-get install -y -q ca-certificates curl git openssl
+    apt-get install -y -q docker.io docker-compose-v2 || curl -fsSL https://get.docker.com | sh
   fi
-  sleep 2
-done
-[ "${ready:-0}" = 1 ] || { echo "Сервис не ответил. Журнал: docker compose logs app"; exit 1; }
+  command -v git >/dev/null 2>&1 || { apt-get update -q; apt-get install -y -q git; }
+  systemctl enable --now docker >/dev/null 2>&1 || true
 
-set -a; . ./.env; set +a
-if [ "$DOMAIN" = ":80" ]; then
-  ADDRESS="http://$(curl -fsS -4 --max-time 5 https://ifconfig.me 2>/dev/null || hostname -I | awk '{print $1}')"
-else
-  ADDRESS="https://$DOMAIN"
-fi
-echo
-echo "Готово."
-echo "  Для всех (песочница в браузере):  $ADDRESS/"
-echo "  Для жюри (общая база):            $ADDRESS/?key=$POLE55_KEY#service"
-echo "  Маршруты API:                     $ADDRESS/api"
-echo "  Запрос к базе:                    cd $DIR && docker compose exec app node server/sql.js"
+  echo "== Код проекта в $DIR"
+  if [ -d "$DIR/.git" ]; then
+    git -C "$DIR" fetch --depth 1 origin "$BRANCH"
+    git -C "$DIR" reset --hard "origin/$BRANCH"
+  else
+    git clone --depth 1 --branch "$BRANCH" "$REPO" "$DIR"
+  fi
+  cd "$DIR"
+
+  if [ ! -f .env ]; then
+    KEY=${POLE55_KEY:-$(openssl rand -hex 12)}
+    printf 'DOMAIN=%s\nPOLE55_KEY=%s\n' "$DOMAIN" "$KEY" > .env
+    chmod 600 .env
+  fi
+
+  if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
+    ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
+  fi
+
+  echo "== Сборка и запуск"
+  docker compose up -d --build
+
+  echo "== Проверка"
+  for _ in $(seq 1 30); do
+    if docker compose exec -T app node -e "fetch('http://127.0.0.1:5525/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))" </dev/null 2>/dev/null; then
+      ready=1; break
+    fi
+    sleep 2
+  done
+  [ "${ready:-0}" = 1 ] || { echo "Сервис не ответил. Журнал: docker compose logs app"; exit 1; }
+
+  set -a; . ./.env; set +a
+  if [ "$DOMAIN" = ":80" ]; then
+    ADDRESS="http://$(curl -fsS -4 --max-time 5 https://ifconfig.me 2>/dev/null || hostname -I | awk '{print $1}')"
+  else
+    ADDRESS="https://$DOMAIN"
+  fi
+  echo
+  echo "Готово."
+  echo "  Для всех (песочница в браузере):  $ADDRESS/"
+  echo "  Для жюри (общая база):            $ADDRESS/?key=$POLE55_KEY#service"
+  echo "  Маршруты API:                     $ADDRESS/api"
+  echo "  Запрос к базе:                    cd $DIR && docker compose exec app node server/sql.js"
+}
+
+main "$@"

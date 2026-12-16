@@ -1,6 +1,6 @@
 // Хранилище сервиса в SQLite. Тот же интерфейс, что у хранилища в памяти (service/store.js),
 // поэтому сервис не знает, где лежат данные. Таблицы создаются по docs/schema.sql, ограничения
-// CHECK, UNIQUE и внешние ключи проверяет сама база. Нужен Node.js 22.5 или новее.
+// CHECK, UNIQUE и внешние ключи проверяет сама база. Нужен Node.js 22.13 или новее: в более ранних версиях модуль node:sqlite закрыт флагом.
 import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { lastNumber } from '../service/store.js'

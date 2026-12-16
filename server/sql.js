@@ -1,6 +1,7 @@
 // Запрос к базе сервиса только на чтение. На сервере: docker compose exec app node server/sql.js "SELECT …"
 // Без аргумента выполняется пример: путь каждого рубля от заявки и полиса до перевода и партии.
 import { DatabaseSync } from 'node:sqlite'
+import { fileURLToPath } from 'node:url'
 
 const example = `SELECT c.id AS заявка, c.status AS состояние, p.id AS полис, f.area_ha AS гектаров,
   d.decision AS решение, d.independent_count AS источников, t.id AS перевод, t.amount_kopecks / 100 AS рублей,
@@ -16,7 +17,7 @@ LEFT JOIN sources s ON s.id = b.source_id
 ORDER BY c.id, t.seq`
 
 const sql = process.argv[2] || example
-const path = process.argv[3] ?? process.env.POLE55_DB ?? new URL('../var/pole55.db', import.meta.url).pathname
+const path = process.argv[3] ?? process.env.POLE55_DB ?? fileURLToPath(new URL('../var/pole55.db', import.meta.url))
 const db = new DatabaseSync(path, { readOnly: true })
 try {
   const rows = db.prepare(sql).all()

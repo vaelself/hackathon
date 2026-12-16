@@ -1,5 +1,5 @@
 // HTTP-сервер сервиса. Запуск: npm run api.
-// Хранилище: SQLite в var/pole55.db (Node.js 22.5+), иначе снимок в var/pole55-db.json, с ключом --memory — только память.
+// Хранилище: SQLite в var/pole55.db (Node.js 22.13+), иначе снимок в var/pole55-db.json, с ключом --memory — только память.
 // Интерфейс отдаётся с того же адреса, поэтому запросы с чужих страниц не разрешены.
 // POLE55_KEY — ключ для изменений. Если он задан, заявки и покупки принимаются только с заголовком x-pole55-key;
 // без ключа страница работает в своей песочнице внутри браузера и общую базу не трогает.
@@ -7,7 +7,7 @@ import { createServer } from 'node:http'
 import { timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createService } from '../service/claims.js'
 import { handle, routes } from '../service/api.js'
 import { loadDatasets } from './datasets.js'
@@ -111,8 +111,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const memory = process.argv.includes('--memory')
   let sqlite = true
   try { await import('node:sqlite') } catch { sqlite = false }
-  const db = memory ? null : argument('--db') ?? process.env.POLE55_DB ?? (sqlite ? new URL('../var/pole55.db', import.meta.url).pathname : null)
-  const file = memory || db ? null : new URL('../var/pole55-db.json', import.meta.url).pathname
+  const db = memory ? null : argument('--db') ?? process.env.POLE55_DB ?? (sqlite ? fileURLToPath(new URL('../var/pole55.db', import.meta.url)) : null)
+  const file = memory || db ? null : fileURLToPath(new URL('../var/pole55-db.json', import.meta.url))
   const { server } = await start({ port, host, db, file, key: process.env.POLE55_KEY ?? '' })
   server.on('listening', () => console.log('Поле 55 · сервис http://' + host + ':' + port + '/ · маршруты /api · ' +
     (db ? 'база SQLite ' + db : file ? 'снимок ' + file : 'без сохранения') + (process.env.POLE55_KEY ? ' · изменения по ключу' : '')))
