@@ -3,16 +3,16 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { DATA } from '../web/data.js'
-import { decode } from '../web/ndvi.js'
-import { rules, scenarios, decisions, states } from '../web/labels.js'
+import { DATA } from '../pole55/data.js'
+import { decode } from '../pole55/ndvi.js'
+import { rules, scenarios, decisions, states } from '../pole55/labels.js'
 import { evaluate } from '../src/contract.js'
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
 const page = read('../pole55.html')
 
-test('Собранные web/data.js и pole55.html соответствуют исходникам', () => {
-  execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/build.js', import.meta.url)), '--check'], { stdio: 'pipe' })
+test('Собранные pole55/data.js и pole55.html соответствуют исходникам', () => {
+  execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/build-pole55.js', import.meta.url)), '--check'], { stdio: 'pipe' })
 })
 
 test('Файл для показа автономен: нет внешних скриптов, стилей, шрифтов и запросов', () => {

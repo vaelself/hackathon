@@ -1,6 +1,6 @@
 // Собирает данные для интерфейса и один автономный файл pole55.html.
-// node scripts/build.js          — пересобрать
-// node scripts/build.js --check  — убедиться, что собранные файлы соответствуют исходникам
+// node scripts/build-pole55.js          — пересобрать
+// node scripts/build-pole55.js --check  — убедиться, что собранные файлы соответствуют исходникам
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -94,16 +94,16 @@ function bundle(entry) {
 
 function page() {
   const mime = { woff2: 'font/woff2' }
-  const css = read('web/styles.css').replace(/url\(['"]?(fonts\/[^'")]+)['"]?\)/g, (_, path) =>
-    'url(data:' + mime[path.split('.').pop()] + ';base64,' + readFileSync(join(root, 'web', path)).toString('base64') + ')')
-  const script = bundle('web/app.js').replace(/<\/script/gi, '<\\/script')
-  return read('web/index.html')
+  const css = read('pole55/styles.css').replace(/url\(['"]?(fonts\/[^'")]+)['"]?\)/g, (_, path) =>
+    'url(data:' + mime[path.split('.').pop()] + ';base64,' + readFileSync(join(root, 'pole55', path)).toString('base64') + ')')
+  const script = bundle('pole55/app.js').replace(/<\/script/gi, '<\\/script')
+  return read('pole55/index.html')
     .replace('<link rel="stylesheet" href="styles.css">', () => '<style>\n' + css + '</style>')
     .replace('<script type="module" src="app.js"></script>', () => '<script type="module">\n' + script + '</script>')
 }
 
 const outputs = {
-  'web/data.js': () => '// Собрано командой npm run build из каталога data. Не редактировать вручную.\nexport const DATA = ' +
+  'pole55/data.js': () => '// Собрано командой npm run build:pole55 из каталога data. Не редактировать вручную.\nexport const DATA = ' +
     JSON.stringify(collect()).replace(/</g, '\\u003c') + '\n',
   'pole55.html': page,
 }
@@ -113,7 +113,7 @@ for (const [path, make] of Object.entries(outputs)) {
   const text = make()
   if (process.argv.includes('--check')) {
     if (!existsSync(join(root, path)) || read(path) !== text) {
-      console.error('Устарел ' + path + '. Выполните npm run build')
+      console.error('Устарел ' + path + '. Выполните npm run build:pole55')
       stale = true
     }
   } else {
