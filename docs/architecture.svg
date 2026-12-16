@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900"
+     role="img" aria-labelledby="title desc" font-family="Arial, sans-serif" fill="#153932">
+  <title id="title">Поле 55. Семь состояний страховой заявки</title>
+  <desc id="desc">Страховщик оформляет полис. Фермер сообщает об ущербе. Контракт проверяет зону ЧС, покрытие, ущерб и независимость источников. Возможны выплата, отказ, ручная проверка или ожидание данных. Только ожидание допускает повторную проверку в том же кошельке.</desc>
+  <defs>
+    <style>
+      .code {font-family: "Courier New", monospace; font-size: 22px; font-weight: 700}
+      .head {font-size: 31px; font-weight: 700}
+      .copy {font-size: 23px}
+      .label {font-size: 25px; font-weight: 700}
+      .route {fill: none; stroke: #618079; stroke-width: 3; stroke-linejoin: round}
+    </style>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path d="M0 0 6 3 0 6z" fill="#618079"/>
+    </marker>
+    <marker id="back" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path d="M0 0 6 3 0 6z" fill="#9c6110"/>
+    </marker>
+  </defs>
+
+  <rect width="1600" height="900" fill="#f7f9f7"/>
+  <text x="54" y="82" font-size="49" font-weight="700">Когда фермер получит аванс?</text>
+  <text x="1546" y="76" text-anchor="end" font-size="23" font-weight="700" fill="#43645c">ПОЛЕ 55   /   КЕЙС 24</text>
+  <path d="M56 115H1544" stroke="#ccd9d5" stroke-width="2"/>
+
+  <g class="route" marker-end="url(#arrow)">
+    <path d="M228 371V466"/>
+    <path d="M400 555H459"/>
+    <path d="M1015 212H1064"/>
+    <path d="M1015 360H1064"/>
+    <path d="M1015 508H1064"/>
+    <path d="M1015 656H1064"/>
+  </g>
+  <path d="M962 434H1015M1015 212V656" class="route"/>
+  <path d="M1306 717V771H713V697" fill="none" stroke="#9c6110" stroke-width="3"
+        stroke-dasharray="10 6" marker-end="url(#back)"/>
+  <rect x="858" y="749" width="304" height="42" fill="#f7f9f7"/>
+  <text x="1010" y="779" text-anchor="middle" class="copy" font-weight="700" fill="#915608">Получены новые данные</text>
+
+  <g>
+    <rect x="56" y="202" width="344" height="169" rx="18" fill="#fff" stroke="#bbd0c8" stroke-width="2"/>
+    <text x="84" y="245" class="code" fill="#47695f">POLICY_ACTIVE</text>
+    <text x="84" y="298" class="head">Страховщик</text>
+    <text x="84" y="337" class="copy">Оформляет полис</text>
+    <rect x="56" y="471" width="344" height="169" rx="18" fill="#fff" stroke="#bbd0c8" stroke-width="2"/>
+    <text x="84" y="514" class="code" fill="#47695f">EVENT_REPORTED</text>
+    <text x="84" y="567" class="head">Фермер</text>
+    <text x="84" y="606" class="copy">Сообщает об ущербе</text>
+  </g>
+
+  <g fill="#fff">
+    <rect x="464" y="176" width="498" height="516" rx="22" fill="#103e35"/>
+    <text x="498" y="222" class="code" fill="#a2e7bd">CHECKING</text>
+    <text x="498" y="272" font-size="37" font-weight="700">Смарт-контракт</text>
+    <path d="M498 299H928 M498 570H928" stroke="#50796d" stroke-width="2"/>
+    <g class="code" fill="#a2e7bd">
+      <text x="498" y="345">U1</text>
+      <text x="498" y="431">U2</text>
+      <text x="498" y="517">U3</text>
+    </g>
+    <g class="label">
+      <text x="556" y="345">Зона ЧС</text>
+      <text x="556" y="431">Договор</text>
+      <text x="556" y="517">Ущерб</text>
+    </g>
+    <g class="copy" fill="#e1efe8">
+      <text x="556" y="377">Поле входит в зону акта?</text>
+      <text x="556" y="463">Полис покрывает событие?</text>
+      <text x="556" y="549">Потери на поле подтверждены?</text>
+    </g>
+    <text x="498" y="617" class="label" fill="#a2e7bd">Минимум два источника</text>
+    <text x="498" y="653" class="copy">Разные организации и методы</text>
+  </g>
+
+  <g>
+    <rect x="1070" y="151" width="474" height="122" rx="16" fill="#d5f1df"/>
+    <text x="1095" y="184" class="code" fill="#126641">ADVANCE_PAID</text>
+    <text x="1095" y="223" class="head">В кошелёк зачислено 30 %</text>
+    <text x="1095" y="255" class="copy">Все условия выполнены</text>
+    <rect x="1070" y="299" width="474" height="122" rx="16" fill="#fae8e5"/>
+    <text x="1095" y="332" class="code" fill="#9a4336">REJECTED</text>
+    <text x="1095" y="371" class="head">Отказ с объяснением</text>
+    <text x="1095" y="403" class="copy">Нет покрытия или поле вне зоны</text>
+    <rect x="1070" y="447" width="474" height="122" rx="16" fill="#e4ecfa"/>
+    <text x="1095" y="480" class="code" fill="#395e98">MANUAL_REVIEW</text>
+    <text x="1095" y="519" class="head">Решает эксперт</text>
+    <text x="1095" y="551" class="copy">Подтверждения противоречивы</text>
+    <rect x="1070" y="595" width="474" height="122" rx="16" fill="#fceecf"/>
+    <text x="1095" y="628" class="code" fill="#915608">WAITING_DATA</text>
+    <text x="1095" y="667" class="head">Запрос данных</text>
+    <text x="1095" y="699" class="copy">Не хватает сведений для решения</text>
+  </g>
+  <path d="M56 816H1544" stroke="#ccd9d5" stroke-width="2"/>
+  <text x="56" y="864" class="label">Защита от повтора</text>
+  <text x="334" y="864" class="copy">В одном кошельке аванс по паре «полис + событие» можно получить только один раз.</text>
+</svg>
