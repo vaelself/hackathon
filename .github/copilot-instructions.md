@@ -1,1 +1,1 @@
-Работай по [AGENTS.md](../AGENTS.md). Выбери текущую задачу в [docs/tasks.md](../docs/tasks.md), открой её SKILL.md и соблюдай формат из [docs/contract.md](../docs/contract.md). Проверяй изменения командой `npm run check`.
+Следуй [правилам проекта](../AGENTS.md). При подключении готовой части сверяйся с [инструкцией по слиянию](../docs/tasks.md). Проверяй изменения командой `npm run check`.
