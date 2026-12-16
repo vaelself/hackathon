@@ -11,7 +11,9 @@ import { parsePower, seasonSummary, crossCheck } from '../service/weather.js'
 import { handle, routes } from '../service/api.js'
 import { nsaRules } from '../service/nsa.js'
 import { sources, traceability } from '../service/connectors.js'
+import { products } from '../service/products.js'
 import { hazardsOf, hazardHistory, emergencyHistory } from '../service/hazards.js'
+import { vegetationCheck, sceneCheck, monitor } from '../service/monitoring.js'
 import { loadDatasets } from '../server/datasets.js'
 import { start } from '../server/index.js'
 import { rules, walletRules } from '../pole55/labels.js'
@@ -107,7 +109,11 @@ test('Заявка проходит пять шагов: четыре галоч
   assert.equal(dossier.transfers[0].amount_kopecks, 60000000)
   assert.equal(service.store.get('wallets', 'W-FARM-TARGET').balance_kopecks, 60000000)
   assert.equal(service.store.get('wallets', 'W-FARM').balance_kopecks, 0)
-  assert.match(dossier.steps.find(step => step.id === 'monitoring').check.note, /−0,168.*\+0,119.*УГМС/)
+  const monitoring = dossier.steps.find(step => step.id === 'monitoring').check
+  assert.equal(monitoring.result, 'mixed')
+  assert.match(monitoring.note, /расходятся.*−0,168.*\+0,119.*\+1,24 σ.*УГМС/)
+  // Запись мониторинга лежит в досье, но в независимые источники не входит.
+  assert.equal(dossier.documents.find(row => row.method === 'satellite_assessment').status, 'unverified')
   assert.throws(() => service.runStep(id, 'survey'), /уже выполнен/)
 })
 
@@ -260,6 +266,7 @@ test('Каждый шаг заявки и каждая категория пок
   for (const step of steps) for (const id of step.sources) assert.ok(ids.has(id), step.id + ' → ' + id)
   for (const system of Object.values(traceability)) if (system) assert.ok(ids.has(system))
   for (const source of sources) assert.ok(['real', 'simulated'].includes(source.mode))
+  for (const product of products) for (const id of product.sources) assert.ok(ids.has(id), product.id + ' → ' + id)
 })
 
 test('Реестр распоряжений о ЧС содержит акт о введении режима и его отмену с теми же реквизитами, что в справочнике', () => {
@@ -294,4 +301,22 @@ test('Счёт распоряжений о ЧС по годам сходится
   const years = emergencyHistory(datasets.acts)
   assert.equal(years.reduce((sum, item) => sum + item.introduced + item.revoked + item.other, 0), datasets.acts.items.length)
   assert.deepEqual(years.find(item => item.year === 2026), { year: 2026, introduced: 1, revoked: 2, other: 1 })
+})
+
+test('Мониторинг: сравнение двух сезонов показывает спад, многолетний ряд MODIS его не подтверждает', () => {
+  const scene = sceneCheck(datasets.scenes, 2026)
+  assert.deepEqual([scene.change, scene.lastChange, scene.drop], [-0.168, 0.119, true])
+  const vegetation = vegetationCheck(datasets.modis, 2026)
+  assert.deepEqual(vegetation.baselineYears, [2000, 2025])
+  assert.equal(vegetation.anomaly, false)
+  assert.equal(vegetation.z, 1.24)
+  assert.equal(vegetation.yearsWithDeeperDrop, 13)
+  // Контрольный расчёт среднего августа напрямую по файлу.
+  const august = datasets.modis.rows.filter(row => row.date >= '2026-08-01' && row.date <= '2026-08-31').map(row => row.ndvi)
+  assert.equal(Math.round(august.reduce((a, b) => a + b, 0) / august.length * 1000) / 1000, vegetation.august)
+  // Засушливый 2010 год ряд находит: август ниже среднего больше чем на полтора отклонения.
+  assert.equal(vegetationCheck(datasets.modis, 2010).anomaly, true)
+  const result = monitor(datasets, 2026)
+  assert.equal(result.verdict, 'mixed')
+  assert.deepEqual(result.votes.map(vote => vote.says), ['yes', 'partly', 'no', 'partly'])
 })

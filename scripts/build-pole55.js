@@ -6,6 +6,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
+const { parsePower, packWeather } = await import('../service/weather.js')
 const read = path => readFileSync(join(root, path), 'utf8')
 const json = path => JSON.parse(read(path))
 
@@ -64,6 +65,14 @@ function collect() {
     })),
     season: season(),
     solidity,
+    // Данные для встроенного сервиса: погода 1 мая — 30 сентября за все годы ряда и реестр распоряжений о ЧС.
+    weather: (() => {
+      const packed = packWeather(parsePower(read('data/weather/nasa-power-daily.csv')))
+      const values = new Int16Array(packed.values)
+      return { ...packed, values: Buffer.from(values.buffer).toString('base64') }
+    })(),
+    acts: json('data/emergency/pravo-omsk-governor.json'),
+    modis: json('data/vegetation/modis-ndvi-point.json'),
   }
 }
 
@@ -94,11 +103,11 @@ function bundle(entry) {
 
 function page() {
   const mime = { woff2: 'font/woff2' }
-  const css = read('pole55/styles.css').replace(/url\(['"]?(fonts\/[^'")]+)['"]?\)/g, (_, path) =>
+  const css = file => read('pole55/' + file).replace(/url\(['"]?(fonts\/[^'")]+)['"]?\)/g, (_, path) =>
     'url(data:' + mime[path.split('.').pop()] + ';base64,' + readFileSync(join(root, 'pole55', path)).toString('base64') + ')')
   const script = bundle('pole55/app.js').replace(/<\/script/gi, '<\\/script')
   return read('pole55/index.html')
-    .replace('<link rel="stylesheet" href="styles.css">', () => '<style>\n' + css + '</style>')
+    .replace(/<link rel="stylesheet" href="([\w-]+\.css)">/g, (_, file) => '<style>\n' + css(file) + '</style>')
     .replace('<script type="module" src="app.js"></script>', () => '<script type="module">\n' + script + '</script>')
 }
 

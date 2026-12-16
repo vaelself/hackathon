@@ -12,5 +12,6 @@ export function loadDatasets() {
     scenes: json('data/sentinel/scenes.json').scenes.map(scene => ({ date: scene.date, median: scene.ndviMedian, stac: scene.stac })),
     weather: parsePower(read('data/weather/nasa-power-daily.csv')),
     acts: json('data/emergency/pravo-omsk-governor.json'),
+    modis: json('data/vegetation/modis-ndvi-point.json'),
   }
 }

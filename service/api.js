@@ -3,8 +3,12 @@ export const routes = [
   ['GET', '/api/health', 'Состояние сервиса'],
   ['GET', '/api/sources', 'Источники данных и режим каждого: настоящие данные или учебные записи'],
   ['GET', '/api/rules/nsa', 'Пункты правил НСА и проверки, которые их исполняют'],
+  ['GET', '/api/products', 'Продукты для агрострахования: работающие и предложенные'],
+  ['GET', '/api/schema', 'Таблицы хранилища и связи между ними'],
   ['GET', '/api/registry/acts', 'Распоряжения о режимах ЧС с портала правовой информации и счёт по годам'],
   ['GET', '/api/weather/:year', 'Сверка сезона с погодой по ряду NASA POWER'],
+  ['GET', '/api/monitoring/:year', 'Мониторинг сезона: Sentinel-2, MODIS, погода, УГМС и общий вывод'],
+  ['GET', '/api/vegetation', 'Ряд NDVI MODIS в точке участка с 2000 года'],
   ['GET', '/api/hazards', 'Опасные явления по годам, найденные в суточном ряду погоды'],
   ['GET', '/api/claims', 'Список заявок'],
   ['POST', '/api/claims', 'Принять заявление: policyId, eventDate, knownAt, reportedAt'],
@@ -15,6 +19,7 @@ export const routes = [
   ['GET', '/api/wallets', 'Кошельки цифрового рубля'],
   ['GET', '/api/ledger', 'Переводы и сверка цепочки хэшей'],
   ['GET', '/api/traceability', 'Продавцы и партии в системах прослеживаемости'],
+  ['POST', '/api/reset', 'Вернуть учебную базу к начальному состоянию'],
   ['GET', '/api/report/state', 'Отчёт для государства: субсидия, аванс, покупки по категориям, остаток'],
 ]
 
@@ -26,7 +31,11 @@ export function handle(service, method, path, body = {}) {
     if (is('GET', 'api', 'health')) return ok({ status: 'ok', claims: service.claims().length, transfers: service.transfers().length })
     if (is('GET', 'api', 'sources')) return ok(service.sources())
     if (is('GET', 'api', 'rules', 'nsa')) return ok(service.rules())
+    if (is('GET', 'api', 'products')) return ok(service.products())
+    if (is('GET', 'api', 'schema')) return ok(service.schema())
     if (is('GET', 'api', 'registry', 'acts')) return ok(service.emergencyActs())
+    if (is('GET', 'api', 'monitoring', ':year')) return ok(service.monitoring(Number(parts[2])))
+    if (is('GET', 'api', 'vegetation')) return ok(service.vegetation())
     if (is('GET', 'api', 'hazards')) return ok(service.hazards())
     if (is('GET', 'api', 'weather', ':year')) return ok(service.weather(Number(parts[2])))
     if (is('GET', 'api', 'claims')) return ok(service.claims())
@@ -38,6 +47,7 @@ export function handle(service, method, path, body = {}) {
     if (is('GET', 'api', 'wallets')) return ok(service.wallets())
     if (is('GET', 'api', 'ledger')) return ok({ transfers: service.transfers(), chain: service.ledger.verify() })
     if (is('GET', 'api', 'traceability')) return ok({ sellers: service.sellers(), batches: service.batches() })
+    if (is('POST', 'api', 'reset')) return ok(service.reset())
     if (is('GET', 'api', 'report', 'state')) return ok(service.stateReport())
     return { status: 404, body: { error: 'Нет такого маршрута: ' + method + ' ' + path } }
   } catch (error) {

@@ -4,10 +4,15 @@ import { eventView } from './event.js'
 import { claimView } from './claim.js'
 import { trapsView } from './traps-view.js'
 import { extrasView } from './extras.js'
+import { createClient } from './client.js'
+import { serviceView } from './service-view.js'
+import { dataView } from './data-view.js'
+import { rulesView } from './rules-view.js'
 
 const root = document.getElementById('app')
 const tabs = [...document.querySelectorAll('[data-view]')]
 const views = {}
+const client = createClient()
 
 function go(name) {
   if (!views[name]) name = 'event'
@@ -35,7 +40,10 @@ views.traps = trapsView(DATA, {
   },
 })
 views.extras = extrasView(DATA)
-root.replaceChildren(views.event.node, views.claim.node, views.traps.node, views.extras.node)
+views.data = dataView(DATA, client)
+views.service = serviceView(DATA, client)
+views.rules = rulesView(DATA, client)
+root.replaceChildren(...tabs.map(tab => views[tab.dataset.view].node))
 
 for (const tab of tabs) tab.addEventListener('click', () => go(tab.dataset.view))
 addEventListener('hashchange', () => go(location.hash.slice(1)))

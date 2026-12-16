@@ -3,7 +3,9 @@ import { schema } from './schema.js'
 import { sources, traceability } from './connectors.js'
 import { createLedger } from './ledger.js'
 import { crossCheck } from './weather.js'
+import { monitor } from './monitoring.js'
 import { nsaRules } from './nsa.js'
+import { products } from './products.js'
 import { hazardHistory, emergencyHistory } from './hazards.js'
 import { sha256 } from './sha256.js'
 import { createContract } from '../src/wallet.js'
@@ -19,7 +21,7 @@ export const steps = [
   { id: 'notice', title: 'Заявление принято', sources: ['insurer'] },
   { id: 'acts', title: 'Режим ЧС подтверждён', sources: ['acts', 'mchs'] },
   { id: 'policy', title: 'Полис подтверждён', sources: ['insurer', 'subsidy', 'land'] },
-  { id: 'monitoring', title: 'Мониторинг показал сигнал', sources: ['satellite', 'weather', 'hydromet'] },
+  { id: 'monitoring', title: 'Мониторинг выполнен', sources: ['satellite', 'modis', 'weather', 'hydromet'] },
   { id: 'survey', title: 'Эксперт обследовал поле', sources: ['survey'] },
 ]
 
@@ -29,7 +31,7 @@ const dayOf = iso => iso.split('-').reverse().join('.')
 export function createService(datasets, snapshot) {
   const store = createStore(schema, snapshot)
   const ledger = createLedger(store, { categories: targetRules.categories })
-  const contract = createContract({ reference: product })
+  let contract = createContract({ reference: product })
   const act = Object.entries(reference.acts)[0]
 
   if (!snapshot) seed()
@@ -129,26 +131,22 @@ export function createService(datasets, snapshot) {
         '. Половина премии оплачена субсидией, поэтому аванс идёт на целевой кошелёк', policy.issued_at)
     }
     if (step === 'monitoring') {
-      const year = claim.event_date.slice(0, 4)
-      const pair = y => datasets.scenes.filter(scene => scene.date.startsWith(String(y))).sort((a, b) => a.date.localeCompare(b.date))
-      const [june, august] = pair(year)
-      const [lastJune, lastAugust] = pair(year - 1)
-      const change = august.median - june.median
-      const lastChange = lastAugust.median - lastJune.median
-      // Сигнал спутника: индекс упал больше чем на 0,10 и динамика хуже прошлого сезона больше чем на 0,15.
-      const signal = change < -0.1 && change - lastChange < -0.15
-      const weather = crossCheck(datasets.weather, Number(year))
-      const fmt = value => (value > 0 ? '+' : '−') + Math.abs(value).toFixed(3).replace('.', ',')
+      const result = monitor(datasets, Number(claim.event_date.slice(0, 4)))
+      const { scene, vegetation, weather } = result
+      const fmt = (value, digits = 3) => (value > 0 ? '+' : '−') + Math.abs(value).toFixed(digits).replace('.', ',')
+      // Запись мониторинга остаётся неподтверждённой: это повод для выезда, а не доказательство ущерба.
       document(claimId, 'satellite', { id: 'MONITOR', condition: 'U3', issuer: 'Служба агромониторинга страховщика (учебная)',
-        method: 'satellite_assessment', origin: 'MONITOR-' + claimId, url: august.stac, date: august.date, observedAt: august.date, ...place,
+        method: 'satellite_assessment', origin: 'MONITOR-' + claimId, url: scene.stac, date: scene.to, observedAt: scene.to, ...place,
         fieldId: field.id, eventId: claim.event_id, damageDate: claim.event_date,
-        status: 'unverified', finding: signal ? 'damage' : 'no_damage', simulated: true })
-      check(claimId, 'monitoring', signal ? 'signal' : 'no_signal',
-        'Sentinel-2: медиана NDVI ' + fmt(change) + ' с ' + dayOf(june.date) + ' по ' + dayOf(august.date) + ', годом раньше ' + fmt(lastChange) +
-        '. NASA POWER за июнь–июль: осадки ' + weather.precipitationShare + ' % среднего за ' +
-        weather.baselineYears.join('–') + ', жарче 25 °C было дней: ' + weather.season.hotDays + ' при прежнем максимуме ' +
-        weather.hotDaysMaxBefore + '. УГМС: почвенная засуха в районе с ' +
-        dayOf(datasets.card.hazard_start_district) + '. Данные расходятся, ущерб на поле подтверждает только выезд', august.date)
+        status: 'unverified', finding: result.verdict === 'signal' ? 'damage' : 'inconclusive', simulated: true })
+      const verdicts = { signal: 'Источники согласны: признаки засухи есть', mixed: 'Источники расходятся',
+        no_signal: 'Признаков засухи дистанционно не видно' }
+      check(claimId, 'monitoring', result.verdict, verdicts[result.verdict] + '. Sentinel-2: медиана NDVI ' + fmt(scene.change) + ' с ' +
+        dayOf(scene.from) + ' по ' + dayOf(scene.to) + ', годом раньше ' + fmt(scene.lastChange) + '. MODIS за ' +
+        vegetation.baselineYears.join('–') + ': август ' + fmt(vegetation.z, 2) + ' σ к среднему, такой спад с июня обычен. NASA POWER за июнь–июль: осадки ' +
+        weather.precipitationShare + ' % среднего, жарче 25 °C было дней: ' + weather.season.hotDays + ' при прежнем максимуме ' +
+        weather.hotDaysMaxBefore + '. УГМС: почвенная засуха в районе с ' + dayOf(datasets.card.hazard_start_district) +
+        '. Ущерб на поле подтверждает только выезд', scene.to)
     }
     if (step === 'survey') {
       const finding = options.finding === 'no_damage' ? 'no_damage' : 'damage'
@@ -236,12 +234,22 @@ export function createService(datasets, snapshot) {
     }
   }
 
+  // Возврат к начальному состоянию показа: пустые заявки, исходные остатки.
+  function reset() {
+    store.clear()
+    contract = createContract({ reference: product })
+    seed()
+    return { status: 'ok', claims: 0 }
+  }
+
   return {
-    store, ledger, openClaim, runStep, spend, dossier, stateReport, packageOf,
-    claims: () => store.all('claims'), sources: () => store.all('sources'), rules: () => nsaRules,
+    store, ledger, openClaim, runStep, spend, dossier, stateReport, packageOf, reset,
+    claims: () => store.all('claims'), sources: () => store.all('sources'), rules: () => nsaRules, products: () => products,
+    schema: () => schema,
     wallets: () => store.all('wallets'), transfers: () => store.all('transfers'), batches: () => store.all('batches'),
     sellers: () => store.all('sellers'), weather: year => crossCheck(datasets.weather, year),
     emergencyActs: () => ({ ...datasets.acts, years: emergencyHistory(datasets.acts) }),
-    hazards: () => hazardHistory(datasets.weather), snapshot: () => store.snapshot(),
+    hazards: () => hazardHistory(datasets.weather),
+    monitoring: year => monitor(datasets, year), vegetation: () => datasets.modis, snapshot: () => store.snapshot(),
   }
 }

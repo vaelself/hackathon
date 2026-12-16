@@ -42,6 +42,10 @@ export function createStore(schema, snapshot) {
     all: table => [...tables[table].values()].map(row => structuredClone(row)),
     find: (table, test) => [...tables[table].values()].filter(test).map(row => structuredClone(row)),
     count: table => tables[table].size,
+    clear() {
+      for (const rows of Object.values(tables)) rows.clear()
+      for (const key of Object.keys(counters)) delete counters[key]
+    },
     snapshot: () => structuredClone({ counters, tables: Object.fromEntries(
       Object.entries(tables).map(([name, rows]) => [name, [...rows.values()]])) }),
   }

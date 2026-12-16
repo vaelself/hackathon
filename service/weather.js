@@ -84,3 +84,26 @@ export function crossCheck(rows, year) {
     baseline,
   }
 }
+
+// Плотная упаковка ряда для автономной страницы: только 1 мая — 30 сентября, целые числа со множителем.
+// Значения в файле NASA POWER даны с двумя знаками, поэтому распаковка возвращает их без потерь.
+export const packedKeys = ['PRECTOTCORR', 'T2M', 'T2M_MAX', 'T2M_MIN', 'RH2M', 'WS2M', 'GWETTOP']
+
+export function packWeather(rows) {
+  const kept = rows.filter(row => row.date.slice(5) >= '05-01' && row.date.slice(5) <= '09-30')
+  return { from: Number(kept[0].date.slice(0, 4)), to: Number(kept.at(-1).date.slice(0, 4)), keys: packedKeys,
+    values: kept.flatMap(row => packedKeys.map(key => Math.round(row[key] * 100))) }
+}
+
+export function unpackWeather(packed) {
+  const rows = []
+  let index = 0
+  for (let year = packed.from; year <= packed.to; year++) {
+    for (let time = Date.UTC(year, 4, 1); time <= Date.UTC(year, 8, 30); time += 86400000) {
+      const row = { date: new Date(time).toISOString().slice(0, 10) }
+      for (const key of packed.keys) row[key] = packed.values[index++] / 100
+      rows.push(row)
+    }
+  }
+  return rows
+}
