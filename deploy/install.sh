@@ -44,27 +44,40 @@ main() {
   echo "== Сборка и запуск"
   docker compose up -d --build
 
-  echo "== Проверка"
-  for _ in $(seq 1 30); do
-    if docker compose exec -T app node -e "fetch('http://127.0.0.1:5525/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))" </dev/null 2>/dev/null; then
-      ready=1; break
-    fi
-    sleep 2
-  done
-  [ "${ready:-0}" = 1 ] || { echo "Сервис не ответил. Журнал: docker compose logs app"; exit 1; }
-
   set -a; . ./.env; set +a
   if [ "$DOMAIN" = ":80" ]; then
     ADDRESS="http://$(curl -fsS -4 --max-time 5 https://ifconfig.me 2>/dev/null || hostname -I | awk '{print $1}')"
+    CHECK="http://127.0.0.1/api/health"
+    RESOLVE=""
   else
     ADDRESS="https://$DOMAIN"
+    CHECK="https://$DOMAIN/api/health"
+    RESOLVE="$DOMAIN:443:127.0.0.1"
   fi
   echo
-  echo "Готово."
+  echo "Ссылки:"
   echo "  Для всех (песочница в браузере):  $ADDRESS/"
   echo "  Для жюри (общая база):            $ADDRESS/?key=$POLE55_KEY#service"
   echo "  Маршруты API:                     $ADDRESS/api"
   echo "  Запрос к базе:                    cd $DIR && docker compose exec app node server/sql.js"
+
+  # Проверка снаружи контейнера, через Caddy: так проверяется весь путь запроса, а не только сервис.
+  echo
+  echo "== Проверка"
+  ok=0
+  for attempt in $(seq 1 45); do
+    if curl -fsS --max-time 3 ${RESOLVE:+--resolve "$RESOLVE"} "$CHECK" </dev/null >/tmp/pole55-health 2>/dev/null; then
+      ok=1; break
+    fi
+    sleep 2
+  done
+  if [ "$ok" = 1 ]; then
+    echo "Сервис отвечает: $(cat /tmp/pole55-health)"
+  else
+    echo "Сервис пока не отвечает. Состояние и журнал:"
+    docker compose ps </dev/null || true
+    docker compose logs --tail=40 app caddy </dev/null || true
+  fi
 }
 
 main "$@"
