@@ -33,7 +33,7 @@ export function eventView(data, { goClaim }) {
             String(data.window.areaHa).replace('.', ',') + ' га, Sentinel-2, индекс растительности NDVI')),
         compare.toggle),
       h('div', { class: 'sat-body' }, compare.node, chart.node),
-      h('p', { class: 'sat-note' }, 'Окно охватывает несколько полей и не совпадает с застрахованным участком. По одному индексу нельзя установить причину и размер ущерба. Точки графика — съёмки без облаков над участком, пунктир — перерывы больше 12 дней. Contains modified Copernicus Sentinel data (2025, 2026).')),
+      h('p', { class: 'sat-note' }, 'Окно охватывает несколько полей и не совпадает с застрахованным участком. По одному индексу нельзя установить причину и размер ущерба. Точки графика — съёмки, где пригодно не меньше 95 % участка, пунктир — перерывы больше 12 дней. Contains modified Copernicus Sentinel data (2025, 2026).')),
     h('section', { class: 'known' },
       h('h2', {}, 'Что подтверждают открытые источники'),
       h('ol', { class: 'timeline' }, facts.map(([iso, title, source, url]) => h('li', {},

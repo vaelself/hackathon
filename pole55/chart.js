@@ -80,9 +80,9 @@ export function seasonChart(season, card, keyDates) {
           // Верхнюю подпись первой пары уводим влево, остальные вправо, чтобы не ложились на линии.
           const pair = all.find(other => other.day === point.day && other !== point)
           const upper = !pair || point.median >= pair.median
-          const left = upper && point.date.slice(5) === keyDates[0].slice(5)
+          const left = !upper || point.date.slice(5) === keyDates[0].slice(5)
           svg.append(h('text', { class: 'chart-value y' + year, 'text-anchor': left ? 'end' : 'start',
-            x: x(point.day) + (left ? -9 : 9), y: y(point.median) + (upper ? -8 : 17) }, number(point.median)))
+            x: x(point.day) + (left ? -10 : 10), y: y(point.median) + (upper ? -9 : 19) }, number(point.median)))
         }
       }
     }

@@ -1,25 +1,28 @@
 // Учебный оракул. Он запрашивает документы у источников перед каждой проверкой.
-// Отказ источника не становится отказом по заявке: документ не попадает в пакет,
-// контракт отвечает WAITING_DATA, а оракул повторяет запрос.
+// Отказ источника не становится ни отказом, ни выплатой по заявке: условие остаётся
+// без документов, контракт отвечает WAITING_DATA, а оракул повторяет запрос.
 export function createOracle({ outages = {} } = {}) {
   // outages: { идентификатор документа: сколько первых попыток источник не отвечает }
   let attempt = 0
   function collect(input) {
     attempt += 1
+    const down = input.evidence.filter(record => (outages[record.id] ?? 0) >= attempt)
+    // Условие нельзя закрыть, пока молчит хотя бы один его источник: у него может быть
+    // отрицательный документ. Остальные документы этого условия придерживаются до ответа.
+    const open = new Set(down.map(record => record.condition))
     const log = []
     const evidence = []
-    const unavailable = []
     for (const record of input.evidence) {
-      const down = (outages[record.id] ?? 0) >= attempt
-      if (down) unavailable.push(record.id)
-      else evidence.push(record)
+      const result = down.includes(record) ? 'unavailable' : open.has(record.condition) ? 'withheld' : 'received'
+      if (result === 'received') evidence.push(record)
       log.push({
-        rule: 'ORACLE', evidenceIds: [record.id], attempt,
-        result: down ? 'unavailable' : 'received',
-        reason: down ? 'Источник «' + record.issuer + '» не ответил' : 'Документ получен',
+        rule: 'ORACLE', evidenceIds: [record.id], attempt, result,
+        reason: { unavailable: 'Источник «' + record.issuer + '» не ответил',
+          withheld: 'Документ получен и придержан до ответа всех источников по ' + record.condition,
+          received: 'Документ получен' }[result],
       })
     }
-    return { attempt, unavailable, log, input: { ...input, evidence } }
+    return { attempt, unavailable: down.map(record => record.id), log, input: { ...input, evidence } }
   }
   return { collect }
 }

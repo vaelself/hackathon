@@ -52,5 +52,8 @@ addEventListener('keydown', event => {
   if (tabs[current].dataset.view === 'claim' && views.claim.key(event)) event.preventDefault()
 })
 
+// Файл, брошенный мимо поля загрузки, не должен открыться вместо страницы.
+for (const type of ['dragover', 'drop']) addEventListener(type, event => event.preventDefault())
+
 document.documentElement.dataset.ready = 'true'
 go(location.hash.slice(1) || 'event')

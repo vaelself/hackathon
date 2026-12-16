@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { DATA } from '../pole55/data.js'
 import { decode } from '../pole55/ndvi.js'
-import { rules, scenarios, decisions, states } from '../pole55/labels.js'
+import { rules, scenarios, decisions, states, walletRules } from '../pole55/labels.js'
 import { evaluate } from '../src/contract.js'
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -48,6 +48,7 @@ test('Подписи интерфейса покрывают все правил
   const inCode = [...source.matchAll(/decide\('[A-Z_]+', (?:outside\.result === 'outside_zone' \? )?'([A-Z_]+)'(?: : '([A-Z_]+)')?/g)]
     .flatMap(match => [match[1], match[2]]).filter(Boolean)
   assert.deepEqual([...new Set(inCode)].sort(), rules.map(([code]) => code).sort())
+  for (const [, code] of read('../src/wallet.js').matchAll(/rule: '([A-Z_]+)'/g)) assert.ok(walletRules[code], code)
   assert.deepEqual(Object.keys(scenarios), Object.keys(DATA.scenarios))
   for (const input of Object.values(DATA.scenarios)) {
     const result = evaluate(input)

@@ -7,15 +7,17 @@ import { reference } from '../src/reference.js'
 // Каждая ловушка проходит через тот же submit в пустом кошельке, что и учебные заявки.
 function check(input) {
   const receipt = createContract().submit(input)
-  return { receipt, rule: receipt.log.at(-1).rule, caught: receipt.decision !== 'PAY_ADVANCE' && receipt.balanceKopecks === 0 }
+  const rule = receipt.log.at(-1).rule
+  // Ошибка чтения — не обнаружение ловушки: контракт просто не понял заявку.
+  return { receipt, rule, unread: rule === 'INPUT', caught: receipt.decision !== 'PAY_ADVANCE' && receipt.balanceKopecks === 0 }
 }
 
-function outcome({ receipt, rule, caught }) {
+function outcome({ receipt, rule, caught, unread }) {
   const meta = decisions[receipt.decision]
   return h('div', { class: 'trap-out tone-' + meta.tone },
     h('p', { class: 'trap-verdict' },
       h('span', { class: 'trap-code' }, receipt.decision), h('span', { class: 'trap-rule' }, rule),
-      h('span', { class: 'trap-flag' }, caught ? 'поймана, 0 ₽' : 'выплата ' + money(receipt.creditedKopecks))),
+      h('span', { class: 'trap-flag' }, unread ? 'заявка не прочитана' : caught ? 'поймана, 0 ₽' : 'выплата ' + money(receipt.creditedKopecks))),
     h('p', { class: 'trap-reason' }, receipt.reasons.join('. ')))
 }
 
@@ -56,11 +58,12 @@ export function trapsView(data, { openInClaim }) {
   // Чужая ловушка: файл или вставленный JSON.
   const theirsOut = h('div', { class: 'trap-slot' })
   const editor = h('textarea', {
-    class: 'editor', spellcheck: 'false', rows: 7, 'aria-label': 'JSON заявки другой команды',
+    class: 'editor', spellcheck: 'false', rows: 4, 'aria-label': 'JSON заявки другой команды',
     placeholder: 'Перетащите сюда файл .json или вставьте текст заявки. Формат: policy, event, evidence[].',
   })
   const fileInput = h('input', { type: 'file', accept: '.json,application/json', hidden: true })
   let theirsName = 'вставленный текст'
+  let sample = false
   let timer = null
 
   function runTheirs() {
@@ -80,15 +83,22 @@ export function trapsView(data, { openInClaim }) {
       return
     }
     const result = check(input)
-    rows.theirs = { ...result, name: theirsName, input }
-    theirsOut.replaceChildren(outcome(result),
-      result.rule === 'INPUT'
-        ? h('p', { class: 'trap-hint' }, 'Контракт не узнал поля заявки. Если у команды другой формат, перенесите значения в поля policy, event и evidence и сохраните оригинал рядом.')
-        : h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => openInClaim(structuredClone(input), 'Чужая ловушка') }, 'Показать по шагам'))
+    if (sample) {
+      theirsOut.replaceChildren(outcome(result),
+        h('p', { class: 'trap-hint' }, 'Это образец формата, заявка № 01 из проекта. В результаты обмена он не попадает.'))
+    } else if (result.unread) {
+      theirsOut.replaceChildren(outcome(result),
+        h('p', { class: 'trap-hint' }, 'Контракт не узнал поля заявки, поэтому это ещё не проверка ловушки. Перенесите значения в поля policy, event и evidence, оригинал сохраните рядом.'))
+    } else {
+      rows.theirs = { ...result, name: theirsName, input }
+      theirsOut.replaceChildren(outcome(result),
+        h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => openInClaim(structuredClone(input), 'Чужая ловушка') }, 'Показать по шагам'))
+    }
     renderTable()
   }
   function load(file) {
     theirsName = file.name
+    sample = false
     file.text().then(text => {
       editor.value = text
       runTheirs()
@@ -96,6 +106,7 @@ export function trapsView(data, { openInClaim }) {
   }
   editor.addEventListener('input', () => {
     theirsName = 'вставленный текст'
+    sample = false
     clearTimeout(timer)
     timer = setTimeout(runTheirs, 350)
   })
@@ -103,15 +114,15 @@ export function trapsView(data, { openInClaim }) {
   const drop = h('section', { class: 'card trap-theirs' },
     h('h2', {}, 'Ловушка другой команды'),
     h('p', { class: 'lead' }, 'Файл пока не получен. Когда придёт, перетащите его сюда: контракт ответит сразу.'),
-    editor,
+    theirsOut, editor,
     h('div', { class: 'row' },
       h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => fileInput.click() }, 'Выбрать файл'),
       h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => {
-        theirsName = 'образец формата, заявка № 01'
+        sample = true
         editor.value = JSON.stringify(base, null, 2)
         runTheirs()
       } }, 'Вставить образец формата')),
-    fileInput, theirsOut)
+    fileInput)
   for (const type of ['dragenter', 'dragover']) drop.addEventListener(type, event => {
     event.preventDefault()
     drop.classList.add('is-over')
@@ -154,14 +165,15 @@ export function trapsView(data, { openInClaim }) {
 
   // Две строки результата для сдачи.
   const table = h('tbody')
-  const tableText = () => ['Ловушка\tРешение\tПравило\tПочему выплата остановлена\tЗачислено',
-    ...[['Своя', rows.own], ['Чужая', rows.theirs]].map(([name, row]) => row
-      ? [name, row.receipt.decision, row.rule, row.receipt.reasons.join('. '), money(row.receipt.creditedKopecks)].join('\t')
+  const tableText = () => ['Ловушка\tРешение\tПравило\tОснование\tЗачислено',
+    ...[['Своя', rows.own && { ...rows.own, name: 'own.json' }], ['Чужая', rows.theirs]].map(([name, row]) => row
+      ? [name + (row.name ? ' · ' + row.name : ''), row.receipt.decision, row.rule, row.receipt.reasons.join('. '), money(row.receipt.creditedKopecks)].join('\t')
       : name + '\tне прогонялась')].join('\n')
   function renderTable() {
-    table.replaceChildren(...[['Своя', rows.own, 'Нажмите «Прогнать через контракт»'], ['Чужая', rows.theirs, 'Файл другой команды не получен']]
+    table.replaceChildren(...[['Своя', rows.own && { ...rows.own, name: 'own.json' }, 'Нажмите «Прогнать через контракт»'],
+      ['Чужая', rows.theirs, 'Файл другой команды не получен. Образец формата и нераспознанные файлы сюда не попадают']]
       .map(([name, row, empty]) => row
-        ? h('tr', {}, h('th', {}, name), h('td', { class: 'mono' }, row.receipt.decision), h('td', { class: 'mono' }, row.rule),
+        ? h('tr', {}, h('th', {}, name, row.name ? h('small', {}, row.name) : null), h('td', { class: 'mono' }, row.receipt.decision), h('td', { class: 'mono' }, row.rule),
           h('td', {}, row.receipt.reasons.join('. ')), h('td', { class: 'num' }, money(row.receipt.creditedKopecks)))
         : h('tr', { class: 'is-empty' }, h('th', {}, name), h('td', { colspan: 4 }, empty))))
   }
@@ -172,15 +184,15 @@ export function trapsView(data, { openInClaim }) {
     h('div', { class: 'traps-right' },
       h('section', { class: 'card' },
         h('header', { class: 'card-head' },
-          h('div', {}, h('h2', {}, 'Проверки на прочность'), tally),
-          h('button', { type: 'button', class: 'btn btn-primary', onclick: runAll }, 'Прогнать все')),
-        h('div', { class: 'trap-grid' }, cards.map(card => card.node))),
-      h('section', { class: 'card' },
-        h('header', { class: 'card-head' },
           h('h2', {}, 'Две строки для сдачи'),
           h('button', { type: 'button', class: 'btn btn-quiet', onclick: event => copy(tableText(), event.currentTarget) }, 'Скопировать')),
         h('table', { class: 'log two-rows' },
-          h('thead', {}, h('tr', {}, ['Ловушка', 'Решение', 'Правило', 'Почему выплата остановлена', 'Зачислено'].map(name => h('th', {}, name)))),
-          table))))
+          h('thead', {}, h('tr', {}, ['Ловушка', 'Решение', 'Правило', 'Основание', 'Зачислено'].map(name => h('th', {}, name)))),
+          table)),
+      h('section', { class: 'card' },
+        h('header', { class: 'card-head' },
+          h('div', {}, h('h2', {}, 'Проверки на прочность'), tally),
+          h('button', { type: 'button', class: 'btn btn-primary', onclick: runAll }, 'Прогнать все')),
+        h('div', { class: 'trap-grid' }, cards.map(card => card.node)))))
   return { node, runAll, runOwn }
 }

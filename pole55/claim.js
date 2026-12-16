@@ -1,5 +1,5 @@
 import { h, fill, money, date, pause, skipper, countUp, plural } from './dom.js'
-import { decisions, states, stateTone, rules, conditions, conditionResults, evidenceResults, methods, scenarios, documents } from './labels.js'
+import { decisions, states, stateTone, rules, walletRules, conditions, conditionResults, evidenceResults, methods, scenarios, documents } from './labels.js'
 import { evaluate } from '../src/contract.js'
 import { createContract } from '../src/wallet.js'
 
@@ -57,6 +57,7 @@ function rail() {
       await new Promise(resolve => {
         const start = performance.now()
         const frame = now => {
+          if (skip.cancelled) return resolve()
           const t = skip.now ? 1 : Math.min(1, (now - start) / 280)
           const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2
           marker.setAttribute('cx', x1 + (x2 - x1) * eased)
@@ -67,6 +68,7 @@ function rail() {
         requestAnimationFrame(frame)
       })
     }
+    if (skip.cancelled) return
     marker.setAttribute('cx', x2)
     marker.setAttribute('cy', y2)
     at = code
@@ -82,24 +84,35 @@ function rail() {
   return { svg, move, reset }
 }
 
+function territory(record) {
+  const districts = Array.isArray(record.districts) ? record.districts : []
+  if (districts.includes('*')) return (record.region ?? '') + ', все районы'
+  return [record.region, districts.join(', ')].filter(Boolean).join(', ')
+}
+
 function documentCard(record) {
-  const real = /^https?:/.test(record.url ?? '')
+  // Настоящим документ называет только поле simulated: false. Ссылка сама по себе ничего не доказывает.
+  const link = /^https?:/.test(record.url ?? '')
+  const real = record.simulated === false && link
   const result = h('p', { class: 'doc-result', hidden: true })
-  const meta = [record.issuer, methods[record.method] ?? record.method, record.date ? date(record.date, { year: true }) : null]
-    .filter(Boolean).join(', ')
   const name = documents[record.id] ?? methods[record.method] ?? 'Документ'
+  const details = [methods[record.method] ?? record.method, record.date ? date(record.date, { year: true }) : null, territory(record)]
+    .filter(Boolean).join(' · ')
   const node = h('article', { class: 'doc', 'data-id': record.id },
-    h('header', {},
-      h('span', { class: 'doc-id' }, record.id),
-      real
-        ? h('a', { class: 'doc-title', href: record.url, target: '_blank', rel: 'noopener', title: 'Открыть первоисточник' }, name)
-        : h('strong', { class: 'doc-title' }, name),
-      real ? null : h('span', { class: 'tag tag-demo', title: 'Учебная запись. Настоящего документа нет' }, 'учебный')),
-    h('p', { class: 'doc-meta', title: meta },
-      h('span', { class: 'tag ' + (record.status === 'verified' ? 'tag-ok' : 'tag-wait') },
+    h('div', { class: 'doc-facts' },
+      h('header', {},
+        h('span', { class: 'doc-id' }, String(record.id)),
+        real
+          ? h('a', { class: 'doc-title', href: record.url, target: '_blank', rel: 'noopener', title: 'Открыть первоисточник' }, name)
+          : h('strong', { class: 'doc-title' }, name),
+        record.simulated === true ? h('span', { class: 'tag tag-demo', title: 'Учебная запись. Настоящего документа нет' }, 'учебный') : null,
+        !real && link ? h('a', { class: 'doc-link', href: record.url, target: '_blank', rel: 'noopener' }, 'ссылка из заявки') : null),
+      h('p', { class: 'doc-issuer', title: String(record.issuer ?? '') }, String(record.issuer ?? 'Организация не указана')),
+      h('p', { class: 'doc-meta', title: details }, details)),
+    h('div', { class: 'doc-check' },
+      h('span', { class: 'tag ' + (String(record.status).trim().toLowerCase() === 'verified' ? 'tag-ok' : 'tag-wait') },
         [record.status ?? 'нет статуса', record.finding].filter(Boolean).join(' · ')),
-      h('span', {}, meta)),
-    result)
+      result))
   return { node, result }
 }
 
@@ -126,7 +139,8 @@ export function claimView(data, { onReceipt } = {}) {
   const ladder = h('ol', { class: 'ladder' }, rules.map(([code, label, decision], index) =>
     h('li', { 'data-rule': code, class: 'tone-' + decisions[decision].tone, title: label + ' → ' + decision },
       h('span', { class: 'ladder-n' }, index + 1), h('span', { class: 'ladder-code' }, code))))
-  const ladderNote = h('p', { class: 'ladder-note' }, 'Правила идут сверху вниз. Срабатывает первое подходящее.')
+  const ladderIdle = 'Правила идут по порядку. Срабатывает первое подходящее.'
+  const ladderNote = h('p', { class: 'ladder-note' }, ladderIdle)
 
   // Правая колонка: решение, деньги, действия.
   const verdict = h('section', { class: 'verdict is-idle', 'aria-live': 'polite' })
@@ -142,9 +156,9 @@ export function claimView(data, { onReceipt } = {}) {
       h('header', { class: 'stage-head' },
         h('h2', {}, 'Путь заявки'),
         h('button', { type: 'button', class: 'ghost', onclick: openJournal }, 'Журнал и вход')),
-      track.svg, lanes, sources,
-      h('div', { class: 'ladder-wrap' }, ladderNote, ladder)),
-    h('aside', { class: 'claim-result' }, verdict, actions),
+      track.svg, lanes, sources),
+    h('aside', { class: 'claim-result' }, verdict, actions,
+      h('section', { class: 'ladder-wrap' }, h('h3', {}, 'Правила решения'), ladder, ladderNote)),
     journal)
 
   function choose(id) {
@@ -197,6 +211,7 @@ export function claimView(data, { onReceipt } = {}) {
       h('span', { class: 'sources-dots' }, h('i'), h('i'), h('i')),
       h('span', { class: 'sources-text' }, 'нужно не меньше двух: разные организации и разные способы'))
     for (const item of ladder.children) item.classList.remove('is-passed', 'is-hit')
+    ladderNote.textContent = ladderIdle
     node.classList.remove('is-done')
   }
 
@@ -212,6 +227,7 @@ export function claimView(data, { onReceipt } = {}) {
       h('p', { class: 'verdict-reason' }, 'Контракт проверит три условия по документам заявки и объяснит ответ.'),
       walletBox())
     actions.replaceChildren(button('Проверить заявку', () => run()))
+    if (!node.hidden && node.isConnected) actions.firstChild.focus({ preventScroll: true })
   }
 
   function walletBox(credited = null, balance = 0) {
@@ -306,6 +322,8 @@ export function claimView(data, { onReceipt } = {}) {
     for (const item of ladder.children) {
       if (item.dataset.rule === hit) {
         item.classList.add('is-hit')
+        const [, label, decision] = rules.find(([code]) => code === hit)
+        ladderNote.textContent = (rules.findIndex(([code]) => code === hit) + 1) + ' · ' + label + ' → ' + decision
         break
       }
       item.classList.add('is-passed')
@@ -318,11 +336,13 @@ export function claimView(data, { onReceipt } = {}) {
   async function showVerdict(detail, before, skip) {
     const meta = decisions[receipt.decision]
     const duplicate = receipt.duplicate
+    const lastRule = receipt.log.at(-1).rule
     const amount = h('strong', { class: 'verdict-amount' }, money(0))
     const sum = input.policy?.sumKopecks
     verdict.className = 'verdict tone-' + meta.tone + (duplicate ? ' is-duplicate' : '')
     fill(verdict,
-      h('p', { class: 'verdict-code' }, receipt.decision, h('span', {}, 'правило ' + (duplicate ? 'DUPLICATE' : detail.log.at(-1).rule))),
+      h('p', { class: 'verdict-code' }, receipt.decision, h('span', {}, 'правило ' + lastRule +
+        (walletRules[lastRule] ? ', кошелёк' : ''))),
       h('h2', {}, duplicate ? 'Повтор не оплачен' : meta.title),
       duplicate
         ? h('p', { class: 'verdict-reason' }, receipt.log.at(-1).reason + '. Решение по заявке осталось прежним: ' + meta.title.toLowerCase() + '.')
@@ -350,7 +370,8 @@ export function claimView(data, { onReceipt } = {}) {
 
   function renderActions() {
     const list = []
-    const pending = Array.isArray(input.evidence) && receipt.state === 'WAITING_DATA' &&
+    // Учебное подтверждение эксперта есть только у встроенных заявок. Чужой файл так не меняется.
+    const pending = Boolean(scenarios[title]) && receipt.state === 'WAITING_DATA' &&
       input.evidence.filter(record => record.status === 'unverified')
     if (pending?.length) {
       list.push(button('Эксперт проверил заключение. Подать снова', () => {
@@ -365,6 +386,7 @@ export function claimView(data, { onReceipt } = {}) {
     }
     list.push(button('Начать с пустого кошелька', () => setInput(original, title, custom.hidden ? undefined : custom.textContent), 'quiet'))
     actions.replaceChildren(...list)
+    list[0].focus({ preventScroll: true })
   }
 
   function openJournal() {
@@ -392,7 +414,6 @@ export function claimView(data, { onReceipt } = {}) {
     if (journal.open) return false
     if (scenarios['0' + event.key]) {
       choose('0' + event.key)
-      actions.querySelector('.btn')?.focus()
       return true
     }
     return false

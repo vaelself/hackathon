@@ -2,8 +2,7 @@ import { h, money, pause, skipper, plural } from './dom.js'
 import { decisions, documents, stateTone } from './labels.js'
 import { createContract } from '../src/wallet.js'
 import { createOracle, settle } from '../src/oracle.js'
-import { createTargetWallet } from '../src/target-wallet.js'
-import { reference } from '../src/reference.js'
+import { createTargetWallet, targetRules } from '../src/target-wallet.js'
 
 function oracleCard(data) {
   const input = data.scenarios['01']
@@ -15,8 +14,8 @@ function oracleCard(data) {
       outages[record.id] = Math.max(0, Math.min(3, outages[record.id] + delta))
       value.textContent = String(outages[record.id])
     }
-    return h('div', { class: 'oracle-source' },
-      h('div', {}, h('strong', {}, documents[record.id] ?? record.id), h('span', {}, record.issuer)),
+    return h('div', { class: 'oracle-source', title: record.issuer },
+      h('div', {}, h('strong', {}, documents[record.id] ?? record.id)),
       h('div', { class: 'stepper', role: 'group', 'aria-label': 'Сколько попыток источник не отвечает: ' + record.id },
         h('button', { type: 'button', onclick: step(-1), 'aria-label': 'Меньше' }, '−'), value,
         h('button', { type: 'button', onclick: step(1), 'aria-label': 'Больше' }, '+')))
@@ -32,12 +31,13 @@ function oracleCard(data) {
       const meta = decisions[step.receipt.decision]
       const item = h('li', { class: 'attempt tone-' + meta.tone },
         h('p', { class: 'attempt-head' }, h('b', {}, 'Попытка ' + step.attempt),
+          step.oracleLog.filter(entry => entry.result !== 'received').map(entry =>
+            h('span', { class: 'chip is-' + entry.result, title: entry.reason },
+              entry.evidenceIds[0], { unavailable: ' не отвечает', withheld: ' придержан' }[entry.result])),
+          step.unavailable.length ? null : h('span', { class: 'chip is-received' }, 'все источники ответили'),
           h('span', { class: 'tag tone-' + (stateTone[step.receipt.state] ?? 'mute') }, step.receipt.state)),
-        h('p', { class: 'attempt-docs' }, step.oracleLog.map(entry =>
-          h('span', { class: 'chip ' + (entry.result === 'received' ? 'is-ok' : 'is-down') },
-            entry.evidenceIds[0], entry.result === 'received' ? ' получен' : ' не отвечает'))),
         h('p', { class: 'attempt-text' }, step.receipt.state === 'WAITING_DATA'
-          ? 'Контракт ждёт: ' + step.receipt.reasons[0] + '. Деньги не списаны, отказа нет.'
+          ? 'Контракт ждёт: ' + step.receipt.reasons[0].toLowerCase() + '. Аванс не перечислен, отказа нет.'
           : meta.title + '. Зачислено ' + money(step.receipt.creditedKopecks) + ', баланс ' + money(step.receipt.balanceKopecks) + '.'))
       timeline.append(item)
       if (index < steps.length - 1) {
@@ -55,7 +55,7 @@ function oracleCard(data) {
   }
   return h('section', { class: 'card extra' },
     h('h2', {}, 'Источник не отвечает'),
-    h('p', { class: 'lead' }, 'Оракул запрашивает документы перед каждой проверкой. Если источник молчит, заявка ждёт в WAITING_DATA, а запрос повторяется. Отказ источника не становится отказом фермеру.'),
+    h('p', { class: 'lead' }, 'Оракул запрашивает документы перед каждой проверкой. Пока молчит хотя бы один источник условия, оно остаётся открытым: заявка ждёт в WAITING_DATA, запрос повторяется. Отказ источника не становится ни отказом, ни выплатой.'),
     h('p', { class: 'fine' }, 'Сколько первых попыток источник не отвечает'),
     sources,
     h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-primary', onclick: run }, 'Запросить документы')),
@@ -65,13 +65,17 @@ function oracleCard(data) {
 function targetCard(data) {
   // Аванс приходит из настоящего прогона заявки № 01 через контракт.
   const receipt = createContract().submit(structuredClone(data.scenarios['01']))
-  const wallet = createTargetWallet()
-  wallet.credit(receipt.creditedKopecks, 'Аванс по заявке ' + data.scenarios['01'].policy.id)
   const total = receipt.creditedKopecks
+  let wallet
+  function open() {
+    wallet = createTargetWallet()
+    wallet.credit(total, 'Аванс по заявке ' + data.scenarios['01'].policy.id)
+  }
+  open()
   const balance = h('strong', { class: 'target-balance' }, money(wallet.balance()))
   const bar = h('i', { style: { width: '100%' } })
   const list = h('ol', { class: 'ops' })
-  const seller = id => reference.target.sellers.find(entry => entry.id === id)?.name ?? 'Продавец вне списка'
+  const seller = id => targetRules.sellers.find(entry => entry.id === id)?.name ?? 'Продавец вне списка'
   const payments = [
     { sellerId: 'DEMO-SELLER-01', category: 'Семена', amountKopecks: 18000000 },
     { sellerId: 'DEMO-SELLER-03', category: 'Топливо', amountKopecks: 12000000 },
@@ -91,11 +95,17 @@ function targetCard(data) {
     h('h2', {}, 'Целевой кошелёк аванса'),
     h('p', { class: 'lead' }, 'Аванс можно потратить только на то, что спасает сезон, и только у продавцов из списка банка. Отказ не меняет остаток.'),
     h('div', { class: 'target-top' }, h('span', {}, 'Остаток аванса'), balance, h('div', { class: 'meter' }, bar)),
-    h('p', { class: 'fine' }, 'Разрешено: ' + reference.target.categories.join(', ').toLowerCase() + '. Продавцы учебные.'),
+    h('p', { class: 'fine' }, 'Разрешено: ' + targetRules.categories.join(', ').toLowerCase() + '. Продавцы учебные.'),
     h('div', { class: 'pay-grid' }, payments.map(payment =>
       h('button', { type: 'button', class: 'btn btn-quiet pay', onclick: () => pay(payment) },
         h('b', {}, payment.category + ' · ' + money(payment.amountKopecks)), h('span', {}, seller(payment.sellerId))))),
-    list)
+    list,
+    h('button', { type: 'button', class: 'ghost', onclick: () => {
+      open()
+      list.replaceChildren()
+      balance.textContent = money(wallet.balance())
+      bar.style.width = '100%'
+    } }, 'Вернуть аванс и начать заново'))
 }
 
 function solidityCard(data) {

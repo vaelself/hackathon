@@ -57,9 +57,12 @@ test('Один кошелёк различает полисы и события.
   const contract = createContract()
   const input = sample()
   contract.submit(input)
+  // Другой полис на другое поле и другое событие на третьем поле — отдельные заявки.
   input.policy.id = input.evidence[2].policyId = 'OTHER'
+  input.policy.fieldId = input.evidence[3].fieldId = 'FIELD-2'
   assert.equal(contract.submit(input).balanceKopecks, 120000000)
   input.event.id = input.evidence[3].eventId = 'OTHER'
+  input.policy.fieldId = input.evidence[3].fieldId = 'FIELD-3'
   assert.equal(contract.submit(input).balanceKopecks, 180000000)
   const replay = contract.submit(sample())
   assert.equal(replay.balanceKopecks, 180000000)

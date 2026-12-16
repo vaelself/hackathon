@@ -1,8 +1,17 @@
-import { reference } from './reference.js'
+// Учебные параметры целевого кошелька. Категории и продавцов задаёт банк.
+export const targetRules = {
+  categories: ['Семена', 'Удобрения', 'Средства защиты растений', 'Топливо'],
+  sellers: [
+    { id: 'DEMO-SELLER-01', name: 'Поставщик семян (учебный)', categories: ['Семена'] },
+    { id: 'DEMO-SELLER-02', name: 'Агрохимия (учебная)', categories: ['Удобрения', 'Средства защиты растений'] },
+    { id: 'DEMO-SELLER-03', name: 'Нефтебаза (учебная)', categories: ['Топливо'] },
+  ],
+  simulated: true,
+}
 
 // Целевой кошелёк аванса. Деньги можно потратить только у продавца из списка банка
 // и только на разрешённую категорию. Отказ не меняет баланс.
-export function createTargetWallet({ categories, sellers } = reference.target) {
+export function createTargetWallet({ categories, sellers } = targetRules) {
   let balanceKopecks = 0
   const operations = []
 

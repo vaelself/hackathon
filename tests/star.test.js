@@ -62,3 +62,13 @@ test('Целевой кошелёк · разрешённая покупка п�
   assert.equal(wallet.history().length, 9)
   assert.equal(wallet.credit(0).ok, false)
 })
+
+test('Оракул · молчит источник с отрицательным заключением, выплаты нет до его ответа', () => {
+  const input = sample()
+  input.evidence.push({ ...sample('05').evidence.at(-1), id: 'ND' })
+  const steps = settle(createContract(), createOracle({ outages: { ND: 1 } }), input)
+  assert.deepEqual(steps.map(step => step.receipt.state), ['WAITING_DATA', 'MANUAL_REVIEW'])
+  assert.ok(steps.every(step => step.receipt.balanceKopecks === 0))
+  assert.deepEqual(steps[0].receipt.missing, ['U3'])
+  assert.ok(steps[0].oracleLog.some(entry => entry.result === 'withheld' && entry.evidenceIds[0] === 'FIELD'))
+})

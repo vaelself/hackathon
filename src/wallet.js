@@ -4,12 +4,13 @@ import { isText } from './evidence.js'
 // Один экземпляр на учебный кошелёк. Нет сети и постоянного хранилища.
 export function createContract() {
   const claims = new Map()
+  const fields = new Map()
   let balanceKopecks = 0
 
   function submit(input) {
     const policyId = input?.policy?.id
     const eventId = input?.event?.id
-    const key = isText(policyId) && isText(eventId) ? JSON.stringify([policyId, eventId]) : null
+    const key = isText(policyId) && isText(eventId) ? JSON.stringify([policyId.trim(), eventId.trim()]) : null
     const prior = claims.get(key)
     if (prior && prior.state !== 'WAITING_DATA') {
       prior.log.push({ rule: 'DUPLICATE', evidenceIds: [], result: prior.state,
@@ -17,7 +18,22 @@ export function createContract() {
       return structuredClone({ ...prior, duplicate: true, creditedKopecks: 0, balanceKopecks })
     }
 
-    const result = evaluate(input)
+    let result = evaluate(input)
+    // Одно поле получает аванс один раз за сезон. Новый номер события или второй полис
+    // на то же поле не открывают вторую выплату: такую заявку разбирает человек.
+    const fieldId = input?.policy?.fieldId
+    const field = isText(fieldId) && isText(input?.event?.date) ? fieldId.trim() + ' ' + input.event.date.slice(0, 4) : null
+    const earlier = result.decision === 'PAY_ADVANCE' && field ? fields.get(field) : null
+    if (earlier && earlier.key !== key) {
+      const reason = earlier.state === 'ADVANCE_PAID'
+        ? 'По полю ' + fieldId.trim() + ' в этом сезоне уже перечислен аванс по другой заявке'
+        : 'По полю ' + fieldId.trim() + ' в этом сезоне другая заявка ждёт решения человека'
+      result = { ...result, decision: 'MANUAL_REVIEW', state: 'MANUAL_REVIEW', amountKopecks: 0, reasons: [reason],
+        log: [...result.log, { rule: 'DOUBLE_CLAIM', evidenceIds: [], result: 'MANUAL_REVIEW', reason }] }
+    }
+    if (field && key && !earlier && ['ADVANCE_PAID', 'MANUAL_REVIEW'].includes(result.state)) {
+      fields.set(field, { key, state: result.state })
+    }
     const creditedKopecks = result.amountKopecks
     if (!Number.isSafeInteger(balanceKopecks + creditedKopecks)) {
       throw new RangeError('Сумма в кошельке превышает допустимое число копеек')

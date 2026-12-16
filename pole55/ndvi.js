@@ -120,10 +120,11 @@ export function comparator(scenes, { onPair } = {}) {
     if (revealed) return
     revealed = true
     if (reduced()) return
-    const [first, second] = pair()
     const start = performance.now()
     const duration = 1100
     function frame(now) {
+      // Пару берём на каждом кадре: год могли переключить, пока снимок проявляется.
+      const [first, second] = pair()
       const t = Math.min(1, (now - start) / duration)
       const columns = Math.ceil(first.width * (1 - Math.pow(1 - t, 2)))
       paint(before, first, columns)

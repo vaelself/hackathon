@@ -5,6 +5,7 @@ node_modules/
 *.local.*
 *.zip
 private/
+data/traps/incoming/*.json
 /tmp/
 .venv/
 __pycache__/

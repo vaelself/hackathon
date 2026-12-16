@@ -47,7 +47,7 @@ function collect() {
     const result = json('solidity/results.json')
     solidity = {
       total: result.summary.inputs, matched: result.summary.matched,
-      compiler: 'solc ' + result.compiler.solc.split('+')[0] + ', оптимизатор ' + result.compiler.optimizer.runs + ' проходов',
+      compiler: 'solc ' + result.compiler.solc.split('+')[0] + ', optimizer runs ' + result.compiler.optimizer.runs,
       evm: result.evm, bytecodeBytes: result.bytecode.bytes, gasScenario01: result.gas.submitScenario01,
       compared: result.compared,
     }

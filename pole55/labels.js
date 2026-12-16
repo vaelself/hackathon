@@ -31,8 +31,15 @@ export const rules = [
   ['NO_DAMAGE', 'ЧС есть, ущерб на поле не найден', 'MANUAL_REVIEW'],
   ['EVIDENCE_MISSING', 'Не все три условия подтверждены', 'NOT_ENOUGH_DATA'],
   ['SOURCES_MISSING', 'Нет двух независимых источников', 'NOT_ENOUGH_DATA'],
+  ['DOUBT', 'Проверенный документ не учтён или даты не сходятся', 'MANUAL_REVIEW'],
   ['ALL_CONFIRMED', 'Все условия подтверждены', 'PAY_ADVANCE'],
 ]
+
+// Правила кошелька. Они срабатывают после решения контракта.
+export const walletRules = {
+  DUPLICATE: 'Заявка уже завершена, повтор не оплачивается',
+  DOUBLE_CLAIM: 'По этому полю в сезоне уже есть аванс или ручная проверка',
+}
 
 export const conditions = {
   U1: { name: 'Режим и зона ЧС', question: 'Режим ЧС введён и охватывает землю хозяйства?' },

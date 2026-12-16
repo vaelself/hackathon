@@ -32,6 +32,8 @@ export const number = (value, digits = 3) => value.toFixed(digits).replace('.', 
 export const signed = (value, digits = 3) => (value > 0 ? '+' : '') + number(value, digits)
 
 export function date(iso, { year = false } = {}) {
+  // Чужая заявка может прислать что угодно: нераспознанное значение показываем как есть.
+  if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return String(iso)
   const [y, m, d] = iso.split('-').map(Number)
   return d + ' ' + months[m - 1] + (year ? ' ' + y : '')
 }
@@ -89,9 +91,10 @@ export function countUp(node, from, to, ms, format, skip) {
 
 export function copy(text, button) {
   const done = () => {
-    const label = button.textContent
+    button.dataset.label ??= button.textContent
     button.textContent = 'Скопировано'
-    setTimeout(() => { button.textContent = label }, 1400)
+    clearTimeout(button.timer)
+    button.timer = setTimeout(() => { button.textContent = button.dataset.label }, 1400)
   }
   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, fallback)
   else fallback()
