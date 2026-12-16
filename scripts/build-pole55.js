@@ -88,7 +88,7 @@ function bundle(entry) {
     for (const [, , spec] of imports) visit(resolve(dirname(file), spec))
     const names = []
     let body = source.replace(/^import\s*\{([^}]*)\}\s*from\s*'([^']+)'\s*;?$/gm, (_, list, spec) =>
-      'const {' + list + '} = __modules[' + JSON.stringify(relative(root, resolve(dirname(file), spec))) + ']')
+      'const {' + list.replace(/\s+as\s+/g, ': ') + '} = __modules[' + JSON.stringify(relative(root, resolve(dirname(file), spec))) + ']')
     body = body.replace(/^export\s+(async\s+function|function|const|let|class)\s+([A-Za-z_$][\w$]*)/gm, (_, kind, name) => {
       names.push(name)
       return kind + ' ' + name

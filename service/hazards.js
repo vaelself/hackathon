@@ -3,6 +3,8 @@
 // по ячейке около 50 км, поэтому это сигнал для проверки, а не официальное заключение.
 const season = (rows, year, from, to) => rows.filter(row => row.date >= year + '-' + from && row.date <= year + '-' + to)
 const round = (value, digits = 1) => Math.round(value * 10 ** digits) / 10 ** digits
+// Число для подписи: запятая, настоящий минус, округление от нуля, чтобы −0,04 не стало нулём.
+const label = value => ((value < 0 ? -1 : 1) * Math.max(0.1, Math.round(Math.abs(value) * 10) / 10)).toFixed(1).replace('.', ',').replace('-', '−')
 
 function runs(days, test) {
   const found = []
@@ -39,12 +41,12 @@ export function hazardsOf(rows, year) {
   add('drought', runs(summer, row => row.PRECTOTCORR <= 5).filter(run => run.days >= 30 &&
     between(summer, run).filter(row => row.T2M_MAX > 25).length * 2 >= run.days))
   add('heat', runs(summer, row => row.T2M_MAX >= 30).filter(run => run.days >= 5),
-    run => 'до ' + round(Math.max(...between(summer, run).map(row => row.T2M_MAX))).toString().replace('.', ',') + ' °C')
+    run => 'до ' + label(Math.max(...between(summer, run).map(row => row.T2M_MAX))) + ' °C')
   add('dry-wind', runs(summer, row => row.T2M_MAX >= 25 && row.RH2M <= 40 && row.WS2M >= 4).filter(run => run.days >= 3))
   add('frost', runs(season(rows, year, '05-25', '08-31'), row => row.T2M_MIN < 0),
-    run => 'до ' + round(Math.min(...between(summer, run).map(row => row.T2M_MIN))).toString().replace('.', ',') + ' °C')
+    run => 'до ' + label(Math.min(...between(summer, run).map(row => row.T2M_MIN))) + ' °C')
   add('downpour', runs(warm, row => row.PRECTOTCORR >= 30),
-    run => round(Math.max(...between(warm, run).map(row => row.PRECTOTCORR))).toString().replace('.', ',') + ' мм за сутки')
+    run => label(Math.max(...between(warm, run).map(row => row.PRECTOTCORR))) + ' мм за сутки')
   add('waterlogging', runs(warm, row => row.GWETTOP >= 0.9).filter(run => run.days >= 20))
   return events.sort((a, b) => a.from.localeCompare(b.from))
 }

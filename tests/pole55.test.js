@@ -67,3 +67,10 @@ test('В интерфейс не попадают ожидаемые ответ�
   assert.ok(!page.includes('expected.json'))
   assert.ok(!JSON.stringify(DATA.trapVariants).includes('"decision"'))
 })
+
+test('Собранный сценарий страницы разбирается движком: сборщик не оставил формы, которую браузер не примет', async () => {
+  const { Script } = await import('node:vm')
+  const script = /<script type="module">\n([\s\S]*?)<\/script>/.exec(page)[1]
+  assert.doesNotThrow(() => new Script(script, { filename: 'pole55.html' }))
+  assert.ok(!/^\s*(import|export)\s/m.test(script))
+})

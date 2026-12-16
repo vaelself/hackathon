@@ -413,9 +413,449 @@ summary { cursor: pointer; font-weight: 600; }
 </style>
 <style>
 /* Раздел «Сервис». */
+.svc { display: grid; gap: 14px; }
+.svc > *, .svc-money > * { min-width: 0; }
+.svc h3 { font-size: 14px; font-weight: 650; }
+.svc .btn:disabled { opacity: .55; cursor: default; }
+.svc .lead { max-width: 96ch; }
+.svc-nowrap { white-space: nowrap; }
+
+/* Шапка */
+.svc-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px 24px; }
+.svc-head > div:first-child { flex: 1 1 520px; min-width: 0; }
+.svc-head h1 { font-size: clamp(22px, 2.1vw, 30px); font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; }
+.svc .svc-lead { margin: 4px 0 0; }
+.svc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.svc-tools .btn { padding: 8px 14px; }
+.svc-mode { gap: 6px; padding: 4px 10px; font-size: 12.5px; background: var(--surface); border: 1px solid var(--stroke); color: var(--sub); cursor: help; }
+.svc-mode::before { content: ''; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--mute); }
+.svc-mode.is-http::before { background: var(--pay); border-color: var(--pay); }
+
+/* Путь заявки */
+.svc-path { padding: 14px 22px 6px; }
+.svc-path-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 28px; margin-bottom: 8px; }
+.svc-path-head > div:first-child { flex: 1 1 420px; min-width: 0; }
+.svc-passport { color: var(--sub); font-size: 13px; margin-top: 2px; }
+
+.svc-score { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.svc-score-text { font-size: 13px; line-height: 1.25; color: var(--sub); white-space: nowrap; }
+.svc-score-text strong { display: block; font-size: 17px; font-weight: 650; color: var(--ink); letter-spacing: -0.01em; }
+.svc-score-ticks { display: inline-flex; gap: 6px; }
+.svc-tick { width: 34px; height: 34px; border-radius: 50%; border: 2px dashed #a9b9ae; display: grid; place-items: center; color: transparent; }
+.svc-tick.is-on { background: var(--pay); border: 2px solid var(--pay); color: #fff; }
+.svc-tick.is-fresh, .svc-step.is-fresh .svc-mark, .svc-score-end.is-fresh { animation: svc-pop .38s cubic-bezier(.2, 1.6, .4, 1); }
+.svc-score-line { width: 26px; height: 2px; background: #b7c5bb; }
+.svc-score-end { padding: 7px 14px; border-radius: 999px; border: 1.5px dashed #a9b9ae; color: var(--sub); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.svc-score-end.is-set { border: 1.5px solid var(--tone); background: var(--tone-bg); color: var(--tone); }
+.svc-score-end.is-set.tone-pay { background: var(--pay); color: #fff; }
+@keyframes svc-pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.svc-steps { display: grid; }
+.svc-step { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(250px, 320px); gap: 6px 16px; align-items: start; padding: 10px 0; border-top: 1px solid var(--stroke); }
+.svc-step::before { content: ''; position: absolute; left: 16px; top: 46px; bottom: -9px; width: 2px; background: var(--stroke); }
+.svc-step:last-child::before { display: none; }
+.svc-step.is-done::before { background: #9db3a5; }
+.svc-mark { position: relative; z-index: 1; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #b7c5bb; background: var(--surface); display: grid; place-items: center; color: var(--sub); font-weight: 650; font-size: 14px; }
+.svc-step.is-current .svc-mark { border-color: var(--forest); color: var(--forest); box-shadow: 0 0 0 4px rgb(203 245 142 / .75); }
+.svc-step.is-done .svc-mark { background: var(--tone); border-color: var(--tone); color: #fff; }
+.svc-step.is-running .svc-mark { color: transparent; border-color: var(--forest) var(--forest) var(--forest) var(--lime); animation: svc-spin .7s linear infinite; }
+@keyframes svc-spin { to { transform: rotate(360deg); } }
+.svc-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.svc-step-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 22px; }
+.svc-step-title strong { font-size: 15.5px; font-weight: 600; line-height: 1.3; }
+.svc-step:not(.is-done, .is-current) .svc-step-title strong { color: var(--sub); font-weight: 500; }
+.svc-sources { display: grid; gap: 4px; margin-top: 4px; }
+.svc-source-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; }
+.svc-source-mode { display: inline-flex; align-items: center; gap: 5px; margin-right: 2px; color: var(--sub); white-space: nowrap; }
+.svc-source-mode::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--pay); }
+.is-simulated > .svc-source-mode::before { background: none; border: 1.5px dashed var(--mute); }
+.svc-chip { padding: 1px 8px; border-radius: 8px; border: 1px solid #b9c9bd; background: var(--surface); line-height: 1.5; cursor: help; }
+.is-simulated > .svc-chip { border-style: dashed; background: repeating-linear-gradient(135deg, #f5f7f5 0 5px, #e8ede9 5px 10px); color: var(--sub); }
+.svc-note { margin-top: 6px; font-size: 13px; line-height: 1.42; max-width: 104ch; }
+
+.svc-step-side { display: grid; gap: 8px; align-content: start; }
+.svc-step-side .btn { width: 100%; padding: 10px 14px; }
+.svc-side-note { color: var(--sub); font-size: 13px; padding: 6px 0; }
+.svc-late { display: flex; align-items: center; gap: 8px; color: var(--sub); font-size: 13px; line-height: 1.3; cursor: pointer; }
+.svc-late input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--forest); }
+.svc-decision { display: grid; gap: 2px; padding: 8px 12px; border-radius: 12px; background: var(--tone-bg); font-size: 13px; line-height: 1.35; }
+.svc-decision b { color: var(--tone); font-size: 14.5px; font-weight: 650; }
+.svc-missing { color: var(--sub); }
+.svc-meter { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; font-size: 12.5px; }
+.svc-meter-bars { display: inline-flex; gap: 3px; }
+.svc-meter-bars i { width: 20px; height: 8px; border-radius: 4px; border: 1.5px solid #9aaba0; background: var(--surface); }
+.svc-meter-bars i.is-on { background: var(--forest); border-color: var(--forest); }
+.svc-meter-bars i.is-fresh { animation: svc-fill .45s ease-out; transform-origin: left; }
+@keyframes svc-fill { from { transform: scaleX(0); } to { transform: none; } }
+.svc-error { margin: 6px 0; padding: 8px 12px; border-radius: 10px; background: var(--no-bg); color: var(--no); font-size: 13.5px; }
+
+/* Итог пути */
+.svc-outcome { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 28px; align-items: center; padding: 18px 24px; border-radius: 20px; background: var(--tone-bg); }
+.svc-outcome.is-fresh { animation: rise .35s ease-out; }
+.svc-outcome-body { display: grid; gap: 6px; }
+.svc-outcome-code { color: var(--tone); font-size: 12.5px; font-weight: 700; }
+.svc-outcome h2 { font-size: clamp(20px, 2vw, 28px); font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; max-width: 30em; }
+.svc-outcome-rule { font-weight: 600; }
+.svc-reasons { display: grid; gap: 4px; }
+.svc-amount { white-space: nowrap; }
+.svc-outcome.is-paid { grid-template-columns: auto minmax(0, 1.2fr) minmax(280px, 1fr); background: var(--forest); color: #fff; }
+.svc-outcome.is-paid .svc-outcome-code, .svc-outcome.is-paid .svc-amount { color: var(--lime); }
+.svc-outcome.is-paid p { color: #dbe9e2; }
+.svc-outcome-mark { width: 52px; height: 52px; border-radius: 50%; background: var(--lime); color: var(--forest); display: grid; place-items: center; }
+.svc-outcome-mark .svc-icon { width: 30px; height: 30px; }
+.svc-outcome.is-fresh .svc-outcome-mark { animation: svc-pop .45s cubic-bezier(.2, 1.6, .4, 1) .1s backwards; }
+.svc-receipt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; font-size: 13px; line-height: 1.35; border-left: 1px solid rgb(255 255 255 / .18); padding-left: 24px; }
+.svc-receipt dt { color: var(--mint); }
+
+/* Цифровой рубль */
+.svc-money { display: grid; gap: 14px; margin-top: 8px; }
+.svc-money-head h2 { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+.svc-money-head .lead { margin: 4px 0 2px; }
+.svc-money.is-idle .svc-flow-card { background: transparent; border-style: dashed; }
+.svc-money.is-idle .svc-flow { filter: grayscale(1); opacity: .72; }
+
+.svc-flow-card { padding: 16px 22px 18px; }
+.svc-flow { display: grid; grid-template-columns: minmax(0, 1fr) 132px minmax(0, 1fr) 132px minmax(0, 1.1fr) 132px minmax(0, 1fr); gap: 10px; align-items: stretch; margin-top: 12px; }
+.svc-flow-col { display: grid; grid-template-rows: auto 1fr; gap: 6px; }
+.svc-flow-col h3 { font-size: 13px; font-weight: 500; color: var(--sub); }
+.svc-flow-col ul { display: grid; gap: 6px; align-content: center; }
+.svc-wallet { display: grid; gap: 1px; padding: 8px 12px; border: 1px solid var(--stroke); border-radius: 12px; background: var(--surface); }
+.svc-wallet-owner { font-size: 13px; font-weight: 500; line-height: 1.25; }
+.svc-wallet-note { color: var(--sub); font-size: 12px; line-height: 1.3; }
+.svc-wallet-sum { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 8px; color: var(--sub); font-size: 12px; }
+.svc-wallet-sum strong { color: var(--ink); font-size: 16px; font-weight: 650; white-space: nowrap; }
+.svc-wallet.is-target { border: 2px solid var(--forest); background: #f5fbea; padding: 7px 11px; }
+.svc-wallet.is-fresh { animation: svc-glow 1.2s ease-out; }
+@keyframes svc-glow { from { box-shadow: 0 0 0 8px rgb(203 245 142 / .9); } to { box-shadow: 0 0 0 0 rgb(203 245 142 / 0); } }
+.svc-link { display: grid; justify-items: center; align-content: center; padding-top: 24px; gap: 1px; text-align: center; color: var(--sub); font-size: 12.5px; line-height: 1.25; }
+.svc-link strong { color: var(--ink); font-size: 14px; font-weight: 650; white-space: nowrap; }
+.svc-arrow { width: 64px; height: 16px; margin-top: 3px; fill: none; stroke: var(--forest); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.svc-link.is-empty .svc-arrow { stroke: #a9b9ae; stroke-dasharray: 3 5; }
+
+.svc-spend { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px 28px; align-items: start; }
+.svc-spend-left, .svc-spend-right { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.svc-buys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.svc-buys .pay { align-content: start; }
+.svc-spend-right .ops li.is-old { animation: none; }
+
+.svc-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: -4px 0 10px; color: var(--tone); font-size: 14px; font-weight: 600; }
+.svc-chain.is-fresh { animation: hit .4s ease-out; transform-origin: left; }
+.svc-chain-when { color: var(--sub); font-weight: 400; font-size: 13px; }
+.svc-scroll { overflow-x: auto; }
+.svc-ledger { min-width: 900px; }
+.svc-purchases { min-width: 560px; }
+.svc .log { display: table; }
+.svc .log th.num { text-align: right; }
+.svc .log td.num, .svc .log th.num { padding-right: 16px; }
+.svc .log small { display: block; color: var(--sub); font-size: 12px; }
+.svc .log code { font-size: 12px; cursor: help; }
+.svc-to { color: var(--sub); }
+.svc-ledger tr.is-fresh td { animation: svc-flash 1.6s ease-out; }
+@keyframes svc-flash { from { background: var(--lime); } to { background: transparent; } }
+
+.svc-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 24px; margin-bottom: 16px; }
+.svc-kpis div { display: grid; gap: 2px; align-content: space-between; padding-top: 8px; border-top: 2px solid var(--stroke); }
+.svc-kpis dt { color: var(--sub); font-size: 13px; }
+.svc-kpis dd { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; white-space: nowrap; }
+.svc-report { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px 32px; align-items: start; }
+.svc-report > div { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.svc-report h3:not(:first-child) { margin-top: 8px; }
+.svc-bars { display: grid; gap: 8px; }
+.svc-bar { display: grid; grid-template-columns: minmax(96px, 150px) minmax(0, 1fr) auto; gap: 12px; align-items: center; font-size: 13.5px; }
+.svc-bar-track { height: 12px; border-radius: 0 4px 4px 0; background: var(--mute-bg); }
+.svc-bar-track i { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--forest-3); transition: width .5s cubic-bezier(.3, .7, .2, 1); }
+.svc-bar.is-rest .svc-bar-track i { background: #a9b9ae; }
+.svc-bar.is-rest .svc-bar-name { color: var(--sub); }
+.svc-bar-value { min-width: 118px; text-align: right; white-space: nowrap; font-weight: 600; }
+.svc-bar-value small { display: inline-block; min-width: 44px; margin-left: 6px; color: var(--sub); font-weight: 400; font-size: 12.5px; }
+.svc-refusals { display: grid; gap: 4px; font-size: 13.5px; }
+.svc-refusals li { padding-left: 14px; position: relative; }
+.svc-refusals li::before { content: ''; position: absolute; left: 0; top: 9px; width: 7px; height: 2px; background: var(--no); }
+.svc-honest { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--stroke); }
+
+@media (max-width: 1180px) {
+  .svc-outcome.is-paid { grid-template-columns: auto minmax(0, 1fr); }
+  .svc-receipt { grid-column: 1 / -1; border-left: 0; padding-left: 0; border-top: 1px solid rgb(255 255 255 / .18); padding-top: 12px; }
+  .svc-spend, .svc-report { grid-template-columns: minmax(0, 1fr); }
+  .svc-flow { grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1fr) 104px minmax(0, 1fr) 104px minmax(0, 1fr); gap: 6px; }
+  .svc-arrow { width: 48px; }
+}
+@media (max-width: 860px) {
+  .svc-flow { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .svc-link { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0 0 0 8px; text-align: left; }
+  .svc-arrow { width: 28px; margin: 0; transform: rotate(90deg); order: -1; }
+  .svc-buys { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .svc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .svc-path { padding: 12px 14px 4px; }
+  .svc-step { grid-template-columns: 34px minmax(0, 1fr); }
+  .svc-step-side { grid-column: 2; }
+  .svc-step-side:empty { display: none; }
+  .svc-score-line { display: none; }
+  .svc-outcome { padding: 16px; }
+  .svc-outcome-mark { width: 40px; height: 40px; }
+  .svc-outcome-mark .svc-icon { width: 24px; height: 24px; }
+  .svc-flow-card { padding: 14px; }
+  .svc-buys { grid-template-columns: minmax(0, 1fr); }
+  .svc-kpis dd { font-size: 19px; }
+  .svc-bar { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; }
+  .svc-bar-track { grid-column: 1 / -1; order: 3; }
+}
 </style>
 <style>
 /* Разделы «Данные» и «Правила». */
+.dv, .rl { --dv-rest: #a9b9ae; --dv-contrast: var(--y2025); }
+.dv-body, .rl-body { display: grid; gap: 16px; min-width: 0; }
+.dv-body > *, .rl-body > *, .dv-card > *, .rl-card > *, .dv-split > *, .dv-stack > * { min-width: 0; }
+.dv-card, .rl-card { display: grid; gap: 12px; align-content: start; scroll-margin-top: 70px; }
+.dv-card h1, .rl-card h1 { font-size: clamp(22px, 2.1vw, 30px); font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; }
+.dv-card h3, .rl-card h3 { font-size: 14.5px; font-weight: 650; margin-top: 4px; }
+.dv-card .lead, .rl-card .lead { margin: 0; max-width: 96ch; }
+.dv-icon, .rl-icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dv-icon .is-solid { fill: currentColor; stroke: none; }
+
+/* Данные: вывод мониторинга */
+.dv-hero { display: grid; gap: 12px; padding: 18px 22px 20px; border-radius: 22px; background: var(--tone-bg); }
+.dv-eyebrow { color: var(--tone); font-size: 13px; font-weight: 650; }
+.dv-hero h1 { font-size: clamp(24px, 2.5vw, 36px); font-weight: 650; letter-spacing: -0.02em; line-height: 1.12; }
+.dv-hero-lead { max-width: 96ch; }
+.dv-votes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.dv-vote { display: grid; gap: 5px; align-content: start; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid rgb(21 43 38 / .08); }
+.dv-says { display: inline-flex; align-items: center; gap: 6px; color: var(--tone); font-size: 13.5px; font-weight: 650; }
+.dv-vote strong { font-weight: 600; line-height: 1.25; }
+.dv-vote p { color: var(--sub); font-size: 13.5px; line-height: 1.35; }
+.dv-moral { max-width: 120ch; padding-left: 12px; border-left: 3px solid var(--tone); font-size: 14.5px; }
+.dv-jump { display: flex; flex-wrap: wrap; gap: 8px; }
+.dv-jump .btn { padding: 7px 13px; font-size: 13.5px; font-weight: 500; background: var(--surface); }
+
+/* Данные: общие детали карточек */
+.dv-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 32px; align-items: start; }
+.dv-stack { display: grid; gap: 10px; align-content: start; }
+.dv-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dv-stat { display: grid; gap: 1px; align-content: start; padding: 10px 12px; border: 1px solid var(--stroke); border-radius: 12px; }
+.dv-stat-label { color: var(--sub); font-size: 12.5px; line-height: 1.3; }
+.dv-stat strong { font-size: 24px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; }
+.dv-stat .fine { font-size: 12.5px; line-height: 1.3; }
+.dv-caveat { padding: 10px 12px; border-radius: 12px; background: #f3f6f3; color: var(--sub); font-size: 13px; }
+.dv-chips, .rl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dv-chips li, .rl-chips li { padding: 2px 10px; border-radius: 10px; background: var(--mute-bg); font-size: 13px; }
+.dv-chips b { font-weight: 650; }
+.dv-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--sub); font-size: 12.5px; }
+.dv-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dv-key { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 3px; }
+.dv-key.is-now { background: var(--y2026); }
+.dv-key.is-contrast { background: var(--dv-contrast); }
+.dv-key.is-rest { background: var(--dv-rest); }
+.dv-key.is-rain { background: var(--y2025); }
+.dv-key.is-drought { background: var(--wait-bg); border: 1px solid #e3c891; }
+.dv-key.is-ref { width: 18px; height: 0; border-radius: 0; border-top: 2px dashed var(--sub); }
+.dv-key.is-in { background: var(--forest-3); }
+.dv-key.is-out { border: 2px solid var(--forest-3); background: var(--surface); }
+.dv-details summary, .rl-card summary { font-size: 14px; }
+.dv-details[open] summary { margin-bottom: 8px; }
+.dv-scroll, .rl-scroll { max-width: 100%; overflow-x: auto; }
+.dv-scroll.is-tall { max-height: 340px; overflow-y: auto; border: 1px solid var(--stroke); border-radius: 12px; }
+
+/* Данные: графики */
+.dv-plot { position: relative; width: 100%; }
+.dv-svg { display: block; overflow: visible; }
+.dv-grid { stroke: var(--stroke); stroke-width: 1; }
+.dv-tick { fill: var(--sub); font-size: 11.5px; }
+.dv-tick.is-strong { fill: var(--ink); font-weight: 650; }
+.dv-hit { fill: transparent; }
+.dv-col path { fill: var(--dv-rest); }
+.dv-col.is-now path { fill: var(--y2026); }
+.dv-col.is-contrast path { fill: var(--dv-contrast); }
+.dv-col:hover .dv-hit { fill: rgb(21 43 38 / .07); }
+.dv-ref { stroke: var(--sub); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.dv-value { fill: var(--ink); font-size: 12px; font-weight: 650; paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; }
+.dv-line { fill: none; stroke: #c6d1c9; stroke-width: 1; stroke-linejoin: round; }
+.dv-line.is-now { stroke: var(--y2026); stroke-width: 2.4; }
+.dv-line.is-contrast { stroke: var(--dv-contrast); stroke-width: 2; }
+.dv-dot { stroke: var(--surface); stroke-width: 1.5; }
+.dv-dot.is-now { fill: var(--y2026); }
+.dv-dot.is-contrast { fill: var(--dv-contrast); }
+
+/* Данные: лента дней с осадками */
+.dv-ribbon { display: grid; gap: 3px; }
+.dv-ribbon-days { display: grid; gap: 1px; height: 72px; border-bottom: 1px solid var(--stroke); }
+.dv-day { display: flex; align-items: flex-end; height: 100%; }
+.dv-day.is-drought { background: var(--wait-bg); }
+.dv-day.is-first:not(:first-child) { box-shadow: -1px 0 0 var(--sub); }
+.dv-day:hover { background: var(--mute-bg); }
+.dv-day i { display: block; width: 100%; border-radius: 2px 2px 0 0; background: var(--y2025); }
+.dv-ribbon-ticks { display: grid; gap: 1px; color: var(--sub); font-size: 11px; line-height: 1.2; }
+.dv-ribbon-ticks span { display: flex; justify-content: center; white-space: nowrap; }
+.dv-ribbon-months { display: grid; color: var(--sub); font-size: 12px; text-align: center; }
+
+/* Данные: сетка опасных явлений */
+.dv-grid-table { width: 100%; border-collapse: separate; border-spacing: 2px; font-size: 12.5px; }
+.dv-grid-table thead th { height: 40px; padding: 0 0 2px; vertical-align: bottom; color: var(--sub); font-weight: 500; }
+.dv-grid-table thead th span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; line-height: 1; }
+.dv-grid-table thead th.is-now { color: var(--ink); font-weight: 700; }
+.dv-grid-table .dv-grid-kind { position: sticky; left: 0; z-index: 1; padding: 0 10px 0 0; background: var(--surface); color: var(--ink); font-weight: 500; text-align: left; white-space: nowrap; }
+.dv-grid-table thead .dv-grid-kind, .dv-grid-table thead .dv-grid-sum { color: var(--sub); }
+.dv-grid-table td { min-width: 16px; height: 22px; padding: 0; border-radius: 4px; background: var(--mute-bg); text-align: center; }
+.dv-grid-table td.is-hit { background: var(--forest-3); color: #fff; }
+.dv-grid-table td b { display: block; font-size: 11px; font-weight: 650; line-height: 22px; }
+.dv-grid-table td.is-now { box-shadow: 0 0 0 1.5px var(--y2026); }
+.dv-grid-table .dv-grid-sum { min-width: 34px; padding-left: 8px; background: none; color: var(--sub); text-align: right; }
+.dv-rules { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; font-size: 13.5px; }
+.dv-rules dt { font-weight: 600; }
+.dv-rules dd { color: var(--sub); }
+
+/* Данные: акты о режимах ЧС */
+.dv-acts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; min-width: 430px; }
+.dv-acts-year { display: grid; gap: 2px; justify-items: center; padding: 4px 0; border-radius: 8px; }
+.dv-acts-year:hover { background: var(--mute-bg); }
+.dv-acts-bars { display: flex; justify-content: center; align-items: flex-end; gap: 3px; width: 100%; height: 52px; border-bottom: 1px solid var(--stroke); }
+.dv-units { display: flex; flex-direction: column-reverse; gap: 2px; width: 14px; }
+.dv-units i { display: block; width: 14px; height: 14px; border-radius: 3px; }
+.dv-units.is-in i { background: var(--forest-3); }
+.dv-units.is-out i { border: 2px solid var(--forest-3); }
+.dv-acts-count, .dv-acts-label { color: var(--sub); font-size: 11.5px; white-space: nowrap; }
+.dv-acts-label { font-size: 12px; }
+.dv-acts-year.is-now .dv-acts-label { color: var(--ink); font-weight: 700; }
+.dv-case-acts { display: grid; gap: 8px; }
+.dv-case-acts li { display: grid; gap: 3px; justify-items: start; padding: 10px 12px; border: 1px solid #9fd0ad; border-radius: 12px; background: #f6fbf6; }
+.dv-case-acts a, .dv-table a { color: var(--pay); }
+.dv-mode, .rl-status { gap: 5px; }
+
+/* Таблицы обоих разделов */
+.dv-table, .rl-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.dv-table th, .rl-table th { padding: 8px 14px 8px 0; border-bottom: 1px solid var(--stroke); color: var(--sub); font-weight: 500; text-align: left; vertical-align: bottom; }
+.dv-table td, .rl-table td { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--stroke); vertical-align: top; }
+.dv-table tr:last-child td, .rl-table tr:last-child td { border-bottom: 0; }
+.dv-table .num { text-align: right; }
+.dv-nowrap { white-space: nowrap; }
+.dv-table strong { font-weight: 600; }
+.dv-table.is-plain th { position: sticky; top: 0; background: var(--surface); }
+.dv-table.is-plain th:first-child, .dv-table.is-plain td:first-child { padding-left: 12px; }
+.dv-table tr.is-case td { background: var(--wait-bg); font-weight: 600; }
+
+/* Правила: пункты НСА */
+.rl-table td:first-child { width: 150px; }
+.rl-table td p + p { margin-top: 4px; }
+.rl-clause { display: block; font-weight: 650; }
+.rl-checks { display: grid; gap: 6px; }
+.rl-check { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 7px; font-size: 13px; }
+.rl-check .mono, .rl-code { padding: 1px 5px; border-radius: 5px; background: var(--mute-bg); color: var(--ink); font-size: 11.5px; font-weight: 700; }
+
+/* Правила: порядок правил контракта */
+.rl-ladder { display: grid; grid-auto-flow: column; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; }
+.rl-ladder li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 7px 10px; border: 1px solid var(--stroke); border-radius: 12px; font-size: 14px; }
+.rl-n { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--forest); color: #fff; font-size: 12.5px; font-weight: 650; }
+.rl-wallet { display: grid; gap: 6px; font-size: 14px; }
+.rl-wallet li { padding: 7px 10px; border: 1px dashed var(--stroke); border-radius: 12px; }
+
+/* Правила: продукты */
+.rl-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
+.rl-product { display: grid; gap: 8px; align-content: start; padding: 14px 16px; border: 1.5px solid var(--stroke); border-radius: 14px; }
+.rl-product.is-proposal { border-style: dashed; }
+.rl-product header { display: grid; gap: 6px; justify-items: start; }
+.rl-product h4 { margin: 0; font-size: 16px; font-weight: 650; line-height: 1.25; }
+.rl-product > p { font-size: 14px; }
+.rl-product dl { display: grid; gap: 2px; }
+.rl-product dt, .rl-table-card dt { margin-top: 6px; color: var(--sub); font-size: 12px; }
+.rl-product dd { font-size: 13.5px; }
+.rl-chips small { color: var(--sub); font-size: 11.5px; }
+
+/* Правила: схема архитектуры */
+.rl-scheme {
+  display: grid; gap: 8px 0; min-width: 880px;
+  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr) 44px minmax(0, 1fr) 44px minmax(0, 1.3fr);
+  grid-template-areas: 'sf . sb sb sb sb sb' 'front a1 api a2 service a3 contract' 'front a1 api a2 service a4 store' 'front a1 api a2 service a5 connectors';
+}
+.rl-side { padding-bottom: 4px; border-bottom: 2px solid var(--stroke); color: var(--sub); font-size: 12.5px; font-weight: 650; }
+.rl-box { display: grid; gap: 3px; align-content: center; padding: 12px 14px; border: 1px solid var(--stroke); border-radius: 14px; background: var(--surface); }
+.rl-box strong { font-size: 15.5px; font-weight: 650; }
+.rl-box .mono { color: var(--sub); font-size: 11.5px; overflow-wrap: anywhere; }
+.rl-box p { font-size: 13px; line-height: 1.35; }
+.rl-box.is-front { border-color: var(--forest); background: var(--forest); color: #fff; }
+.rl-box.is-front .mono { color: var(--mint); }
+.rl-box.is-service { background: #f1f6f1; border-color: #b3c4b8; }
+.rl-link { display: grid; place-items: center; }
+.rl-arrow { display: block; line-height: 0; }
+.rl-arrow svg { width: 30px; height: 16px; fill: none; stroke: var(--sub); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Правила: маршруты и связи таблиц */
+.rl-routes td:first-child { width: 70px; }
+.rl-routes .mono { font-size: 12.5px; overflow-wrap: anywhere; }
+.rl-method { font-family: var(--code); font-weight: 700; }
+.rl-method.is-get { background: var(--pay-bg); color: var(--pay); }
+.rl-method.is-post { background: var(--wait-bg); color: var(--wait); }
+.rl-routes .ghost { padding: 0; font-size: 13.5px; }
+.rl-try { display: grid; gap: 6px; }
+.rl-try p { font-size: 13.5px; }
+.rl-try .code { margin: 0; max-height: 300px; }
+.rl-error { color: var(--no); }
+.rl-schema-status { padding: 8px 12px; border-radius: 10px; background: #f3f6f3; font-size: 13.5px; }
+.rl-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
+.rl-table-card { display: grid; gap: 8px; align-content: start; padding: 10px 12px; border: 1.5px solid var(--stroke); border-radius: 14px; transition: opacity .15s, border-color .15s, background .15s; }
+.rl-table-card header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
+.rl-table-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 2px 0; border: 0; background: none; text-align: left; }
+.rl-table-name .mono { font-size: 15px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.rl-badge { padding: 1px 8px; border-radius: 999px; background: var(--mute-bg); color: var(--sub); font-size: 12px; }
+.rl-badge:empty { display: none; }
+.rl-table-card.is-on { border-color: var(--forest); background: #f1f6f1; box-shadow: inset 0 0 0 1px var(--forest); }
+.rl-table-card.is-on .rl-badge { background: var(--forest); color: #fff; }
+.rl-table-card.is-out { border-color: var(--review); }
+.rl-table-card.is-out .rl-badge { background: var(--review-bg); color: var(--review); }
+.rl-table-card.is-in { border-color: var(--pay); border-style: dashed; }
+.rl-table-card.is-in .rl-badge { background: var(--pay-bg); color: var(--pay); }
+.rl-table-card.is-dim { opacity: .7; }
+.rl-try { scroll-margin: 70px 0 16px; }
+.rl-columns { display: flex; flex-wrap: wrap; gap: 4px; }
+.rl-columns li { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 5px; background: var(--mute-bg); font: 11.5px/1.5 var(--code); }
+.rl-columns li.is-ref { background: var(--review-bg); color: var(--review); font-weight: 600; }
+.rl-columns li.is-key { background: var(--pay-bg); color: var(--pay); font-weight: 600; }
+.rl-columns .rl-icon { width: 12px; height: 12px; }
+.rl-table-card dl { display: grid; gap: 1px; }
+.rl-table-card dt:first-child { margin-top: 0; }
+.rl-table-card dd { font-size: 13px; }
+.rl-refs li { font-size: 12px; overflow-wrap: anywhere; }
+
+@media (max-width: 1100px) {
+  .dv-split { grid-template-columns: minmax(0, 1fr); }
+  .dv-votes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .rl-scheme {
+    min-width: 0; grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'sf' 'front' 'a1' 'sb' 'api' 'a2' 'service' 'a3' 'contract' 'store' 'connectors';
+  }
+  .rl-link.is-a4, .rl-link.is-a5 { display: none; }
+  .rl-arrow svg { transform: rotate(90deg); }
+  .rl-link { padding: 2px 0; }
+  .rl-box.is-contract, .rl-box.is-store, .rl-box.is-connectors { margin-left: 22px; }
+  .rl-ladder { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); grid-template-rows: none !important; }
+}
+@media (max-width: 720px) {
+  .dv-hero { padding: 16px 14px; border-radius: 18px; }
+  .dv-votes { grid-template-columns: minmax(0, 1fr); }
+  .dv-rules { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .dv-rules dd { margin-bottom: 8px; }
+  .dv-stat strong { font-size: 21px; }
+  .dv-acts { min-width: 0; gap: 2px; }
+  .dv-acts-bars { gap: 2px; }
+  .dv-units { width: 10px; }
+  .dv-units i { width: 10px; height: 10px; }
+  .dv-acts-label { font-size: 10.5px; }
+  .dv-acts-count, .dv-wide { display: none; }
+  .dv-mode { white-space: normal; border-radius: 10px; }
+  /* Широкие таблицы складываются в карточки: подпись столбца стоит над значением. */
+  .dv-table:not(.is-plain) thead, .rl-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .dv-table:not(.is-plain) tr, .rl-table tr { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--stroke); }
+  .dv-table:not(.is-plain) tr:last-child, .rl-table tr:last-child { border-bottom: 0; }
+  .dv-table:not(.is-plain) td, .rl-table td, .rl-table td:first-child { display: block; width: auto; padding: 0; border: 0; }
+  .dv-table:not(.is-plain) td::before, .rl-table td::before { content: attr(data-label); display: block; color: var(--sub); font-size: 12px; }
+  .dv-table.is-plain { font-size: 12.5px; }
+  .rl-routes tr { grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; align-items: center; padding: 10px 0; }
+  .rl-routes td::before { content: none; }
+  .rl-routes td:nth-child(n + 3) { grid-column: 1 / -1; }
+}
 </style>
 </head>
 <body>
@@ -1584,7 +2024,7 @@ return { evaluate }
 })()
 __modules["src/wallet.js"] = (() => {
 const { evaluate } = __modules["src/contract.js"]
-const { reference as defaults } = __modules["src/reference.js"]
+const { reference: defaults } = __modules["src/reference.js"]
 const { isText } = __modules["src/evidence.js"]
 // Один экземпляр на учебный кошелёк. Нет сети и постоянного хранилища.
 // reference — справочник и параметры продукта. По умолчанию действуют условия кейса.
@@ -2891,6 +3331,8 @@ __modules["service/hazards.js"] = (() => {
 // по ячейке около 50 км, поэтому это сигнал для проверки, а не официальное заключение.
 const season = (rows, year, from, to) => rows.filter(row => row.date >= year + '-' + from && row.date <= year + '-' + to)
 const round = (value, digits = 1) => Math.round(value * 10 ** digits) / 10 ** digits
+// Число для подписи: запятая, настоящий минус, округление от нуля, чтобы −0,04 не стало нулём.
+const label = value => ((value < 0 ? -1 : 1) * Math.max(0.1, Math.round(Math.abs(value) * 10) / 10)).toFixed(1).replace('.', ',').replace('-', '−')
 
 function runs(days, test) {
   const found = []
@@ -2927,12 +3369,12 @@ function hazardsOf(rows, year) {
   add('drought', runs(summer, row => row.PRECTOTCORR <= 5).filter(run => run.days >= 30 &&
     between(summer, run).filter(row => row.T2M_MAX > 25).length * 2 >= run.days))
   add('heat', runs(summer, row => row.T2M_MAX >= 30).filter(run => run.days >= 5),
-    run => 'до ' + round(Math.max(...between(summer, run).map(row => row.T2M_MAX))).toString().replace('.', ',') + ' °C')
+    run => 'до ' + label(Math.max(...between(summer, run).map(row => row.T2M_MAX))) + ' °C')
   add('dry-wind', runs(summer, row => row.T2M_MAX >= 25 && row.RH2M <= 40 && row.WS2M >= 4).filter(run => run.days >= 3))
   add('frost', runs(season(rows, year, '05-25', '08-31'), row => row.T2M_MIN < 0),
-    run => 'до ' + round(Math.min(...between(summer, run).map(row => row.T2M_MIN))).toString().replace('.', ',') + ' °C')
+    run => 'до ' + label(Math.min(...between(summer, run).map(row => row.T2M_MIN))) + ' °C')
   add('downpour', runs(warm, row => row.PRECTOTCORR >= 30),
-    run => round(Math.max(...between(warm, run).map(row => row.PRECTOTCORR))).toString().replace('.', ',') + ' мм за сутки')
+    run => label(Math.max(...between(warm, run).map(row => row.PRECTOTCORR))) + ' мм за сутки')
   add('waterlogging', runs(warm, row => row.GWETTOP >= 0.9).filter(run => run.days >= 20))
   return events.sort((a, b) => a.from.localeCompare(b.from))
 }
@@ -3073,7 +3515,7 @@ const products = [
     idea: 'Аванс можно потратить только на восстановление производства: семена, удобрения, средства защиты растений, топливо.',
     trigger: 'Покупка у подтверждённого продавца. Для семян и агрохимии нужна партия из государственной системы.',
     sources: ['cbdc', 'fgis-seeds', 'fgis-saturn'], payout: 'Перевод продавцу, отказ не меняет остаток',
-    basis: 'Половину премии платит бюджет, поэтому государству нужен отчёт: субсидия, аванс, покупки по категориям.',
+    basis: 'Больше половины премии платит бюджет, поэтому государству нужен отчёт: субсидия, аванс, покупки по категориям.',
     needs: 'Подключение банка страховщика к платформе цифрового рубля и доступ к данным о партиях.' },
   { id: 'reminder', status: 'proposal', title: 'Сигнал о сроке уведомления',
     idea: 'Сервис следит за погодой и актами о ЧС и напоминает хозяйству письменно уведомить страховщика.',
@@ -3115,6 +3557,9 @@ const { targetRules } = __modules["src/target-wallet.js"]
 // Продукт «аванс после выезда эксперта»: те же правила контракта, но три независимых источника.
 const product = { ...reference, minIndependentSources: 3 }
 
+// Доля премии, которую платит бюджет за малое хозяйство по программе страхования на случай ЧС.
+const subsidyShare = 0.6
+
 // Шаги заявки по порядку. Каждый шаг — запрос к своим источникам и одна галочка.
 const steps = [
   { id: 'notice', title: 'Заявление принято', sources: ['insurer'] },
@@ -3143,12 +3588,14 @@ function createService(datasets, snapshot) {
     store.insert('farms', { id: 'FARM-01', name: 'КФХ «Учебное»', region: policy.region, district: policy.district, simulated: true })
     store.insert('fields', { id: policy.fieldId, farm_id: 'FARM-01', source_id: 'land', cadastral: 'учебный участок без кадастрового номера',
       crop: policy.crop, area_ha: policy.areaHa, region: policy.region, district: policy.district })
-    // Учебная премия 4 % страховой суммы. Половину возмещает бюджет: поддержка по закону № 260-ФЗ.
+    // Учебная премия 4 % страховой суммы. По программе страхования на случай ЧС бюджет платит
+    // 60 % премии за малые и средние хозяйства и 50 % за остальных (поддержка по закону № 260-ФЗ).
     const premium = Math.round(policy.sumKopecks * 0.04)
+    const subsidy = Math.round(premium * subsidyShare)
     store.insert('policies', { id: policy.id, farm_id: 'FARM-01', field_id: policy.fieldId, source_id: 'insurer',
       insurer: 'Страховщик (учебный)', program: policy.program, risk: policy.risks[0], issued_at: policy.issuedAt,
       start_date: policy.start, end_date: policy.end, sum_kopecks: policy.sumKopecks, advance_share: policy.advanceShare,
-      premium_kopecks: premium, subsidy_kopecks: premium / 2 })
+      premium_kopecks: premium, subsidy_kopecks: subsidy })
     for (const [id, owner, kind] of [['W-CBR', 'Банк России, эмиссия', 'emission'], ['W-BUDGET', 'Бюджет, Минсельхоз России', 'budget'],
       ['W-INSURER', 'Страховщик (учебный)', 'insurer'], ['W-FARM', 'КФХ «Учебное», обычный кошелёк', 'farm'],
       ['W-FARM-TARGET', 'КФХ «Учебное», целевой кошелёк аванса', 'target']]) {
@@ -3167,9 +3614,9 @@ function createService(datasets, snapshot) {
     }
     // Деньги до события: резерв страховщика, оплата премии фермером и субсидия из бюджета.
     ledger.transfer({ from: 'W-CBR', to: 'W-INSURER', amountKopecks: policy.sumKopecks, purpose: 'Учебный резерв страховщика', at: policy.issuedAt })
-    ledger.transfer({ from: 'W-CBR', to: 'W-FARM', amountKopecks: premium / 2, purpose: 'Учебный остаток хозяйства', at: policy.issuedAt })
-    ledger.transfer({ from: 'W-FARM', to: 'W-INSURER', amountKopecks: premium / 2, purpose: 'Страховая премия, доля хозяйства · ' + policy.id, at: policy.issuedAt })
-    ledger.transfer({ from: 'W-BUDGET', to: 'W-INSURER', amountKopecks: premium / 2, purpose: 'Субсидия на уплату страховой премии · ' + policy.id, at: policy.issuedAt })
+    ledger.transfer({ from: 'W-CBR', to: 'W-FARM', amountKopecks: premium - subsidy, purpose: 'Учебный остаток хозяйства', at: policy.issuedAt })
+    ledger.transfer({ from: 'W-FARM', to: 'W-INSURER', amountKopecks: premium - subsidy, purpose: 'Страховая премия, доля хозяйства · ' + policy.id, at: policy.issuedAt })
+    ledger.transfer({ from: 'W-BUDGET', to: 'W-INSURER', amountKopecks: subsidy, purpose: 'Субсидия на уплату страховой премии · ' + policy.id, at: policy.issuedAt })
   }
 
   const check = (claimId, step, result, note, at) => store.insert('checks', { id: store.nextId('checks', 'CH'), claim_id: claimId,
@@ -3227,7 +3674,7 @@ function createService(datasets, snapshot) {
         sumKopecks: policy.sum_kopecks, start: policy.start_date, end: policy.end_date, areaHa: field.area_ha,
         status: 'verified', finding: 'policy_record', simulated: true })
       check(claimId, 'policy', 'ok', 'Полис ' + policy.id + ' действует ' + dayOf(policy.start_date) + ' — ' + dayOf(policy.end_date) +
-        '. Половина премии оплачена субсидией, поэтому аванс идёт на целевой кошелёк', policy.issued_at)
+        '. Бюджет оплатил ' + Math.round(policy.subsidy_kopecks / policy.premium_kopecks * 100) + ' % премии, поэтому аванс идёт на целевой кошелёк', policy.issued_at)
     }
     if (step === 'monitoring') {
       const result = monitor(datasets, Number(claim.event_date.slice(0, 4)))
@@ -3353,7 +3800,7 @@ function createService(datasets, snapshot) {
   }
 }
 
-return { product, steps, createService }
+return { product, subsidyShare, steps, createService }
 })()
 __modules["service/api.js"] = (() => {
 // Маршруты сервиса. Один и тот же обработчик работает на сервере и внутри автономной страницы.
@@ -3476,31 +3923,1379 @@ function createClient() {
 return { createClient }
 })()
 __modules["pole55/service-view.js"] = (() => {
-const { h } = __modules["pole55/dom.js"]
-// Заготовка раздела «Сервис».
+const { h, fill, money, date, plural, pause, countUp, reduced } = __modules["pole55/dom.js"]
+const { decisions, rules, walletRules, conditions } = __modules["pole55/labels.js"]
+const { steps, product } = __modules["service/claims.js"]
+// Раздел «Сервис»: путь одной заявки от заявления до отчёта для государства.
+// Все числа приходят из сервиса через client. Список шагов и порог источников до первой заявки
+// берутся из того же модуля сервиса, после неё — из досье.
+
+// Учебное опоздание: уведомление подано на день позже срока.
+const LATE_NOTICE = '2026-07-16'
+
+const stepText = {
+  notice: { idle: 'Заявление фермера' },
+  acts: { idle: 'Режим ЧС', action: 'проверить режим ЧС' },
+  policy: { idle: 'Полис и субсидия', action: 'проверить полис' },
+  monitoring: { idle: 'Мониторинг сезона', action: 'запросить мониторинг' },
+  survey: { idle: 'Выезд эксперта' },
+}
+
+// Результат шага: тон, значок и подпись. Зелёная галочка — только когда шаг прошёл без оговорок.
+const stepResults = {
+  ok: { tone: 'pay', icon: 'check', label: null, said: 'выполнен' },
+  signal: { tone: 'pay', icon: 'check', label: 'признаки засухи есть', said: 'выполнен, признаки засухи есть' },
+  late: { tone: 'no', icon: 'alert', label: 'срок пропущен', said: 'выполнен, срок уведомления пропущен' },
+  mixed: { tone: 'wait', icon: 'differ', label: 'источники расходятся', said: 'выполнен, источники расходятся' },
+  no_signal: { tone: 'mute', icon: 'dash', label: 'признаков не видно', said: 'выполнен, признаков засухи не видно' },
+  no_damage: { tone: 'review', icon: 'cross', label: 'ущерб не найден', said: 'выполнен, ущерб не найден' },
+}
+
+const modeText = { real: 'настоящие данные', simulated: 'учебные записи' }
+
+// Примеры покупок для показа. Это ввод покупателя, а не данные сервиса: ответ на каждую даёт кошелёк.
+const purchases = [
+  { sellerId: 'DEMO-SELLER-01', category: 'Семена', amountKopecks: 18000000, batchId: 'SEED-2026-000184' },
+  { sellerId: 'DEMO-SELLER-02', category: 'Удобрения', amountKopecks: 7000000, batchId: 'SAT-2026-004417' },
+  { sellerId: 'DEMO-SELLER-03', category: 'Топливо', amountKopecks: 12000000 },
+  { sellerId: 'DEMO-SELLER-01', category: 'Семена', amountKopecks: 5000000 },
+  { sellerId: 'DEMO-SELLER-01', category: 'Семена', amountKopecks: 18000000, batchId: 'SEED-2026-000184', again: true },
+  { sellerId: 'DEMO-SELLER-01', category: 'Электроника', amountKopecks: 9000000 },
+]
+
+// Схема потока слева направо: кто держит кошельки и что переходит между соседними колонками.
+const flowColumns = [
+  { title: 'Государство', kinds: ['emission', 'budget'] },
+  { title: 'Страховщик', kinds: ['insurer'] },
+  { title: 'Хозяйство', kinds: ['target', 'farm'] },
+  { title: 'Продавцы', kinds: ['seller'] },
+]
+const flowLinks = [
+  { from: 'budget', to: 'insurer', label: 'Субсидия на премию', empty: 'Субсидии нет' },
+  { from: 'insurer', to: 'target', label: 'Аванс', empty: 'Аванса пока нет' },
+  { from: 'target', to: 'seller', label: 'Покупки', empty: 'Покупок пока нет' },
+]
+const balanceLabel = { emission: 'выпущено', budget: 'выделено' }
+
+const icons = {
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  alert: 'M12 6v7.5M12 17.6v.4',
+  differ: 'M6 9.5h12M6 14.5h12M15 5.5l-6 13',
+  cross: 'M7 7l10 10M17 7L7 17',
+  dash: 'M7 12h10',
+}
+const icon = name => h('svg', { class: 'svc-icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, h('path', { d: icons[name] ?? icons.dash }))
+const arrow = () => h('svg', { class: 'svc-arrow', viewBox: '0 0 64 16', 'aria-hidden': 'true' }, h('path', { d: 'M1 8h60M55 2.5L61.5 8 55 13.5' }))
+
+const day = iso => typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10).split('-').reverse().join('.') : '—'
+const ruleLabel = code => rules.find(([id]) => id === code)?.[1] ?? walletRules[code] ?? code
+const decisionMeta = code => decisions[code] ?? { title: String(code), tone: 'mute' }
+const sourcesWord = count => plural(count, ['независимый источник', 'независимых источника', 'независимых источников'])
+const lower = text => text.charAt(0).toLowerCase() + text.slice(1)
+
 function serviceView(DATA, client) {
-  const node = h('section', { class: 'view', hidden: true }, h('h1', {}, 'Сервис'))
-  return { node, show() {} }
+  const state = {
+    ready: false, busy: false, sources: new Map(), productTitle: null,
+    dossier: null, wallets: [], ledger: null, report: null, sellers: [], batches: [],
+    late: false, attempts: [], error: null, moneyError: null,
+    fresh: null, freshAttempt: false, verified: false, seenSeq: null,
+  }
+  let loads = 0
+
+  const lead = h('p', { class: 'lead svc-lead' })
+  const modeTag = h('span', { class: 'tag svc-mode' })
+  const resetButton = h('button', { type: 'button', class: 'btn btn-quiet', 'data-focus': 'reset', onclick: reset }, 'Начать заново')
+  const pathCard = h('section', { class: 'card svc-path', 'aria-label': 'Путь заявки' })
+  const outcome = h('section', { class: 'svc-outcome', 'aria-label': 'Итог пути', tabindex: '-1', hidden: true })
+  const moneyBox = h('section', { class: 'svc-money', 'aria-label': 'Цифровой рубль' })
+  const node = h('section', { class: 'svc', hidden: true },
+    h('header', { class: 'svc-head' },
+      h('div', {}, h('h1', {}, 'Путь выплаты: от заявления до отчёта'), lead),
+      h('div', { class: 'svc-tools' }, modeTag, resetButton)),
+    pathCard, outcome, moneyBox)
+
+  // Данные
+
+  const walletOf = id => state.wallets.find(wallet => wallet.id === id)
+  const ownerOf = id => walletOf(id)?.owner ?? id
+  const kindOf = id => walletOf(id)?.kind
+  const sellerOf = id => state.sellers.find(seller => seller.id === id)
+  const batchOf = id => state.batches.find(batch => batch.id === id)
+  const systemOf = id => state.sources.get(id)?.system ?? id
+  const advanceOf = dossier => dossier?.transfers.find(transfer => kindOf(transfer.to_wallet) === 'target') ?? null
+  const required = () => state.dossier?.requiredSources ?? product.minIndependentSources
+  const claimPath = () => '/api/claims/' + encodeURIComponent(state.dossier.claim.id)
+
+  async function moneyData() {
+    const [wallets, ledger, report, trace] = await Promise.all([client.get('/api/wallets'), client.get('/api/ledger'),
+      client.get('/api/report/state'), client.get('/api/traceability')])
+    return { wallets, ledger, report, sellers: trace.sellers, batches: trace.batches }
+  }
+
+  async function load() {
+    if (state.busy) return
+    const turn = ++loads
+    try {
+      if (!state.ready) {
+        const [sources, products] = await Promise.all([client.get('/api/sources'), client.get('/api/products')])
+        state.sources = new Map(sources.map(source => [source.id, source]))
+        state.productTitle = products.find(item => item.id === 'advance')?.title ?? null
+      }
+      const claims = await client.get('/api/claims')
+      const dossier = claims.length ? await client.get('/api/claims/' + encodeURIComponent(claims.at(-1).id)) : null
+      const fresh = await moneyData()
+      if (turn !== loads || state.busy) return
+      // Заявку могли сменить или сбросить в другом окне: попытки покупок прежней заявки не показываем.
+      if (dossier?.claim.id !== state.dossier?.claim.id) state.attempts = []
+      Object.assign(state, fresh, { dossier, ready: true, error: null })
+    } catch (error) {
+      if (turn !== loads) return
+      state.error = error.message
+    }
+    render()
+  }
+
+  // Один шаг пути: запрос, короткая пауза для галочки, свежие кошельки и журнал.
+  async function advance(stepId, request) {
+    if (state.busy) return
+    state.busy = true
+    loads++
+    state.error = null
+    const row = pathCard.querySelector('[data-step="' + stepId + '"]')
+    row?.classList.add('is-running')
+    row?.setAttribute('aria-busy', 'true')
+    for (const button of node.querySelectorAll('button')) button.disabled = true
+    let done = false
+    try {
+      const [dossier] = await Promise.all([request(), pause(420)])
+      state.dossier = dossier
+      state.fresh = stepId
+      done = true
+      Object.assign(state, await moneyData())
+    } catch (error) {
+      state.error = error.message
+      // Ошибка чаще всего значит, что заявку продвинули в другом окне: показываем её нынешнее состояние.
+      if (!done && state.dossier) {
+        try {
+          state.dossier = await client.get(claimPath())
+          state.error += '. Показано нынешнее состояние заявки.'
+        } catch { state.dossier = null }
+      }
+    }
+    state.busy = false
+    render()
+    focus('action')
+    if (done && !state.dossier.nextStep && !outcome.hidden) {
+      // Путь пройден: фокус и прокрутка переходят к итогу, чтобы его прочитали и с клавиатуры.
+      outcome.focus({ preventScroll: true })
+      outcome.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' })
+    }
+    state.fresh = null
+  }
+
+  const openClaim = () => advance('notice', () => client.post('/api/claims', state.late ? { reportedAt: LATE_NOTICE } : {}))
+  const runStep = (stepId, body) => advance(stepId, () => client.post(claimPath() + '/steps/' + stepId, body ?? {}))
+
+  async function reset() {
+    if (state.busy) return
+    state.busy = true
+    loads++
+    try {
+      await client.post('/api/reset')
+      Object.assign(state, { dossier: null, attempts: [], late: false, error: null, moneyError: null, seenSeq: null })
+      Object.assign(state, await moneyData())
+    } catch (error) {
+      state.error = error.message
+    }
+    state.busy = false
+    render()
+    window.scrollTo(0, 0)
+    focus('action')
+  }
+
+  async function buy(index) {
+    if (state.busy || !state.dossier) return
+    state.busy = true
+    loads++
+    state.moneyError = null
+    const { again, ...payment } = purchases[index]
+    try {
+      const result = await client.post(claimPath() + '/spend', payment)
+      state.attempts.unshift({ payment, result })
+      state.freshAttempt = true
+      Object.assign(state, await moneyData())
+    } catch (error) {
+      state.moneyError = error.message
+    }
+    state.busy = false
+    renderMoney()
+    focus('buy-' + index)
+    // На узком экране ответы стоят под кнопками: подводим к свежему ответу.
+    if (state.freshAttempt) moneyBox.querySelector('.ops li')?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' })
+    state.freshAttempt = false
+  }
+
+  async function verify() {
+    if (state.busy) return
+    state.moneyError = null
+    try {
+      state.ledger = await client.get('/api/ledger')
+      state.verified = true
+    } catch (error) {
+      state.moneyError = error.message
+    }
+    renderMoney()
+    focus('verify')
+    state.verified = false
+  }
+
+  function focus(key) {
+    node.querySelector('[data-focus="' + key + '"]:not(:disabled)')?.focus({ preventScroll: true })
+  }
+
+  // Шапка
+
+  function renderHead() {
+    const count = required()
+    const name = state.productTitle ? 'Продукт «' + lower(state.productTitle) + '»' : 'Продукт'
+    lead.textContent = name + ' платит, когда условия подтвердили ' + count + ' ' + sourcesWord(count) +
+      '. Полис, хозяйство, продавцы и партии учебные, акты и наблюдения настоящие.'
+    const http = client.mode() === 'http'
+    modeTag.textContent = http ? 'Сервер по HTTP' : 'Встроенный сервис'
+    modeTag.title = http
+      ? 'Запросы идут на сервер проекта, состояние хранится на нём'
+      : 'Сервер не запущен: те же маршруты работают внутри страницы'
+    modeTag.classList.toggle('is-http', http)
+  }
+
+  // Путь заявки
+
+  function sourceChips(ids) {
+    const groups = new Map()
+    for (const id of ids) {
+      const source = state.sources.get(id) ?? { id, system: id }
+      if (!groups.has(source.mode)) groups.set(source.mode, [])
+      groups.get(source.mode).push(source)
+    }
+    return h('div', { class: 'svc-sources' }, [...groups].map(([mode, list]) =>
+      h('p', { class: 'svc-source-group is-' + (mode === 'real' ? 'real' : 'simulated') },
+        h('span', { class: 'svc-source-mode' }, modeText[mode] ?? 'режим не указан'),
+        list.map(source => h('span', { class: 'svc-chip',
+          title: [source.owner, source.holds, source.access].filter(Boolean).join('. ') }, source.system)))))
+  }
+
+  function meter(count, before, fresh) {
+    const total = required()
+    return h('p', { class: 'svc-meter' },
+      h('span', { class: 'svc-meter-bars', 'aria-hidden': 'true' }, Array.from({ length: total }, (_, index) =>
+        h('i', { class: (index < count ? 'is-on' : '') + (fresh && index < count && index >= before ? ' is-fresh' : '') }))),
+      'Независимых источников ' + Math.min(count, total) + ' из ' + total)
+  }
+
+  function decisionBox(decision, before, fresh) {
+    const meta = decisionMeta(decision.decision)
+    return h('div', { class: 'svc-decision tone-' + meta.tone },
+      h('b', {}, meta.title),
+      h('span', {}, ruleLabel(decision.rule)),
+      decision.missing?.length
+        ? h('span', { class: 'svc-missing' }, 'Не хватает: ' + decision.missing.map(key => lower(conditions[key]?.name ?? key)).join(', '))
+        : null,
+      meter(decision.independent_count, before, fresh))
+  }
+
+  function stepActions(step) {
+    const button = (label, handler, kind = 'primary', key = null) =>
+      h('button', { type: 'button', class: 'btn btn-' + kind, 'data-focus': key, onclick: handler }, label)
+    if (!state.dossier) {
+      const box = h('input', { type: 'checkbox', checked: state.late, onchange: event => { state.late = event.target.checked } })
+      return [
+        button('Принять заявление', openClaim, 'primary', 'action'),
+        h('label', { class: 'svc-late' }, box, 'Подать с опозданием, ' + date(LATE_NOTICE)),
+      ]
+    }
+    if (step.id === 'survey') {
+      return [
+        button('Эксперт подтвердил гибель посевов', () => runStep('survey', { finding: 'damage' }), 'primary', 'action'),
+        button('Эксперт не нашёл ущерба', () => runStep('survey', { finding: 'no_damage' }), 'quiet'),
+      ]
+    }
+    return [button('Следующий шаг: ' + (stepText[step.id]?.action ?? lower(step.title)), () => runStep(step.id), 'primary', 'action')]
+  }
+
+  function stepRow(step, index, list) {
+    const dossier = state.dossier
+    const check = step.check ?? null
+    const current = !check && (dossier ? dossier.nextStep === step.id : index === 0)
+    const fresh = state.fresh === step.id
+    const result = check ? stepResults[check.result] ?? { tone: 'mute', icon: 'dash', label: String(check.result), said: 'выполнен' } : null
+    const decision = dossier?.decisions.filter(entry => entry.after_step === step.id).at(-1)
+    // Сколько источников контракт насчитал до этого шага: новые деления счётчика появляются с анимацией.
+    const earlier = list.slice(0, index).map(item => item.id)
+    const before = dossier?.decisions.filter(entry => earlier.includes(entry.after_step)).at(-1)?.independent_count ?? 0
+    let side = null
+    if (decision) side = decisionBox(decision, before, fresh)
+    else if (check) side = h('p', { class: 'svc-side-note' }, 'Контракт запустится, когда придут первые документы')
+    else if (current) side = stepActions(step)
+    return h('li', { class: 'svc-step' + (check ? ' is-done tone-' + result.tone : current ? ' is-current' : '') + (fresh ? ' is-fresh' : ''),
+      'data-step': step.id },
+    h('span', { class: 'svc-mark', role: 'img', 'aria-label': 'Шаг ' + (index + 1) + (check ? ' ' + result.said : ' ещё не выполнен') },
+      check ? icon(result.icon) : String(index + 1)),
+    h('div', { class: 'svc-step-body' },
+      h('p', { class: 'svc-step-title' },
+        h('strong', {}, check ? step.title : stepText[step.id]?.idle ?? step.title),
+        result?.label ? h('span', { class: 'tag' }, result.label) : null),
+      sourceChips(step.sources),
+      check ? h('p', { class: 'svc-note' }, check.note) : null),
+    h('div', { class: 'svc-step-side' }, side))
+  }
+
+  // Три галочки источников и то, чем они закончились: главный счёт на первом экране.
+  function score() {
+    const dossier = state.dossier
+    const total = required()
+    const all = dossier?.decisions ?? []
+    const last = all.at(-1)
+    const count = Math.min(total, last?.independent_count ?? 0)
+    const before = state.fresh ? all.at(-2)?.independent_count ?? 0 : count
+    const paid = advanceOf(dossier)
+    const finished = Boolean(dossier) && !dossier.nextStep
+    const meta = last ? decisionMeta(last.decision) : null
+    const end = paid ? { tone: 'pay', text: 'Аванс переведён' }
+      : finished && meta ? { tone: meta.tone, text: meta.title + ', аванса нет' }
+        : { tone: null, text: 'Аванс ждёт' }
+    return h('div', { class: 'svc-score' },
+      h('p', { class: 'svc-score-text' }, h('strong', {}, count + ' из ' + total), ' ', plural(total, ['независимого источника', 'независимых источников', 'независимых источников'])),
+      h('span', { class: 'svc-score-ticks', 'aria-hidden': 'true' }, Array.from({ length: total }, (_, index) =>
+        h('i', { class: 'svc-tick' + (index < count ? ' is-on' : '') + (index < count && index >= before ? ' is-fresh' : '') }, icon('check')))),
+      h('span', { class: 'svc-score-line', 'aria-hidden': 'true' }),
+      h('span', { class: 'svc-score-end' + (end.tone ? ' is-set tone-' + end.tone : '') + (state.fresh && end.tone ? ' is-fresh' : '') }, end.text))
+  }
+
+  function passport() {
+    const { claim, policy, farm, field } = state.dossier
+    return 'Заявка ' + claim.id + ', полис ' + policy.id + '. ' + farm.name + ': ' + lower(field.crop) + ', ' +
+      field.area_ha.toLocaleString('ru-RU') + ' га, ' + field.district + '. Событие ' + date(claim.event_date, { year: true }) + ', ' +
+      lower(claim.risk) + '. Страховая сумма ' + money(policy.sum_kopecks).replace(' ₽', '\u00a0₽') + '.'
+  }
+
+  function renderPath() {
+    if (!state.ready) {
+      fill(pathCard,
+        h('h2', {}, 'Путь заявки'),
+        state.error
+          ? [h('p', { class: 'svc-error', role: 'alert' }, 'Сервис не ответил: ' + state.error),
+            h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-quiet', onclick: load }, 'Запросить снова'))]
+          : h('p', { class: 'fine' }, 'Сервис отвечает…'))
+      return
+    }
+    const list = state.dossier?.steps ?? steps
+    fill(pathCard,
+      h('header', { class: 'svc-path-head' },
+        h('div', {},
+          h('h2', {}, 'Путь заявки'),
+          h('p', { class: 'svc-passport' }, state.dossier ? passport() : 'Заявки ещё нет. Каждый шаг запрашивает свои источники и ставит одну отметку.')),
+        score()),
+      state.error ? h('p', { class: 'svc-error', role: 'alert' }, state.error) : null,
+      h('ol', { class: 'svc-steps' }, list.map(stepRow)))
+  }
+
+  // Итог пути
+
+  function renderOutcome() {
+    const dossier = state.dossier
+    const last = dossier?.decisions.at(-1)
+    const paid = advanceOf(dossier)
+    if (!dossier || !last || (dossier.nextStep && !paid)) {
+      outcome.hidden = true
+      fill(outcome)
+      return
+    }
+    const fresh = Boolean(state.fresh)
+    const meta = decisionMeta(last.decision)
+    const code = h('p', { class: 'svc-outcome-code mono' }, last.decision + ', правило ' + last.rule)
+    outcome.hidden = false
+    if (paid) {
+      const amount = h('span', { class: 'svc-amount' }, money(paid.amount_kopecks))
+      const share = Math.round(dossier.policy.advance_share * 100)
+      outcome.className = 'svc-outcome is-paid tone-pay' + (fresh ? ' is-fresh' : '')
+      fill(outcome,
+        h('span', { class: 'svc-outcome-mark', 'aria-hidden': 'true' }, icon('check')),
+        h('div', { class: 'svc-outcome-body' },
+          code,
+          h('h2', {}, 'Аванс ', amount, ' переведён цифровыми рублями на целевой кошелёк'),
+          h('p', {}, last.reasons.join('. ') + '. Это ' + share + ' % страховой суммы ' + money(dossier.policy.sum_kopecks) + '.')),
+        h('dl', { class: 'svc-receipt' },
+          h('dt', {}, 'Перевод'), h('dd', {}, paid.id + ' от ' + day(paid.at)),
+          h('dt', {}, 'Откуда'), h('dd', {}, ownerOf(paid.from_wallet)),
+          h('dt', {}, 'Куда'), h('dd', {}, ownerOf(paid.to_wallet)),
+          h('dt', {}, 'Назначение'), h('dd', {}, paid.purpose),
+          h('dt', {}, 'Хэш записи'), h('dd', {}, h('code', { class: 'mono', title: paid.hash }, paid.hash.slice(0, 10)))))
+      if (fresh) countUp(amount, 0, paid.amount_kopecks, 600, money)
+      return
+    }
+    outcome.className = 'svc-outcome tone-' + meta.tone + (fresh ? ' is-fresh' : '')
+    fill(outcome,
+      h('div', { class: 'svc-outcome-body' },
+        code,
+        h('h2', {}, meta.title + '. Деньги не переводились'),
+        h('p', { class: 'svc-outcome-rule' }, ruleLabel(last.rule)),
+        h('ul', { class: 'svc-reasons' }, last.reasons.map(reason => h('li', {}, reason))),
+        last.missing?.length
+          ? h('p', {}, 'Не хватает: ' + last.missing.map(key => lower(conditions[key]?.name ?? key)).join(', ') + '.')
+          : null,
+        h('p', { class: 'fine' }, dossier.transfers.length
+          ? 'Переводов по заявке: ' + dossier.transfers.length + '.'
+          : 'По заявке нет ни одного перевода. Целевой кошелёк пуст.')))
+  }
+
+  // Цифровой рубль
+
+  function walletCard(wallet, paidNow) {
+    const seller = state.sellers.find(entry => entry.wallet_id === wallet.id)
+    const issued = balanceLabel[wallet.kind] && wallet.balance_kopecks <= 0
+    return h('li', { class: 'svc-wallet is-' + wallet.kind + (paidNow && wallet.kind === 'target' ? ' is-fresh' : ''), title: wallet.id },
+      h('span', { class: 'svc-wallet-owner' }, wallet.owner),
+      seller ? h('span', { class: 'svc-wallet-note' }, seller.categories.map(lower).join(', ')) : null,
+      h('span', { class: 'svc-wallet-sum' },
+        h('span', {}, issued ? balanceLabel[wallet.kind] : 'остаток'),
+        h('strong', {}, money(issued ? -wallet.balance_kopecks : wallet.balance_kopecks))))
+  }
+
+  function flowCard(active) {
+    const transfers = state.ledger?.transfers ?? []
+    const moved = (from, to) => transfers.filter(row => kindOf(row.from_wallet) === from && kindOf(row.to_wallet) === to)
+      .reduce((sum, row) => sum + row.amount_kopecks, 0)
+    const paidNow = state.fresh && active
+    const parts = []
+    flowColumns.forEach((column, index) => {
+      const link = flowLinks[index - 1]
+      if (link) {
+        const sum = moved(link.from, link.to)
+        parts.push(h('div', { class: 'svc-link' + (sum ? '' : ' is-empty') },
+          h('span', {}, sum ? link.label : link.empty), sum ? h('strong', {}, money(sum)) : null, arrow()))
+      }
+      parts.push(h('div', { class: 'svc-flow-col' },
+        h('h3', {}, column.title),
+        h('ul', {}, column.kinds.flatMap(kind => state.wallets.filter(wallet => wallet.kind === kind)).map(wallet => walletCard(wallet, paidNow)))))
+    })
+    return h('section', { class: 'card svc-flow-card' },
+      h('h2', {}, 'Кошельки'),
+      h('p', { class: 'fine' }, 'Деньги идут слева направо. У Банка России и бюджета показано, сколько выпущено и выделено, у остальных — остаток.'),
+      h('div', { class: 'svc-flow' }, parts))
+  }
+
+  function describe(payment) {
+    const batch = payment.batchId ? batchOf(payment.batchId) : null
+    return [payment.category, sellerOf(payment.sellerId)?.name ?? payment.sellerId,
+      payment.batchId ? 'партия ' + payment.batchId + (batch ? ', ' + systemOf(batch.source_id) : '') : 'без партии'].join(', ')
+  }
+
+  function spendCard() {
+    const { report } = state
+    const share = report.advanceKopecks ? Math.max(0, Math.min(1, report.remainderKopecks / report.advanceKopecks)) : 0
+    const buttons = purchases.map((payment, index) => {
+      const batch = payment.batchId ? batchOf(payment.batchId) : null
+      const used = batch?.used_by_transfer
+      const locked = payment.again && !used
+      const title = payment.again ? 'Та же партия семян ещё раз' : payment.category
+      const third = payment.again
+        ? used ? 'партия уже оплачена переводом ' + used : 'сначала оплатите эту партию'
+        : payment.batchId ? 'партия ' + payment.batchId + (batch ? ', ' + systemOf(batch.source_id) : '') : 'без партии'
+      return h('button', { type: 'button', class: 'btn btn-quiet pay', 'data-focus': 'buy-' + index, disabled: locked, onclick: () => buy(index) },
+        h('b', {}, title + ', ' + money(payment.amountKopecks)),
+        h('span', {}, sellerOf(payment.sellerId)?.name ?? payment.sellerId),
+        h('span', {}, third))
+    })
+    // Показываем последние ответы: полный список покупок и отказов есть в отчёте ниже.
+    const shown = 4
+    const attempts = state.attempts.slice(0, shown).map(({ payment, result }, index) => {
+      const fresh = state.freshAttempt && index === 0
+      return h('li', { class: (result.ok ? 'is-ok' : 'is-refused') + (fresh ? '' : ' is-old') },
+        h('b', {}, result.ok ? 'Оплачено ' + money(result.transfer.amount_kopecks) + ', перевод ' + result.transfer.id : 'Отказ, списано 0 ₽'),
+        h('span', {}, describe(payment) + (result.ok ? '' : '. ' + result.reason) + '.'),
+        h('span', { class: 'ops-balance' }, (result.ok ? 'Новый остаток ' : 'Остаток не изменился: ') + money(result.wallet.balance_kopecks)))
+    })
+    return h('section', { class: 'card svc-spend-card' },
+      h('h2', {}, 'Покупки с целевого кошелька'),
+      h('p', { class: 'lead' }, 'Кошелёк платит только продавцу из списка банка и только за нужное для сева. Семена и агрохимия проходят с партией из системы прослеживаемости, одна партия оплачивается один раз.'),
+      h('div', { class: 'svc-spend' },
+        h('div', { class: 'svc-spend-left' },
+          h('div', { class: 'target-top' }, h('span', {}, 'Остаток аванса из ' + money(report.advanceKopecks)),
+            h('strong', { class: 'target-balance' }, money(report.remainderKopecks)),
+            h('div', { class: 'meter' }, h('i', { style: { width: share * 100 + '%' } }))),
+          state.moneyError ? h('p', { class: 'svc-error', role: 'alert' }, state.moneyError) : null,
+          h('div', { class: 'svc-buys' }, buttons)),
+        h('div', { class: 'svc-spend-right', 'aria-live': 'polite' },
+          h('h3', {}, 'Ответы кошелька'),
+          attempts.length ? h('ol', { class: 'ops' }, attempts)
+            : h('p', { class: 'fine' }, 'Выберите покупку слева. Кошелёк ответит сразу: оплатит или откажет и назовёт причину.'),
+          state.attempts.length > shown
+            ? h('p', { class: 'fine' }, 'Показаны последние ' + shown + ' из ' + state.attempts.length + '. Все покупки и отказы есть в отчёте ниже.')
+            : null)))
+  }
+
+  function chainLine(chain) {
+    if (!chain) return null
+    const records = plural(chain.checked, ['записи', 'записей', 'записей'])
+    return h('p', { class: 'svc-chain tone-' + (chain.ok ? 'pay' : 'no') + (state.verified ? ' is-fresh' : '') },
+      icon(chain.ok ? 'check' : 'alert'),
+      chain.ok
+        ? 'Цепочка из ' + chain.checked + ' ' + records + ' сходится'
+        : 'Цепочка нарушена на записи ' + chain.brokenAt + '. До неё сошлось записей: ' + chain.checked,
+      state.verified ? h('span', { class: 'svc-chain-when' }, 'проверено сейчас') : null)
+  }
+
+  function ledgerCard() {
+    const { transfers, chain } = state.ledger
+    const seen = state.seenSeq
+    const rows = transfers.map(row => h('tr', { class: seen !== null && row.seq > seen ? 'is-fresh' : null },
+      h('td', { class: 'num' }, row.seq),
+      h('td', { class: 'svc-nowrap' }, day(row.at)),
+      h('td', {}, ownerOf(row.from_wallet), h('span', { class: 'svc-to' }, ' → '), ownerOf(row.to_wallet)),
+      h('td', { class: 'num' }, money(row.amount_kopecks)),
+      h('td', {}, row.purpose),
+      h('td', { class: 'mono' }, row.batch_id ?? '—'),
+      h('td', {}, h('code', { class: 'mono', title: row.hash }, row.hash.slice(0, 10)))))
+    state.seenSeq = transfers.at(-1)?.seq ?? 0
+    return h('section', { class: 'card svc-ledger-card' },
+      h('header', { class: 'card-head' },
+        h('div', {},
+          h('h2', {}, 'Журнал переводов'),
+          h('p', { class: 'fine' }, 'Каждая запись хранит хэш предыдущей, поэтому правку задним числом видно при сверке.')),
+        h('button', { type: 'button', class: 'btn btn-quiet', 'data-focus': 'verify', onclick: verify }, 'Проверить цепочку')),
+      chainLine(chain),
+      h('div', { class: 'svc-scroll', tabindex: '0', role: 'region', 'aria-label': 'Таблица переводов' },
+        h('table', { class: 'log svc-ledger' },
+          h('thead', {}, h('tr', {}, ['№', 'Дата', 'Откуда → куда', 'Сумма', 'Назначение', 'Партия', 'Хэш'].map((name, index) =>
+            h('th', { class: index === 0 || index === 3 ? 'num' : null }, name)))),
+          h('tbody', {}, rows))))
+  }
+
+  function reportCard() {
+    const { report } = state
+    const total = report.advanceKopecks
+    const percent = kopecks => total ? Math.round(kopecks / total * 100) + ' %' : ''
+    const bar = (label, kopecks, rest = false) => h('li', { class: 'svc-bar' + (rest ? ' is-rest' : ''),
+      title: label + ': ' + money(kopecks) + ', ' + percent(kopecks) + ' аванса' },
+    h('span', { class: 'svc-bar-name' }, label),
+    h('span', { class: 'svc-bar-track' }, h('i', { style: { width: (total ? Math.min(100, kopecks / total * 100) : 0) + '%' } })),
+    h('span', { class: 'svc-bar-value' }, money(kopecks), h('small', {}, percent(kopecks))))
+    const categories = Object.entries(report.byCategory)
+    // Одинаковые причины отказа складываются в одну строку со счётчиком.
+    const reasons = new Map()
+    for (const refusal of report.refusals) reasons.set(refusal.reason, (reasons.get(refusal.reason) ?? 0) + 1)
+    const count = report.refusals.length
+    return h('section', { class: 'card svc-report-card' },
+      h('h2', {}, 'Отчёт для государства'),
+      h('p', { class: 'lead' }, 'Бюджет оплатил часть премии и видит, на что ушёл аванс: категории, продавцы и партии.'),
+      h('dl', { class: 'svc-kpis' },
+        h('div', {}, h('dt', {}, 'Субсидия на премию'), h('dd', {}, money(report.subsidyKopecks))),
+        h('div', {}, h('dt', {}, 'Аванс на целевой кошелёк'), h('dd', {}, money(report.advanceKopecks))),
+        h('div', {}, h('dt', {}, 'Потрачено по назначению'), h('dd', {}, money(report.spentKopecks))),
+        h('div', {}, h('dt', {}, 'Остаток аванса'), h('dd', {}, money(report.remainderKopecks)))),
+      h('div', { class: 'svc-report' },
+        h('div', {},
+          h('h3', {}, 'На что потрачен аванс'),
+          h('ul', { class: 'svc-bars' },
+            categories.map(([category, kopecks]) => bar(category, kopecks)),
+            bar('Не потрачено', report.remainderKopecks, true)),
+          h('h3', {}, 'Отказы кошелька: ' + count),
+          count
+            ? h('ul', { class: 'svc-refusals' }, [...reasons].map(([reason, times]) =>
+              h('li', {}, times > 1 ? h('b', {}, times + ' ' + plural(times, ['раз', 'раза', 'раз']) + '. ') : null, reason)))
+            : h('p', { class: 'fine' }, 'Кошелёк пока ничего не отклонял.')),
+        h('div', {},
+          h('h3', {}, 'Покупки и партии'),
+          report.purchases.length
+            ? h('div', { class: 'svc-scroll', tabindex: '0', role: 'region', 'aria-label': 'Таблица покупок' },
+              h('table', { class: 'log svc-purchases' },
+                h('thead', {}, h('tr', {}, ['Дата', 'Категория и продавец', 'Сумма', 'Партия', 'Система прослеживаемости'].map((name, index) =>
+                  h('th', { class: index === 2 ? 'num' : null }, name)))),
+                h('tbody', {}, report.purchases.map(row => h('tr', {},
+                  h('td', { class: 'svc-nowrap' }, day(row.at)),
+                  h('td', {}, row.category, h('small', {}, row.seller ?? '')),
+                  h('td', { class: 'num' }, money(row.amountKopecks)),
+                  h('td', {}, row.batch ? [h('span', { class: 'mono' }, row.batch.id), h('small', {}, row.batch.product)] : '—'),
+                  h('td', {}, row.system ? systemOf(row.system) : 'партия не требуется'))))))
+            : h('p', { class: 'fine' }, 'Покупок пока нет.'))),
+      h('p', { class: 'fine svc-honest' }, (report.chain.ok ? 'Цепочка переводов сходится. ' : 'Цепочка переводов нарушена. ') +
+        'Платформа цифрового рубля и ФГИС здесь — учебная модель в формате настоящих систем, подключения к ним нет.'))
+  }
+
+  function renderMoney() {
+    if (!state.ready || !state.report) {
+      fill(moneyBox)
+      return
+    }
+    const active = state.report.advanceKopecks > 0
+    const finished = Boolean(state.dossier) && !state.dossier.nextStep
+    moneyBox.className = 'svc-money ' + (active ? 'is-active' : 'is-idle')
+    fill(moneyBox,
+      h('header', { class: 'svc-money-head' },
+        h('h2', {}, 'Цифровой рубль'),
+        h('p', { class: 'lead' }, active
+          ? 'Аванс лежит на целевом кошельке. Потратить его можно только на восстановление производства, и каждая покупка попадает в журнал и в отчёт.'
+          : finished
+            ? 'Аванса нет, поэтому целевой кошелёк пуст и покупать не на что. Покупки, журнал и отчёт откроются после выплаты.'
+            : 'Целевой кошелёк пока пуст. Покупки, журнал и отчёт откроются, когда контракт переведёт аванс.'),
+        h('p', { class: 'fine' }, 'Платформа цифрового рубля и ФГИС здесь — учебная модель в формате настоящих систем. Подключения к ним нет.')),
+      flowCard(active),
+      active ? [spendCard(), ledgerCard(), reportCard()] : null)
+  }
+
+  function render() {
+    resetButton.disabled = false
+    renderHead()
+    renderPath()
+    renderOutcome()
+    renderMoney()
+  }
+
+  render()
+  return { node, show() { load() } }
 }
 
 return { serviceView }
 })()
 __modules["pole55/data-view.js"] = (() => {
-const { h } = __modules["pole55/dom.js"]
-// Заготовка раздела «Данные».
+const { h, fill, number, signed, date, plural } = __modules["pole55/dom.js"]
+// Раздел «Данные»: что говорят источники о сезоне и можно ли по ним платить без выезда.
+// Все числа приходят из сервиса. Здесь только вёрстка, графики и подсчёт по присланным рядам.
+
+const yearsWord = ['год', 'года', 'лет']
+const daysWord = ['день', 'дня', 'дней']
+const minus = text => String(text).replace(/-(?=\d)/g, '−')
+const comma = (value, digits) => number(value, digits)
+const span = (from, to) => from === to ? date(from) : from.slice(5, 7) === to.slice(5, 7)
+  ? Number(from.slice(8)) + '–' + date(to) : date(from) + ' — ' + date(to)
+
+// dom.js не создаёт <title> в пространстве SVG, поэтому подсказку для фигур собираем здесь.
+function hint(text) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', 'title')
+  node.textContent = text
+  return node
+}
+
+const iconPaths = {
+  yes: 'M3 8.6l3.2 3.1L13 4.6',
+  no: 'M4 4l8 8M12 4l-8 8',
+  real: 'M3 8.6l3.2 3.1L13 4.6',
+}
+function icon(kind) {
+  const svg = h('svg', { class: 'dv-icon', viewBox: '0 0 16 16', 'aria-hidden': 'true' })
+  if (kind === 'partly') svg.append(h('circle', { cx: 8, cy: 8, r: 5.2 }), h('path', { class: 'is-solid', d: 'M8 2.8a5.2 5.2 0 0 0 0 10.4z' }))
+  else if (kind === 'simulated') svg.append(h('circle', { cx: 8, cy: 8, r: 5.2, 'stroke-dasharray': '2.4 2.2' }))
+  else svg.append(h('path', { d: iconPaths[kind] }))
+  return svg
+}
+
+// Таблица, которая на узком экране складывается в карточки: у каждой ячейки есть подпись столбца.
+function table(heads, rows, cls = '') {
+  return h('table', { class: 'dv-table ' + cls },
+    h('thead', {}, h('tr', {}, heads.map(([label, kind]) => h('th', { scope: 'col', class: kind ?? null }, label)))),
+    h('tbody', {}, rows.map(row => h('tr', { class: row.cls ?? null },
+      (row.cells ?? row).map((cell, index) => h('td', { 'data-label': heads[index][0], class: heads[index][1] ?? null }, cell))))))
+}
+
+// График под ширину контейнера: перерисовывается, когда меняется размер.
+function plot(label, height, build) {
+  const box = h('div', { class: 'dv-plot', style: { height: height + 'px' } })
+  let last = 0
+  new ResizeObserver(() => {
+    const width = Math.round(box.getBoundingClientRect().width)
+    if (width < 120 || width === last) return
+    last = width
+    const svg = h('svg', { class: 'dv-svg', width, height, viewBox: '0 0 ' + width + ' ' + height, role: 'img', 'aria-label': label })
+    build(svg, width, height)
+    box.replaceChildren(svg)
+  }).observe(box)
+  return box
+}
+
+function niceTicks(max, count = 5) {
+  const raw = max / count
+  const power = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 2.5, 5, 10].map(m => m * power).find(candidate => candidate >= raw)
+  const ticks = []
+  for (let tick = 0; tick <= max + step * 0.999; tick += step) ticks.push(Math.round(tick * 1e6) / 1e6)
+  return ticks
+}
+
+// Столбики по годам. items: { year, value, title, tone }, tone — 'now' или 'contrast' для выделенных лет.
+function columns({ label, items, height = 200, digits = 0, reference }) {
+  return plot(label, height, (svg, width) => {
+    const pad = { left: 36, right: 6, top: 20, bottom: 22 }
+    const top = Math.max(...items.map(item => item.value), reference?.value ?? 0)
+    const ticks = niceTicks(top)
+    const max = ticks.at(-1)
+    const slot = (width - pad.left - pad.right) / items.length
+    const bar = Math.max(2, Math.min(24, slot - 2))
+    const base = height - pad.bottom
+    const y = value => pad.top + (1 - value / max) * (base - pad.top)
+    const center = index => pad.left + slot * (index + 0.5)
+    const step = ticks[1] - ticks[0]
+    const tickDigits = Number.isInteger(step) ? 0 : Number.isInteger(step * 10) ? 1 : 2
+    for (const tick of ticks) {
+      svg.append(
+        h('line', { class: 'dv-grid', x1: pad.left, x2: width - pad.right, y1: y(tick), y2: y(tick) }),
+        h('text', { class: 'dv-tick', x: pad.left - 6, y: y(tick) + 4, 'text-anchor': 'end' }, comma(tick, tickDigits)))
+    }
+    const marked = items.map((item, index) => item.tone ? index : -1).filter(index => index >= 0)
+    items.forEach((item, index) => {
+      const x = center(index) - bar / 2
+      const tall = base - y(item.value)
+      const r = Math.min(3, bar / 2, tall)
+      const d = 'M' + x + ' ' + base + 'V' + (y(item.value) + r) + 'q0 ' + -r + ' ' + r + ' ' + -r + 'h' + (bar - 2 * r) +
+        'q' + r + ' 0 ' + r + ' ' + r + 'V' + base + 'z'
+      const group = h('g', { class: 'dv-col' + (item.tone ? ' is-' + item.tone : '') },
+        h('rect', { class: 'dv-hit', x: pad.left + slot * index, y: pad.top, width: slot, height: base - pad.top }),
+        h('path', { d }))
+      group.append(hint(item.title))
+      svg.append(group)
+      const far = marked.every(other => Math.abs(other - index) * slot > 50)
+      if (item.tone || (item.year % (slot < 9 ? 10 : 5) === 0 && far)) {
+        svg.append(h('text', { class: 'dv-tick' + (item.tone ? ' is-strong' : ''), x: center(index), y: height - 6,
+          'text-anchor': index === items.length - 1 ? 'end' : 'middle', dx: index === items.length - 1 ? bar / 2 : 0 }, item.year))
+      }
+    })
+    if (reference) {
+      // Опорная линия подписана в легенде под графиком: внутри поля подпись легла бы на столбики.
+      const line = h('line', { class: 'dv-ref', x1: pad.left, x2: width - pad.right, y1: y(reference.value), y2: y(reference.value) })
+      line.append(hint(reference.label))
+      svg.append(line)
+    }
+    // Число подписано только у выделенных лет, остальные значения — в подсказке и в таблице.
+    for (const index of marked) {
+      const item = items[index]
+      const last = index === items.length - 1
+      svg.append(h('text', { class: 'dv-value', x: center(index) + (last ? bar / 2 : 0), y: y(item.value) - 5,
+        'text-anchor': last ? 'end' : 'middle' }, comma(item.value, digits)))
+    }
+  })
+}
+
+const dayOfYear = iso => {
+  const [, m, d] = iso.split('-').map(Number)
+  return (Date.UTC(2001, m - 1, d) - Date.UTC(2001, 0, 1)) / 864e5
+}
+
+// Сезонный ход NDVI: все годы серым, выделены год события и год с самым низким августом.
+function seasonLines({ label, byYear, now, contrast }) {
+  return plot(label, 240, (svg, width, height) => {
+    const pad = { left: 34, right: 44, top: 12, bottom: 22 }
+    const from = dayOfYear('2001-04-20')
+    const to = dayOfYear('2001-09-30')
+    const x = day => pad.left + (day - from) / (to - from) * (width - pad.left - pad.right)
+    const y = value => pad.top + (1 - value / 0.9) * (height - pad.top - pad.bottom)
+    for (const tick of [0, 0.2, 0.4, 0.6, 0.8]) {
+      svg.append(
+        h('line', { class: 'dv-grid', x1: pad.left, x2: width - pad.right, y1: y(tick), y2: y(tick) }),
+        h('text', { class: 'dv-tick', x: pad.left - 6, y: y(tick) + 4, 'text-anchor': 'end' }, comma(tick, 1)))
+    }
+    const names = ['Май', 'Июнь', 'Июль', 'Август', 'Сентябрь']
+    names.forEach((name, index) => {
+      const start = dayOfYear('2001-' + String(index + 5).padStart(2, '0') + '-01')
+      const end = index === 4 ? to : dayOfYear('2001-' + String(index + 6).padStart(2, '0') + '-01')
+      svg.append(
+        h('line', { class: 'dv-grid', x1: x(start), x2: x(start), y1: pad.top, y2: height - pad.bottom }),
+        h('text', { class: 'dv-tick', x: (x(start) + x(end)) / 2, y: height - 6, 'text-anchor': 'middle' }, width < 430 ? name.slice(0, 3) : name))
+    })
+    const path = rows => rows.map((row, index) => (index ? 'L' : 'M') + x(dayOfYear(row.date)).toFixed(1) + ' ' + y(row.ndvi).toFixed(1)).join('')
+    for (const [year, rows] of byYear) {
+      if (year !== now && year !== contrast) svg.append(h('path', { class: 'dv-line', d: path(rows) }))
+    }
+    for (const [year, tone] of [[contrast, 'contrast'], [now, 'now']]) {
+      const rows = byYear.get(year)
+      if (!rows) continue
+      svg.append(h('path', { class: 'dv-line is-' + tone, d: path(rows) }))
+      for (const row of rows) {
+        const dot = h('circle', { class: 'dv-dot is-' + tone, cx: x(dayOfYear(row.date)), cy: y(row.ndvi), r: 3.2 })
+        dot.append(hint(date(row.date, { year: true }) + ': NDVI ' + comma(row.ndvi, 3)))
+        svg.append(dot)
+      }
+      const end = rows.at(-1)
+      svg.append(h('text', { class: 'dv-value', x: x(dayOfYear(end.date)) + 8, y: y(end.ndvi) + 4 }, year))
+    }
+  })
+}
+
+function legend(...items) {
+  return h('p', { class: 'dv-legend' }, items.filter(Boolean).map(([cls, text]) => h('span', {}, h('i', { class: 'dv-key ' + cls }), text)))
+}
+
+function stat(label, value, note) {
+  return h('div', { class: 'dv-stat' }, h('span', { class: 'dv-stat-label' }, label), h('strong', {}, value), h('span', { class: 'fine' }, note))
+}
+
+const says = {
+  yes: ['подтверждает засуху', 'pay'],
+  partly: ['частично', 'wait'],
+  no: ['не подтверждает', 'no'],
+}
+const verdicts = {
+  mixed: 'Источники расходятся — нужен выезд эксперта',
+  signal: 'Источники согласны: признаки засухи есть. Ущерб на поле устанавливает выезд',
+  no_signal: 'Источники не видят засухи. Ущерб на поле устанавливает только выезд',
+}
+
+function verdictCard(monitoring, system) {
+  const { scene, vegetation, votes, year } = monitoring
+  const count = key => votes.filter(vote => vote.says === key).length
+  const base = vegetation.baselineYears
+  const span26 = base[1] - base[0] + 1
+  const moral = [
+    scene.drop
+      ? 'Сравнение двух сезонов Sentinel-2 показывает спад: с ' + date(scene.from) + ' по ' + date(scene.to) + ' ' + year +
+        ' года медиана NDVI изменилась на ' + signed(scene.change) + ', годом раньше — на ' + signed(scene.lastChange) + '.'
+      : 'Sentinel-2 не показывает спада относительно прошлого сезона: ' + signed(scene.change) + ' против ' + signed(scene.lastChange) + ' годом раньше.',
+    'Но ряд MODIS за ' + span26 + ' ' + plural(span26, yearsWord) + ' (' + base.join('–') + ') показывает, что спад с июня по август обычен: в среднем ' +
+      signed(vegetation.normalChange) + ', посевы созревают. В ' + vegetation.yearsWithDeeperDrop + ' из ' + vegetation.changeYears +
+      ' прежних лет он был глубже, чем в ' + year + '-м (' + signed(vegetation.change) + ').',
+    vegetation.anomaly
+      ? 'Август ' + year + ' аномально низкий: ' + comma(vegetation.august, 3) + ' при среднем ' + comma(vegetation.normalAugust, 3) + ' (' + signed(vegetation.z, 2) + ' σ).'
+      : 'Август ' + year + ' не ниже нормы: ' + comma(vegetation.august, 3) + ' при среднем ' + comma(vegetation.normalAugust, 3) + ' (' + signed(vegetation.z, 2) +
+        ' σ, ' + vegetation.rank + '-е место из ' + vegetation.rankOf + ' от самого низкого).',
+    'Поэтому спутник не доказывает ущерб: запись мониторинга остаётся неподтверждённой, и контракт не принимает её как подтверждение.',
+  ]
+  return h('section', { class: 'dv-hero tone-' + (monitoring.verdict === 'mixed' ? 'wait' : monitoring.verdict === 'signal' ? 'pay' : 'mute') },
+    h('p', { class: 'dv-eyebrow' }, 'Дистанционный мониторинг сезона ' + year + ', ' + votes.length + ' ' +
+      plural(votes.length, ['независимый источник', 'независимых источника', 'независимых источников'])),
+    h('h1', {}, verdicts[monitoring.verdict] ?? monitoring.verdict),
+    h('p', { class: 'dv-hero-lead' }, 'Платить по этим данным без выезда нельзя. Мониторинг не заменяет акт обследования: он показывает, насколько срочно нужен выезд. ' +
+      'Подтверждают засуху: ' + count('yes') + ', частично: ' + count('partly') + ', не подтверждают: ' + count('no') + '.'),
+    h('ul', { class: 'dv-votes' }, votes.map(vote => {
+      const [text, tone] = says[vote.says] ?? [vote.says, 'mute']
+      return h('li', { class: 'dv-vote tone-' + tone },
+        h('span', { class: 'dv-says' }, icon(vote.says), text),
+        h('strong', {}, system(vote.source)),
+        h('p', {}, vote.text))
+    })),
+    h('p', { class: 'dv-moral' }, moral.join(' ')))
+}
+
+function rainCard(monitoring) {
+  const { weather, hydromet, year } = monitoring
+  const { season } = weather
+  const base = weather.baselineYears.join('–')
+  const inDrought = season.rainDays.filter(day => day.date >= hydromet.from && day.date <= hydromet.verifiedThrough)
+  const months = [[6, 'Июнь', 30], [7, 'Июль', 31]]
+  const days = months.flatMap(([month, , length]) => Array.from({ length }, (_, index) =>
+    year + '-' + String(month).padStart(2, '0') + '-' + String(index + 1).padStart(2, '0')))
+  const top = Math.max(...season.rainDays.map(day => day.mm), 1)
+  const ribbon = h('div', { class: 'dv-ribbon', role: 'img',
+    'aria-label': 'Дни с осадками больше 5 мм в июне и июле ' + year + ' года: ' + season.rainDays.map(day => date(day.date) + ' ' + comma(day.mm, 1) + ' мм').join(', ') },
+    h('div', { class: 'dv-ribbon-days', style: { gridTemplateColumns: 'repeat(' + days.length + ', minmax(0, 1fr))' } }, days.map(iso => {
+      const rain = season.rainDays.find(day => day.date === iso)
+      const dry = iso >= hydromet.from && iso <= hydromet.verifiedThrough
+      return h('span', { class: 'dv-day' + (dry ? ' is-drought' : '') + (iso.endsWith('-01') ? ' is-first' : ''),
+        title: date(iso) + (rain ? ': ' + comma(rain.mm, 1) + ' мм' : ': 5 мм и меньше') + (dry ? '. Период почвенной засухи по УГМС' : '') },
+      rain ? h('i', { style: { height: Math.max(8, rain.mm / top * 100) + '%' } }) : null)
+    })),
+    h('div', { class: 'dv-ribbon-ticks', 'aria-hidden': 'true', style: { gridTemplateColumns: 'repeat(' + days.length + ', minmax(0, 1fr))' } },
+      days.map(iso => h('span', {}, [1, 10, 20].includes(Number(iso.slice(8))) ? Number(iso.slice(8)) : null))),
+    h('div', { class: 'dv-ribbon-months', style: { gridTemplateColumns: months.map(([, , length]) => length + 'fr').join(' ') } },
+      months.map(([, name]) => h('span', {}, name))))
+  const rows = [...weather.baseline, season]
+  const precipitation = columns({
+    label: 'Осадки июня–июля по годам, ' + rows[0].year + '–' + year + ', миллиметры',
+    items: rows.map(row => ({ year: row.year, value: row.precipitationMm, tone: row.year === year ? 'now' : null,
+      title: row.year + ': ' + comma(row.precipitationMm, 1) + ' мм за июнь–июль' })),
+    digits: 1, reference: { value: weather.normalPrecipitation, label: 'среднее за ' + base + ': ' + comma(weather.normalPrecipitation, 1) + ' мм' },
+  })
+  const hot = columns({
+    label: 'Жаркие дни июня–июля по годам, ' + rows[0].year + '–' + year,
+    items: rows.map(row => ({ year: row.year, value: row.hotDays, tone: row.year === year ? 'now' : null,
+      title: row.year + ': ' + row.hotDays + ' ' + plural(row.hotDays, daysWord) + ' с максимумом выше 25 °C' })),
+    height: 160, reference: { value: weather.hotDaysMaxBefore, label: 'прежний максимум: ' + weather.hotDaysMaxBefore },
+  })
+  const answer = weather.precipitationShare >= 100
+    ? 'По реанализу — да, и больше обычного.'
+    : weather.signals.rainDeficit ? 'По реанализу — мало.' : 'По реанализу — меньше обычного, но дефицитом сервис это не считает.'
+  return h('section', { class: 'card dv-card' },
+    h('h2', {}, 'Были ли дожди'),
+    h('p', { class: 'lead' }, answer + ' За июнь–июль ' + year + ' года выпало ' + comma(season.precipitationMm, 1) + ' мм — ' +
+      weather.precipitationShare + ' % среднего за ' + base + ' годы. При этом ' +
+      (weather.signals.heat ? 'жарких дней больше, чем в любом прежнем сезоне ряда.' : 'жарких дней не больше прежнего максимума.')),
+    h('div', { class: 'dv-split' },
+      h('div', { class: 'dv-stack' },
+        h('div', { class: 'dv-stats' },
+          stat('Осадки, июнь–июль', comma(season.precipitationMm, 1) + ' мм', weather.precipitationShare + ' % среднего (' + comma(weather.normalPrecipitation, 1) + ' мм)'),
+          stat('Жарких дней, выше 25 °C', String(season.hotDays), 'прежний максимум ' + weather.hotDaysMaxBefore + ' за ' + base),
+          stat('ГТК Селянинова', comma(season.htc, 2), '10 × осадки / сумма температур за дни теплее 10 °C'),
+          stat('Влажность верхнего слоя почвы', comma(season.soilWetness, 3), weather.soilRank + '-е место из ' + weather.soilRankOf + ', считая от самого сухого года')),
+        h('h3', {}, 'Дни с осадками больше 5 мм'),
+        ribbon,
+        legend(['is-rain', 'осадки больше 5 мм за сутки'], ['is-drought', 'почвенная засуха по УГМС, ' + span(hydromet.from, hydromet.verifiedThrough)]),
+        h('ul', { class: 'dv-chips' }, season.rainDays.map(day => h('li', {}, date(day.date) + ' — ', h('b', {}, comma(day.mm, 1) + ' мм')))),
+        h('p', { class: 'fine' }, 'Таких дней ' + season.rainDays.length + ', из них ' + inDrought.length + ' — внутри периода засухи по УГМС. ' +
+          'Самый длинный отрезок без таких осадков — ' + season.longestDrySpell + ' ' + plural(season.longestDrySpell, daysWord) + '.')),
+      h('div', { class: 'dv-stack' },
+        h('h3', {}, 'Осадки июня–июля по годам, мм'), precipitation,
+        legend(['is-now', year + ' год'], ['is-rest', 'прежние годы'], ['is-ref', 'среднее за ' + base + ': ' + comma(weather.normalPrecipitation, 1) + ' мм']),
+        h('h3', {}, 'Жаркие дни июня–июля по годам, максимум выше 25 °C'), hot,
+        legend(['is-now', year + ' год'], ['is-rest', 'прежние годы'], ['is-ref', 'прежний максимум: ' + weather.hotDaysMaxBefore + ' ' + plural(weather.hotDaysMaxBefore, daysWord)]))),
+    h('p', { class: 'dv-caveat' }, 'Это реанализ MERRA-2 из NASA POWER: расчётная ячейка около 50 км, а не осадкомер станции. ' +
+      'Обь-Иртышское УГМС по наблюдениям станций фиксирует явление «' + hydromet.hazard.toLowerCase() + '» в районе с ' + date(hydromet.from) +
+      '. Расхождение двух источников — причина, по которой решение не принимается без выезда.'),
+    h('details', { class: 'dv-details' },
+      h('summary', {}, 'Таблица по годам, ' + rows.length + ' ' + plural(rows.length, ['сезон', 'сезона', 'сезонов'])),
+      h('div', { class: 'dv-scroll is-tall' }, table(
+        [['Год'], ['Осадки, мм', 'num'], ['Жарких дней', 'num'], ['ГТК', 'num'], ['Влажность почвы', 'num'], ['Дней с осадками больше 5 мм', 'num'], ['Без таких осадков, дней подряд', 'num']],
+        [...rows].reverse().map(row => ({ cls: row.year === year ? 'is-case' : null, cells: [row.year, comma(row.precipitationMm, 1), row.hotDays,
+          comma(row.htc, 2), comma(row.soilWetness, 3), row.rainDays.length, row.longestDrySpell] })), 'is-plain'))))
+}
+
+function vegetationCard(vegetation, monitoring) {
+  const check = monitoring.vegetation
+  const year = monitoring.year
+  // Тот же отбор, что в сервисе: без снега и облаков; август — среднее композитов месяца.
+  const good = vegetation.rows.filter(row => row.ndvi !== null && row.reliability <= 1)
+  const byYear = new Map()
+  for (const row of good) {
+    const key = Number(row.date.slice(0, 4))
+    if (!byYear.has(key)) byYear.set(key, [])
+    byYear.get(key).push(row)
+  }
+  const august = [...byYear].map(([key, rows]) => {
+    const values = rows.filter(row => row.date.slice(5, 7) === '08').map(row => row.ndvi)
+    return { year: key, value: values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null }
+  }).filter(item => item.value !== null)
+  const lowest = august.reduce((min, item) => item.value < min.value ? item : min)
+  const contrast = lowest.year === year ? null : lowest.year
+  const dropped = vegetation.rows.length - good.length
+  const [lat, lon] = vegetation.point
+  return h('section', { class: 'card dv-card' },
+    h('h2', {}, 'Растительность за ' + byYear.size + ' ' + plural(byYear.size, yearsWord)),
+    h('p', { class: 'lead' }, 'Август ' + year + ': NDVI ' + comma(check.august, 3) + ' при среднем ' + comma(check.normalAugust, 3) + ' за ' +
+      check.baselineYears.join('–') + ' годы — ' + (check.anomaly ? 'аномально низко' : 'аномалии нет') + '. ' +
+      (contrast ? 'Самый низкий август ряда — ' + contrast + ' год: ' + comma(lowest.value, 3) + '.' : 'Это самый низкий август ряда.')),
+    h('div', { class: 'dv-split' },
+      h('div', { class: 'dv-stack' },
+        h('h3', {}, 'Сезонный ход NDVI, каждый год отдельной линией'),
+        seasonLines({ label: 'Сезонный ход NDVI по годам, выделены ' + year + (contrast ? ' и ' + contrast : ''), byYear, now: year, contrast }),
+        legend(['is-now', year], contrast ? ['is-contrast', contrast + ', самый низкий август'] : null, ['is-rest', 'остальные годы'])),
+      h('div', { class: 'dv-stack' },
+        h('h3', {}, 'Средний NDVI августа по годам'),
+        columns({ label: 'Средний NDVI августа по годам', height: 240, digits: 3,
+          items: august.map(item => ({ year: item.year, value: item.value, tone: item.year === year ? 'now' : item.year === contrast ? 'contrast' : null,
+            title: item.year + ': NDVI августа ' + comma(item.value, 3) })),
+          reference: { value: check.normalAugust, label: 'среднее за ' + check.baselineYears.join('–') + ': ' + comma(check.normalAugust, 3) } }),
+        legend(['is-now', year], contrast ? ['is-contrast', contrast] : null, ['is-rest', 'остальные годы'],
+          ['is-ref', 'среднее за ' + check.baselineYears.join('–') + ': ' + comma(check.normalAugust, 3)]))),
+    h('p', { class: 'dv-caveat' }, vegetation.source + '. Точка ' + comma(lat, 4) + '° с. ш., ' + comma(lon, 4) + '° в. д. ' + vegetation.note +
+      (dropped ? ' В графики не вошли ' + dropped + ' ' + plural(dropped, ['композит', 'композита', 'композитов']) + ' со снегом или облаками.' : '') +
+      ' Один пиксель описывает точку участка, а не застрахованное поле.'))
+}
+
+function hazardsCard(hazards, monitoring) {
+  const { hydromet, year } = monitoring
+  const title = id => hazards.kinds.find(kind => kind.id === id)?.title ?? id
+  const describe = event => span(event.from, event.to) + ' (' + event.days + ' ' + plural(event.days, daysWord) + (event.detail ? ', ' + minus(event.detail) : '') + ')'
+  const total = hazards.years.reduce((sum, item) => sum + item.events.length, 0)
+  const now = hazards.years.find(item => item.year === year)
+  const grid = h('table', { class: 'dv-grid-table' },
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col', class: 'dv-grid-kind' }, 'Явление'),
+      hazards.years.map(item => h('th', { scope: 'col', class: item.year === year ? 'is-now' : null }, h('span', {}, item.year))),
+      h('th', { scope: 'col', class: 'dv-grid-sum' }, 'Лет'))),
+    h('tbody', {}, hazards.kinds.map(kind => h('tr', {},
+      h('th', { scope: 'row', class: 'dv-grid-kind' }, kind.title),
+      hazards.years.map(item => {
+        const events = item.events.filter(event => event.kind === kind.id)
+        const text = kind.title + ', ' + item.year + ': ' + (events.length ? events.map(describe).join('; ') : 'порог не достигнут')
+        return h('td', { class: (events.length ? 'is-hit' : '') + (item.year === year ? ' is-now' : ''), title: text },
+          events.length ? h('b', { 'aria-label': text }, events.length > 1 ? events.length : '') : null)
+      }),
+      h('td', { class: 'dv-grid-sum' }, hazards.byKind[kind.id].length)))))
+  const events = hazards.years.flatMap(item => item.events.map(event => ({ ...event, year: item.year }))).reverse()
+  return h('section', { class: 'card dv-card' },
+    h('h2', {}, 'Опасные явления по годам, ' + hazards.from + '–' + hazards.to),
+    h('p', { class: 'lead' }, now && now.events.length === 0
+      ? 'В ' + year + ' году суточный ряд реанализа не достиг ни одного порога. УГМС при этом фиксирует явление «' + hydromet.hazard.toLowerCase() + '» с ' +
+        date(hydromet.from) + '. Это и есть расхождение источников.'
+      : 'В ' + year + ' году в суточном ряду реанализа найдено: ' + (now?.events ?? []).map(event => title(event.kind).toLowerCase() + ' ' + describe(event)).join('; ') + '.'),
+    h('div', { class: 'dv-scroll is-end' }, grid),
+    h('p', { class: 'fine' }, 'Закрашенная клетка — порог достигнут, число — сколько раз за сезон. Даты видны при наведении и в списке ниже. Всего ' +
+      total + ' ' + plural(total, ['событие', 'события', 'событий']) + ' за ' + hazards.years.length + ' ' + plural(hazards.years.length, yearsWord) + '.'),
+    h('h3', {}, 'Пороги'),
+    h('dl', { class: 'dv-rules' }, hazards.kinds.flatMap(kind => [h('dt', {}, kind.title), h('dd', {}, kind.rule)])),
+    h('p', { class: 'dv-caveat' }, 'Пороги близки к критериям опасных агрометеорологических явлений Росгидромета, но ряд — реанализ по ячейке около 50 км. ' +
+      'Это сигнал для проверки, а не официальное заключение. Почвенной засухи среди порогов нет: её фиксирует УГМС по наблюдениям станций.'),
+    h('details', { class: 'dv-details' },
+      h('summary', {}, 'Все события списком, ' + total),
+      h('div', { class: 'dv-scroll is-tall' }, table([['Год'], ['Явление'], ['Даты', 'dv-nowrap'], ['Дней', 'num'], ['Подробность', 'dv-nowrap']],
+        events.map(event => [event.year, title(event.kind), span(event.from, event.to), event.days, event.detail ? minus(event.detail) : '—']), 'is-plain'))))
+}
+
+function actsCard(acts, card) {
+  const caseDates = { [card.emergency_order_date]: 'введение режима в этом кейсе', [card.cancellation_order_date]: 'отмена режима в этом кейсе' }
+  const caseOf = item => card.evidence.some(record => record.url === item.url) ? caseDates[item.documentDate] ?? null : null
+  const first = acts.years[0].year
+  const last = acts.years.at(-1).year
+  const years = []
+  for (let y = first; y <= last; y++) years.push(acts.years.find(item => item.year === y) ?? { year: y, introduced: 0, revoked: 0, other: 0 })
+  const sum = key => acts.years.reduce((total, item) => total + item[key], 0)
+  const caseYear = Number(card.emergency_order_date.slice(0, 4))
+  const stack = (count, cls) => h('span', { class: 'dv-units ' + cls }, Array.from({ length: count }, () => h('i')))
+  const chart = h('div', { class: 'dv-acts', role: 'img', 'aria-label': 'Акты о режимах ЧС по годам: ' +
+    years.map(item => item.year + ' — введено ' + item.introduced + ', отменено ' + item.revoked).join('; ') },
+  years.map(item => h('div', { class: 'dv-acts-year' + (item.year === caseYear ? ' is-now' : ''),
+    title: item.year + ': введено ' + item.introduced + ', отменено ' + item.revoked + ', прочих актов ' + item.other },
+  h('div', { class: 'dv-acts-bars' }, stack(item.introduced, 'is-in'), stack(item.revoked, 'is-out')),
+  h('span', { class: 'dv-acts-count' }, item.introduced + ' / ' + item.revoked),
+  h('span', { class: 'dv-acts-label' }, item.year))))
+  const day = iso => iso.split('-').reverse().join('.')
+  const link = item => h('a', { href: item.url, target: '_blank', rel: 'noopener' }, item.name.trim())
+  const featured = acts.items.filter(caseOf)
+  return h('section', { class: 'card dv-card' },
+    h('h2', {}, 'Режимы ЧС в области, ' + first + '–' + last),
+    h('p', { class: 'lead' }, 'В реестре ' + acts.items.length + ' ' + plural(acts.items.length, ['акт', 'акта', 'актов']) + ': ' + sum('introduced') +
+      ' о введении режима или уровня реагирования, ' + sum('revoked') + ' об отмене, ' + sum('other') + ' прочих. Причина в названии обычно не указана; среди актов есть связанные с паводком, так что это не счёт засух.'),
+    h('div', { class: 'dv-split' },
+      h('div', { class: 'dv-stack' },
+        h('h3', {}, 'Введено и отменено по годам'),
+        h('div', { class: 'dv-scroll' }, chart),
+        legend(['is-in', 'введено'], ['is-out', 'отменено']),
+        h('p', { class: 'fine' }, h('span', { class: 'dv-wide' }, 'Под столбиками: введено / отменено. '), 'Один квадрат — один акт.')),
+      h('div', { class: 'dv-stack' },
+        h('h3', {}, 'Акты этого кейса'),
+        h('ul', { class: 'dv-case-acts' }, featured.map(item => h('li', {},
+          h('span', { class: 'tag tag-ok' }, caseOf(item)),
+          h('strong', {}, '№ ' + item.number + ' от ' + day(item.documentDate)),
+          link(item),
+          h('span', { class: 'fine' }, item.title))))) ),
+    h('details', { class: 'dv-details' },
+      h('summary', {}, 'Все акты, ' + acts.items.length),
+      h('div', { class: 'dv-scroll is-tall' }, table([['Дата', 'dv-nowrap'], ['Номер', 'dv-nowrap'], ['Название и ссылка на публикацию'], ['Отметка', 'dv-nowrap']],
+        [...acts.items].reverse().map(item => ({ cls: caseOf(item) ? 'is-case' : null, cells: [day(item.documentDate), '№ ' + item.number, link(item),
+          caseOf(item) ? h('span', { class: 'tag tag-ok' }, 'акт этого кейса') : ''] })), 'is-plain'))),
+    h('p', { class: 'dv-caveat' }, acts.source + '.' + (acts.authority ? ' Подписант: ' + acts.authority + '.' : '') +
+      ' Просмотрено документов: ' + acts.scanned.toLocaleString('ru-RU') + (acts.filter ? ', отбор: ' + acts.filter : '') +
+      '. Выгрузка от ' + date(acts.retrieved, { year: true }) + '.'))
+}
+
+const modes = {
+  real: ['настоящие данные', 'tag-ok'],
+  simulated: ['учебные записи в формате системы', 'tag-demo'],
+}
+
+function sourcesCard(sources) {
+  const count = mode => sources.filter(source => source.mode === mode).length
+  return h('section', { class: 'card dv-card' },
+    h('h2', {}, 'Каталог источников'),
+    h('p', { class: 'lead' }, 'Сервис связывает ' + sources.length + ' ' + plural(sources.length, ['источник', 'источника', 'источников']) + ': ' +
+      count('real') + ' — с настоящими данными, ' + count('simulated') + ' — учебные записи в формате системы, потому что открытого доступа нет.'),
+    h('div', { class: 'dv-scroll' }, table([['Система'], ['Владелец'], ['Доступ'], ['Что хранит'], ['В проекте']],
+      sources.map(source => {
+        const [text, cls] = modes[source.mode] ?? [source.mode, '']
+        return [h('strong', {}, source.system), source.owner, source.access, source.holds,
+          h('span', { class: 'tag dv-mode ' + cls }, icon(source.mode), text)]
+      }))))
+}
+
 function dataView(DATA, client) {
-  const node = h('section', { class: 'view', hidden: true }, h('h1', {}, 'Данные'))
-  return { node, show() {} }
+  const body = h('div', { class: 'dv-body' }, h('p', { class: 'fine' }, 'Данные сервиса загружаются'))
+  const node = h('section', { class: 'view dv', hidden: true }, body)
+  let state = 'idle'
+
+  async function load() {
+    state = 'loading'
+    try {
+      const [sources, monitoring, vegetation, hazards, acts] = await Promise.all([
+        client.get('/api/sources'), client.get('/api/monitoring/2026'), client.get('/api/vegetation'),
+        client.get('/api/hazards'), client.get('/api/registry/acts'),
+      ])
+      const system = id => sources.find(source => source.id === id)?.system ?? id
+      const cards = [
+        ['Вывод', verdictCard(monitoring, system)],
+        ['Дожди', rainCard(monitoring)],
+        ['Растительность', vegetationCard(vegetation, monitoring)],
+        ['Опасные явления', hazardsCard(hazards, monitoring)],
+        ['Режимы ЧС', actsCard(acts, DATA.card)],
+        ['Источники', sourcesCard(sources)],
+      ]
+      const jump = h('nav', { class: 'dv-jump', 'aria-label': 'Части раздела' }, cards.slice(1).map(([name, card]) =>
+        h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => card.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, name)))
+      fill(body, cards[0][1], jump, cards.slice(1).map(([, card]) => card))
+      // На узком экране сетка лет прокручивается: показываем сразу её конец, где год события.
+      requestAnimationFrame(() => { for (const box of body.querySelectorAll('.is-end')) box.scrollLeft = box.scrollWidth })
+      state = 'ready'
+    } catch (error) {
+      state = 'idle'
+      fill(body, h('section', { class: 'card dv-card' },
+        h('h1', {}, 'Данные не загрузились'),
+        h('p', { class: 'lead' }, error.message),
+        h('button', { type: 'button', class: 'btn btn-primary', onclick: load }, 'Повторить')))
+    }
+  }
+
+  return { node, show() { if (state === 'idle') load() } }
 }
 
 return { dataView }
 })()
 __modules["pole55/rules-view.js"] = (() => {
-const { h } = __modules["pole55/dom.js"]
-// Заготовка раздела «Правила».
+const { h, fill, plural } = __modules["pole55/dom.js"]
+const { rules, walletRules, conditions, decisions } = __modules["pole55/labels.js"]
+// Раздел «Правила»: пункты НСА и проверки, которые их исполняют, порядок правил контракта,
+// продукты и архитектура со связями таблиц. Содержимое приходит из сервиса и из labels.js.
+
+const day = iso => iso.split('-').reverse().join('.')
+const short = system => system.split(',')[0]
+
+function icon(kind) {
+  const svg = h('svg', { class: 'rl-icon', viewBox: '0 0 16 16', 'aria-hidden': 'true' })
+  if (kind === 'built') svg.append(h('path', { d: 'M3 8.6l3.2 3.1L13 4.6' }))
+  else if (kind === 'key') svg.append(h('circle', { cx: 5.4, cy: 8, r: 2.6 }), h('path', { d: 'M8 8h6M12 8v2.6' }))
+  else svg.append(h('circle', { cx: 8, cy: 8, r: 5.2, 'stroke-dasharray': '2.4 2.2' }))
+  return svg
+}
+
+const arrow = () => h('span', { class: 'rl-arrow', 'aria-hidden': 'true' },
+  h('svg', { viewBox: '0 0 30 16' }, h('path', { d: 'M3 8h24M8 3L3 8l5 5M22 3l5 5-5 5' })))
+
+function decisionTag(code) {
+  const meta = decisions[code]
+  return h('span', { class: 'tag tone-' + (meta?.tone ?? 'mute'), title: meta?.title ?? code }, meta?.short ?? code)
+}
+
+// Какие пункты НСА исполняет каждая проверка: обратная связь от кода к пункту.
+function clausesByCheck(nsa) {
+  const map = {}
+  for (const item of nsa) for (const code of item.checks) (map[code] ??= []).push(item.clause)
+  return map
+}
+
+function nsaCard(nsa, card) {
+  const scan = card.evidence.find(record => record.issuer.includes('агростраховщиков'))
+  const auto = nsa.filter(item => item.checks.length).length
+  const params = item => Object.entries(item.params ?? {}).map(([key, value]) => key === 'workingDays'
+    ? 'Параметр: ' + value + ' ' + plural(value, ['рабочий день', 'рабочих дня', 'рабочих дней'])
+    : 'Параметр ' + key + ': ' + value)
+  const check = code => {
+    const condition = conditions[code]
+    const rule = rules.find(([id]) => id === code)
+    return h('li', { class: 'rl-check' },
+      h('span', { class: 'mono' }, code),
+      h('span', {}, condition ? 'условие «' + condition.name + '»' : rule ? rule[1] : walletRules[code] ?? 'нет подписи'),
+      rule ? decisionTag(rule[2]) : null)
+  }
+  const heads = ['Пункт', 'Суть пункта', 'Как исполняется', 'Проверки контракта']
+  const cell = (index, ...children) => h('td', { 'data-label': heads[index] }, children)
+  return h('section', { class: 'card rl-card' },
+    h('h1', {}, 'Правила НСА, переведённые в проверки'),
+    h('p', { class: 'lead' }, 'Из ' + nsa.length + ' ' + plural(nsa.length, ['пункта', 'пунктов', 'пунктов']) + ' правил ' + auto + ' ' +
+      plural(auto, ['исполняется', 'исполняются', 'исполняются']) + ' проверками контракта, ' + (nsa.length - auto) + ' — человеком на выезде. ' +
+      'Суть каждого пункта пересказана: точный текст — в скане правил на указанной странице.'),
+    scan ? h('p', { class: 'fine' }, 'Источник: ', h('a', { href: scan.url, target: '_blank', rel: 'noopener' },
+      scan.issuer + '. ' + scan.type.replace(/, пп\..*$/, '') + ' от ' + day(scan.date))) : null,
+    h('div', { class: 'rl-scroll' }, h('table', { class: 'rl-table' },
+      h('thead', {}, h('tr', {}, heads.map(name => h('th', { scope: 'col' }, name)))),
+      h('tbody', {}, nsa.map(item => h('tr', {},
+        cell(0, h('strong', { class: 'rl-clause' }, 'п. ' + item.clause), h('span', { class: 'fine' }, 'страница ' + item.page + ' скана')),
+        cell(1, h('p', {}, item.gist), h('p', { class: 'fine' }, 'Пересказ, точный текст — в скане правил, страница ' + item.page)),
+        cell(2, h('p', {}, item.how), params(item).map(text => h('p', { class: 'fine' }, text))),
+        cell(3, item.checks.length
+          ? h('ul', { class: 'rl-checks' }, item.checks.map(check))
+          : h('span', { class: 'tag tone-mute' }, 'вне автоматики, проверяет эксперт'))))))))
+}
+
+function ladderCard(nsa) {
+  const clauses = clausesByCheck(nsa)
+  const count = code => rules.filter(([, , decision]) => decision === code).length
+  return h('section', { class: 'card rl-card' },
+    h('h2', {}, 'Порядок правил контракта'),
+    h('p', { class: 'lead' }, 'Правила проверяются по очереди, и первое сработавшее определяет решение. Из ' + rules.length + ' правил: ' +
+      Object.entries(decisions).map(([code, meta]) => meta.short.toLowerCase() + ' — ' + count(code)).join(', ') + '.'),
+    h('ol', { class: 'rl-ladder', style: { gridTemplateRows: 'repeat(' + Math.ceil(rules.length / 2) + ', auto)' } },
+      rules.map(([code, title, decision], index) => h('li', {},
+        h('span', { class: 'rl-n' }, index + 1),
+        h('div', {},
+          h('p', {}, h('span', { class: 'mono rl-code' }, code), ' ', title),
+          clauses[code] ? h('p', { class: 'fine' }, 'НСА: п. ' + clauses[code].join('; п. ')) : null),
+        decisionTag(decision)))),
+    h('h3', {}, 'После решения контракта — правила кошелька'),
+    h('ul', { class: 'rl-wallet' }, Object.entries(walletRules).map(([code, title]) =>
+      h('li', {}, h('span', { class: 'mono rl-code' }, code), ' ', title))))
+}
+
+const statuses = {
+  built: ['работает в сервисе', 'tag-ok', 'built', 'Работают в сервисе'],
+  proposal: ['предложение', 'tone-review', 'proposal', 'Предложения'],
+}
+
+function productsCard(products, sources) {
+  const system = id => sources.find(source => source.id === id)
+  const count = status => products.filter(product => product.status === status).length
+  return h('section', { class: 'card rl-card' },
+    h('h2', {}, 'Продукты для агрострахования'),
+    h('p', { class: 'lead' }, 'Из оцифрованных правил и связанных данных следует ' + products.length + ' ' +
+      plural(products.length, ['продукт', 'продукта', 'продуктов']) + ': ' + count('built') + ' — работают в сервисе, ' + count('proposal') +
+      ' — предложения, которым нужны изменения правил или доступ к данным.'),
+    Object.keys(statuses).filter(count).map(status => [
+      h('h3', {}, statuses[status][3] + ', ' + count(status)),
+      h('div', { class: 'rl-products' }, products.filter(product => product.status === status).map(product => {
+        const [text, cls, kind] = statuses[status]
+        return h('article', { class: 'rl-product is-' + product.status },
+          h('header', {}, h('span', { class: 'tag rl-status ' + cls }, icon(kind), text), h('h4', {}, product.title)),
+          h('p', {}, product.idea),
+          h('dl', {},
+            h('dt', {}, 'Условие срабатывания'), h('dd', {}, product.trigger),
+            h('dt', {}, 'Источники'), h('dd', {}, h('ul', { class: 'rl-chips' }, product.sources.map(id => {
+              const source = system(id)
+              return h('li', { title: source ? source.system + '. ' + source.owner : id },
+                source ? short(source.system) : id, source?.mode === 'simulated' ? h('small', {}, ' · учебные записи') : null)
+            }))),
+            h('dt', {}, 'Выплата'), h('dd', {}, product.payout),
+            h('dt', {}, 'Основание'), h('dd', {}, product.basis),
+            h('dt', {}, 'Что нужно для запуска'), h('dd', {}, product.needs)))
+      })),
+    ]))
+}
+
+function architectureCard(client, schema, sources, nsa, year) {
+  const tables = Object.entries(schema)
+  const keys = tables.reduce((sum, [, table]) => sum + Object.keys(table.refs).length, 0)
+  const real = sources.filter(source => source.mode === 'real').length
+  const box = (area, title, where, text) => h('div', { class: 'rl-box is-' + area, style: { gridArea: area } },
+    h('strong', {}, title), where ? h('span', { class: 'mono' }, where) : null, h('p', {}, text))
+  const scheme = h('div', { class: 'rl-scheme' },
+    h('span', { class: 'rl-side', style: { gridArea: 'sf' } }, 'Фронт'),
+    box('front', 'Интерфейс', 'pole55/, браузер', 'Показывает данные и заявку. К данным обращается только через клиент сервиса.'),
+    h('span', { class: 'rl-link is-a1', style: { gridArea: 'a1' } }, arrow()),
+    h('span', { class: 'rl-side', style: { gridArea: 'sb' } }, 'Бэк'),
+    box('api', 'API', 'service/api.js', client.routes.length + ' ' + plural(client.routes.length, ['маршрут', 'маршрута', 'маршрутов']) +
+      '. Сервер server/index.js по HTTP или тот же обработчик внутри страницы.'),
+    h('span', { class: 'rl-link is-a2', style: { gridArea: 'a2' } }, arrow()),
+    box('service', 'Сервис', 'service/', 'Шаги заявки, мониторинг сезона, реестр правил НСА: ' + nsa.length + ' ' + plural(nsa.length, ['пункт', 'пункта', 'пунктов']) + '.'),
+    h('span', { class: 'rl-link is-a3', style: { gridArea: 'a3' } }, arrow()),
+    box('contract', 'Контракт', 'src/', rules.length + ' ' + plural(rules.length, ['правило', 'правила', 'правил']) + ' и ' + Object.keys(walletRules).length + ' ' +
+      plural(Object.keys(walletRules).length, ['правило', 'правила', 'правил']) + ' кошелька. Тот же расчёт на Solidity: solidity/Pole55.sol.'),
+    h('span', { class: 'rl-link is-a4', style: { gridArea: 'a4' } }, arrow()),
+    box('store', 'Хранилище', 'service/store.js, docs/schema.sql', tables.length + ' связанных таблиц, ' + keys + ' ' + plural(keys, ['внешний ключ', 'внешних ключа', 'внешних ключей']) + '.'),
+    h('span', { class: 'rl-link is-a5', style: { gridArea: 'a5' } }, arrow()),
+    box('connectors', 'Коннекторы к источникам', 'service/connectors.js', sources.length + ' ' + plural(sources.length, ['источник', 'источника', 'источников']) +
+      ': ' + real + ' с настоящими данными, ' + (sources.length - real) + ' — учебные записи в формате системы.'))
+  const mode = client.mode() === 'http'
+    ? 'Сейчас страницу отдаёт сервер: запросы идут по HTTP.'
+    : 'Сейчас страница открыта как файл: тот же обработчик маршрутов работает внутри страницы на встроенных данных.'
+
+  // Маршруты. Запросы на чтение без идентификатора можно выполнить прямо здесь.
+  const out = h('div', { class: 'rl-try', 'aria-live': 'polite' })
+  async function request(path) {
+    try {
+      const text = JSON.stringify(await client.get(path), null, 2)
+      const lines = text.split('\n')
+      const limit = 40
+      fill(out,
+        h('p', {}, h('span', { class: 'mono' }, 'GET ' + path), ' — ответ ' + text.length.toLocaleString('ru-RU') + ' ' +
+          plural(text.length, ['символ', 'символа', 'символов']) + (lines.length > limit ? ', показаны первые ' + limit + ' строк из ' + lines.length.toLocaleString('ru-RU') : '')),
+        h('pre', { class: 'code', tabindex: 0 }, lines.slice(0, limit).join('\n')))
+      out.scrollIntoView({ block: 'nearest' })
+    } catch (error) {
+      fill(out, h('p', { class: 'rl-error' }, 'GET ' + path + ': ' + error.message))
+    }
+  }
+  const heads = ['Метод', 'Путь', 'Что делает', 'Проверить']
+  const routes = h('table', { class: 'rl-table rl-routes' },
+    h('thead', {}, h('tr', {}, heads.map(name => h('th', { scope: 'col' }, name)))),
+    h('tbody', {}, client.routes.map(([method, path, text]) => {
+      const ready = method === 'GET' && !path.includes(':id') ? path.replace(':year', year) : null
+      return h('tr', {},
+        h('td', { 'data-label': heads[0] }, h('span', { class: 'tag rl-method is-' + method.toLowerCase() }, method)),
+        h('td', { 'data-label': heads[1], class: 'mono' }, path),
+        h('td', { 'data-label': heads[2] }, text),
+        h('td', { 'data-label': heads[3] }, ready
+          ? h('button', { type: 'button', class: 'ghost', 'aria-label': 'Запросить ' + ready, onclick: () => request(ready) }, 'Запросить')
+          : h('span', { class: 'fine' }, method === 'GET' ? 'нужен номер заявки' : 'меняет данные')))
+    })))
+
+  // Связи таблиц: у каждой таблицы — на что она ссылается и кто ссылается на неё.
+  const incoming = name => tables.flatMap(([other, table]) => Object.entries(table.refs)
+    .filter(([, target]) => target === name).map(([column]) => other + '.' + column))
+  const status = h('p', { class: 'rl-schema-status', 'aria-live': 'polite' })
+  const cards = new Map()
+  function select(name) {
+    const refs = Object.values(schema[name].refs)
+    const users = incoming(name).map(text => text.split('.')[0])
+    for (const [other, entry] of cards) {
+      const on = other === name
+      entry.node.classList.toggle('is-on', on)
+      entry.node.classList.toggle('is-out', !on && refs.includes(other))
+      entry.node.classList.toggle('is-in', !on && users.includes(other))
+      entry.node.classList.toggle('is-dim', !on && !refs.includes(other) && !users.includes(other))
+      entry.button.setAttribute('aria-pressed', on)
+      entry.badge.textContent = on ? 'выбрана' : [refs.includes(other) ? name + ' ссылается на неё' : null,
+        users.includes(other) ? 'ссылается на ' + name : null].filter(Boolean).join(', ')
+    }
+    const unique = list => [...new Set(list)]
+    status.textContent = 'Таблица ' + name + ': ссылается на ' + (unique(refs).join(', ') || 'ни одну таблицу') +
+      '; на неё ссылаются ' + (unique(users).join(', ') || 'ни одна таблица') + '.'
+  }
+  const grid = h('div', { class: 'rl-tables' }, tables.map(([name, table]) => {
+    const used = incoming(name)
+    const badge = h('span', { class: 'rl-badge' })
+    const button = h('button', { type: 'button', class: 'rl-table-name', 'aria-pressed': 'false', onclick: () => select(name) },
+      h('span', { class: 'mono' }, name), h('span', { class: 'fine' }, table.columns.length + ' ' + plural(table.columns.length, ['столбец', 'столбца', 'столбцов'])))
+    const node = h('article', { class: 'rl-table-card' },
+      h('header', {}, button, badge),
+      h('ul', { class: 'rl-columns' }, table.columns.map(column => h('li', { class: table.refs[column] ? 'is-ref' : column === 'id' ? 'is-key' : null },
+        column === 'id' ? icon('key') : null, column, table.refs[column] ? ' → ' + table.refs[column] : null))),
+      h('dl', {},
+        h('dt', {}, 'Ссылается на'),
+        h('dd', {}, Object.keys(table.refs).length
+          ? h('ul', { class: 'rl-refs' }, Object.entries(table.refs).map(([column, target]) => h('li', { class: 'mono' }, name + '.' + column + ' → ' + target)))
+          : 'нет исходящих ссылок'),
+        h('dt', {}, 'На неё ссылаются'),
+        h('dd', {}, used.length
+          ? h('ul', { class: 'rl-refs' }, used.map(text => h('li', { class: 'mono' }, text + ' → ' + name)))
+          : 'нет входящих ссылок')))
+    cards.set(name, { node, button, badge })
+    return node
+  }))
+  const hub = tables.map(([name]) => [name, incoming(name).length]).sort((a, b) => b[1] - a[1]).filter(([, count], index, list) => count === list[0][1])
+  const hubNames = hub.map(([name, count]) => name + ' (' + count + ')')
+  const hubs = hubNames.length > 1 ? hubNames.slice(0, -1).join(', ') + ' и ' + hubNames.at(-1) : hubNames[0]
+  select(schema.claims ? 'claims' : tables[0][0])
+
+  return h('section', { class: 'card rl-card' },
+    h('h2', {}, 'Архитектура'),
+    h('p', { class: 'lead' }, 'Фронт и бэк разделены маршрутами API: интерфейс не считает решений и не читает таблицы напрямую. ' + mode),
+    h('div', { class: 'rl-scroll' }, scheme),
+    h('p', { class: 'fine' }, 'Стрелки — обмен в обе стороны. Сервис обращается к контракту за решением, к хранилищу за записями и к коннекторам за данными источников.'),
+    h('h3', {}, 'Маршруты API, ' + client.routes.length),
+    h('div', { class: 'rl-scroll' }, routes),
+    out,
+    h('h3', {}, 'Связи таблиц: ' + tables.length + ' ' + plural(tables.length, ['таблица', 'таблицы', 'таблиц']) + ', ' + keys + ' ' + plural(keys, ['внешний ключ', 'внешних ключа', 'внешних ключей'])),
+    h('p', { class: 'fine' }, 'Нажмите на таблицу, чтобы увидеть её связи. Больше всего ссылок ведёт на ' +
+      hubs + '. Запись «claims.policy_id → policies» — внешний ключ на первичный ключ id.'),
+    status,
+    grid)
+}
+
 function rulesView(DATA, client) {
-  const node = h('section', { class: 'view', hidden: true }, h('h1', {}, 'Правила'))
-  return { node, show() {} }
+  const body = h('div', { class: 'rl-body' }, h('p', { class: 'fine' }, 'Данные сервиса загружаются'))
+  const node = h('section', { class: 'view rl', hidden: true }, body)
+  let state = 'idle'
+
+  async function load() {
+    state = 'loading'
+    try {
+      const [nsa, products, schema, sources] = await Promise.all([
+        client.get('/api/rules/nsa'), client.get('/api/products'), client.get('/api/schema'), client.get('/api/sources'),
+      ])
+      const year = DATA.card.emergency_order_date.slice(0, 4)
+      fill(body, nsaCard(nsa, DATA.card), ladderCard(nsa), productsCard(products, sources), architectureCard(client, schema, sources, nsa, year))
+      state = 'ready'
+    } catch (error) {
+      state = 'idle'
+      fill(body, h('section', { class: 'card rl-card' },
+        h('h1', {}, 'Правила не загрузились'),
+        h('p', { class: 'lead' }, error.message),
+        h('button', { type: 'button', class: 'btn btn-primary', onclick: load }, 'Повторить')))
+    }
+  }
+
+  return { node, show() { if (state === 'idle') load() } }
 }
 
 return { rulesView }
