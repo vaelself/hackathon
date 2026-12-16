@@ -1,0 +1,28 @@
+# Запуск на сервере: docker compose up -d --build
+# Переменные берутся из файла .env рядом: DOMAIN — домен для HTTPS или :80 для доступа по IP, POLE55_KEY — ключ для изменений.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      POLE55_KEY: ${POLE55_KEY:-}
+    volumes:
+      - pole55-data:/data
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-:80}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+volumes:
+  pole55-data:
+  caddy-data:
+  caddy-config:

@@ -1,8 +1,9 @@
 // Таблицы сервиса. Тот же состав описан на SQL в docs/schema.sql; тест сверяет оба описания.
 // Запись «имя: таблица» в refs — внешний ключ на первичный ключ id другой таблицы.
+// json — столбцы со списком или объектом (в SQL хранятся текстом JSON), bool — признаки да или нет (в SQL 0 и 1).
 export const schema = {
   sources: { columns: ['id', 'system', 'owner', 'access', 'mode', 'holds'], refs: {} },
-  farms: { columns: ['id', 'name', 'region', 'district', 'simulated'], refs: {} },
+  farms: { columns: ['id', 'name', 'region', 'district', 'simulated'], refs: {}, bool: ['simulated'] },
   fields: { columns: ['id', 'farm_id', 'source_id', 'cadastral', 'crop', 'area_ha', 'region', 'district'],
     refs: { farm_id: 'farms', source_id: 'sources' } },
   policies: { columns: ['id', 'farm_id', 'field_id', 'source_id', 'insurer', 'program', 'risk', 'issued_at', 'start_date',
@@ -11,12 +12,14 @@ export const schema = {
   claims: { columns: ['id', 'policy_id', 'event_id', 'event_date', 'risk', 'known_at', 'reported_at', 'status', 'opened_at'],
     refs: { policy_id: 'policies' } },
   documents: { columns: ['id', 'claim_id', 'source_id', 'condition', 'external_id', 'issuer', 'method', 'doc_date',
-    'status', 'finding', 'url', 'simulated', 'payload', 'payload_hash'], refs: { claim_id: 'claims', source_id: 'sources' } },
-  checks: { columns: ['id', 'claim_id', 'step', 'source_ids', 'result', 'note', 'at'], refs: { claim_id: 'claims' } },
+    'status', 'finding', 'url', 'simulated', 'payload', 'payload_hash'], refs: { claim_id: 'claims', source_id: 'sources' },
+  json: ['payload'], bool: ['simulated'] },
+  checks: { columns: ['id', 'claim_id', 'step', 'source_ids', 'result', 'note', 'at'], refs: { claim_id: 'claims' }, json: ['source_ids'] },
   decisions: { columns: ['id', 'claim_id', 'after_step', 'decision', 'state', 'rule', 'amount_kopecks',
-    'independent_count', 'reasons', 'missing', 'at'], refs: { claim_id: 'claims' } },
+    'independent_count', 'reasons', 'missing', 'at'], refs: { claim_id: 'claims' }, json: ['reasons', 'missing'] },
   wallets: { columns: ['id', 'owner', 'kind', 'balance_kopecks'], refs: {} },
-  sellers: { columns: ['id', 'name', 'wallet_id', 'categories', 'simulated'], refs: { wallet_id: 'wallets' } },
+  sellers: { columns: ['id', 'name', 'wallet_id', 'categories', 'simulated'], refs: { wallet_id: 'wallets' },
+    json: ['categories'], bool: ['simulated'] },
   batches: { columns: ['id', 'source_id', 'seller_id', 'category', 'product', 'used_by_transfer'],
     refs: { source_id: 'sources', seller_id: 'sellers' } },
   transfers: { columns: ['id', 'seq', 'from_wallet', 'to_wallet', 'amount_kopecks', 'purpose', 'category',

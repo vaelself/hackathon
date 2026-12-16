@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createService, steps, product } from '../service/claims.js'
 import { createStore } from '../service/store.js'
 import { schema } from '../service/schema.js'
@@ -286,8 +288,8 @@ test('Покупка: заявка и кошелёк задаются серви
 })
 
 test('Сервер по HTTP: заявка от заявления до аванса и отчёта для государства', async () => {
-  const { server } = start({ port: 0 })
-  await once(server, 'listening')
+  const { server } = await start({ port: 0 })
+  if (!server.listening) await once(server, 'listening')
   const base = 'http://127.0.0.1:' + server.address().port
   const call = async (method, path, body) => {
     const response = await fetch(base + path, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) })
@@ -453,4 +455,98 @@ test('Свёртка суточного ряда считает пропуски
   // В июле пропущено трое суток: сумма не показывается и в счёт не идёт.
   assert.deepEqual([source.july.mm, source.july.missing, source.dryJuly], [null, 3, null])
   assert.equal(source.strip.length, 61)
+})
+
+let sqlite = null
+try { sqlite = await import('../server/sqlite-store.js') } catch { /* Node.js без node:sqlite: проверки базы пропускаются */ }
+const withSqlite = sqlite ? test : test.skip
+
+test('Транзакция в памяти: ошибка внутри отменяет все записи', () => {
+  const service = createService(datasets)
+  const before = service.snapshot()
+  assert.throws(() => service.store.transaction(() => {
+    service.store.insert('farms', { id: 'F-X', name: 'x', region: 'r', district: 'd', simulated: true })
+    throw new Error('стоп')
+  }), /стоп/)
+  assert.deepEqual(service.snapshot(), before)
+})
+
+withSqlite('SQLite и память дают одинаковый результат на всём пути заявки', () => {
+  const run = service => {
+    const id = full(service, 'damage').claim.id
+    service.spend(id, { sellerId: 'DEMO-SELLER-01', category: 'Семена', amountKopecks: 18000000, batchId: 'SEED-2026-000184' })
+    service.spend(id, { sellerId: 'DEMO-SELLER-01', category: 'Семена', amountKopecks: 100 })
+    return { dossier: service.dossier(id), report: service.stateReport(), trace: service.trace(id), wallets: service.wallets() }
+  }
+  const memory = run(createService(datasets))
+  const store = sqlite.createSqliteStore(schema)
+  const disk = run(createService(datasets, undefined, { store }))
+  assert.deepEqual(JSON.parse(JSON.stringify(disk)), JSON.parse(JSON.stringify(memory)))
+  // Связь таблиц одним запросом SQL: от заявки и полиса до перевода и оплаченной партии семян.
+  const rows = store.query(`SELECT c.id AS claim, p.id AS policy, f.area_ha, t.amount_kopecks, b.id AS batch, s.system
+    FROM claims c JOIN policies p ON p.id = c.policy_id JOIN fields f ON f.id = p.field_id
+    JOIN transfers t ON t.claim_id = c.id LEFT JOIN batches b ON b.id = t.batch_id LEFT JOIN sources s ON s.id = b.source_id ORDER BY t.seq`)
+  assert.deepEqual(rows.map(row => [row.amount_kopecks, row.batch, row.system]),
+    [[60000000, null, null], [18000000, 'SEED-2026-000184', 'ФГИС «Семеноводство»']])
+  assert.throws(() => store.query('DELETE FROM transfers'), /только запросы SELECT/)
+  store.close()
+})
+
+withSqlite('База сама не даёт второй аванс по заявке, нулевой перевод и запись со ссылкой в никуда', () => {
+  const store = sqlite.createSqliteStore(schema)
+  const service = createService(datasets, undefined, { store })
+  const id = full(service, 'damage').claim.id
+  const row = { seq: 99, from_wallet: 'W-INSURER', to_wallet: 'W-FARM-TARGET', amount_kopecks: 1, purpose: 'x', claim_id: id, at: '2026-08-20', prev_hash: 'x' }
+  const insert = values => store.db.prepare('INSERT INTO transfers (id, seq, from_wallet, to_wallet, amount_kopecks, purpose, claim_id, at, prev_hash, hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(values.id, values.seq, values.from_wallet, values.to_wallet, values.amount_kopecks, values.purpose, values.claim_id, values.at, values.prev_hash, values.hash)
+  assert.throws(() => insert({ ...row, id: 'TR-X1', hash: 'h1' }), /UNIQUE/)
+  assert.throws(() => insert({ ...row, id: 'TR-X2', hash: 'h2', claim_id: null, amount_kopecks: 0 }), /CHECK/)
+  assert.throws(() => insert({ ...row, id: 'TR-X3', hash: 'h3', claim_id: null, to_wallet: 'W-NOPE' }), /FOREIGN KEY/)
+  // Ошибка посреди запроса откатывает всё: после неудачного шага в базе нет половинчатых записей.
+  const count = store.count('documents')
+  assert.throws(() => store.transaction(() => { store.insert('farms', { id: 'F-X', name: 'x', region: 'r', district: 'd', simulated: true }); throw new Error('стоп') }))
+  assert.equal(store.get('farms', 'F-X'), null)
+  assert.equal(store.count('documents'), count)
+  store.close()
+})
+
+withSqlite('Сервер на SQLite: после перезапуска данные на месте, второго аванса нет, изменения только по ключу', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pole55-'))
+  const db = join(dir, 'pole55.db')
+  const open = async options => {
+    const started = await start({ port: 0, db, key: 'demo-key', ...options })
+    if (!started.server.listening) await once(started.server, 'listening')
+    const base = 'http://127.0.0.1:' + started.server.address().port
+    const call = async (method, path, body, key = 'demo-key') => {
+      const response = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...(key ? { 'x-pole55-key': key } : {}) },
+        body: body && JSON.stringify(body) })
+      return { status: response.status, body: await response.json() }
+    }
+    return { ...started, call }
+  }
+  try {
+    const first = await open()
+    assert.deepEqual([(await first.call('GET', '/api/health')).body.storage, (await first.call('GET', '/api/health')).body.writable], ['sqlite', true])
+    assert.equal((await first.call('GET', '/api/health', undefined, '')).body.writable, false)
+    assert.equal((await first.call('POST', '/api/claims', {}, '')).status, 403)
+    assert.equal((await first.call('POST', '/api/claims', {}, 'wrong-key')).status, 403)
+    const { body } = await first.call('POST', '/api/claims', {})
+    for (const step of ['acts', 'policy', 'monitoring']) await first.call('POST', '/api/claims/' + body.claim.id + '/steps/' + step)
+    assert.equal((await first.call('POST', '/api/claims/' + body.claim.id + '/steps/survey', { finding: 'damage' })).body.decisions.at(-1).decision, 'PAY_ADVANCE')
+    await new Promise(resolve => first.server.close(resolve))
+
+    const second = await open({ postsPerMinute: 5 })
+    assert.equal((await second.call('GET', '/api/claims')).body.length, 1)
+    assert.equal((await second.call('GET', '/api/ledger')).body.chain.ok, true)
+    const again = (await second.call('POST', '/api/claims', {})).body.claim.id
+    for (const step of ['acts', 'policy', 'monitoring']) await second.call('POST', '/api/claims/' + again + '/steps/' + step)
+    const repeat = await second.call('POST', '/api/claims/' + again + '/steps/survey', { finding: 'damage' })
+    assert.equal(repeat.body.decisions.at(-1).rule, 'DOUBLE_CLAIM')
+    assert.equal((await second.call('GET', '/api/report/state')).body.advanceKopecks, 60000000)
+    // Шестой запрос на изменение за минуту с одного адреса отклоняется.
+    assert.equal((await second.call('POST', '/api/reset', {})).status, 429)
+    await new Promise(resolve => second.server.close(resolve))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

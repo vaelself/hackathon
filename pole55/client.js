@@ -25,13 +25,23 @@ export function createClient() {
   let service = null
   let ready = null
 
+  // Ключ для изменений приходит в ссылке (?key=…) и хранится до закрытия вкладки.
+  let key = ''
+  try {
+    const fromLink = new URLSearchParams(location.search).get('key')
+    if (fromLink) sessionStorage.setItem('pole55-key', fromLink)
+    key = sessionStorage.getItem('pole55-key') ?? ''
+  } catch { /* хранилище вкладки недоступно: ключа нет */ }
+
   // Проверка сервера выполняется один раз и только когда страница открыта по HTTP.
+  // Если сервер не принимает изменения от этой вкладки, страница работает в своей песочнице и общую базу не трогает.
   function init() {
     ready ??= (async () => {
       if (location.protocol === 'http:' || location.protocol === 'https:') {
         try {
-          const response = await fetch('api/health', { cache: 'no-store' })
-          if (response.ok && (await response.json()).status === 'ok') mode = 'http'
+          const response = await fetch('api/health', { cache: 'no-store', headers: key ? { 'x-pole55-key': key } : {} })
+          const health = response.ok ? await response.json() : null
+          if (health?.status === 'ok' && health.writable !== false) mode = 'http'
         } catch { /* сервера нет: остаёмся на встроенных данных */ }
       }
       return mode
@@ -42,8 +52,8 @@ export function createClient() {
   async function call(method, path, body) {
     await init()
     if (mode === 'http') {
-      const response = await fetch(path.replace(/^\//, ''), { method, cache: 'no-store',
-        headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })
+      const headers = { ...(body ? { 'content-type': 'application/json' } : {}), ...(key ? { 'x-pole55-key': key } : {}) }
+      const response = await fetch(path.replace(/^\//, ''), { method, cache: 'no-store', headers, body: body ? JSON.stringify(body) : undefined })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error ?? 'Сервис ответил кодом ' + response.status)
       return data

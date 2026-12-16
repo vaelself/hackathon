@@ -16,6 +16,7 @@ export const routes = [
   ['GET', '/api/claims/:id', 'Досье заявки: шаги, документы, решения, переводы'],
   ['POST', '/api/claims/:id/steps/:step', 'Выполнить шаг: acts, policy, monitoring, survey'],
   ['GET', '/api/claims/:id/package', 'Пакет заявки в формате контракта'],
+  ['GET', '/api/claims/:id/trace', 'След заявки через связанные таблицы: акт, полис, поле, документы, решение, переводы, партии'],
   ['POST', '/api/claims/:id/spend', 'Покупка с целевого кошелька: sellerId, category, amountKopecks, batchId'],
   ['GET', '/api/wallets', 'Кошельки цифрового рубля'],
   ['GET', '/api/ledger', 'Переводы и сверка цепочки хэшей'],
@@ -53,6 +54,7 @@ export function handle(service, method, path, body = {}) {
     if (is('GET', 'api', 'claims', ':id')) return ok(service.dossier(parts[2]))
     if (is('POST', 'api', 'claims', ':id', 'steps', ':step')) return ok(service.runStep(parts[2], parts[4], body))
     if (is('GET', 'api', 'claims', ':id', 'package')) return ok(service.packageOf(parts[2]))
+    if (is('GET', 'api', 'claims', ':id', 'trace')) return ok(service.trace(parts[2]))
     if (is('POST', 'api', 'claims', ':id', 'spend')) return ok(service.spend(parts[2], body))
     if (is('GET', 'api', 'wallets')) return ok(service.wallets())
     if (is('GET', 'api', 'ledger')) return ok({ transfers: service.transfers(), chain: service.ledger.verify() })

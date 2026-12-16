@@ -41,15 +41,31 @@ function needDate(value, name) {
 }
 
 // datasets — выгрузки источников: карточка события, погода, сцены, акты, учебный полис.
-export function createService(datasets, snapshot) {
-  const store = createStore(schema, snapshot)
+// store — готовое хранилище (например, SQLite на сервере). Без него хранилище создаётся в памяти из снимка.
+export function createService(datasets, snapshot, { store: given } = {}) {
+  const store = given ?? createStore(schema, snapshot)
   const ledger = createLedger(store, { categories: targetRules.categories })
   let contract = createContract({ reference: product })
   const act = Object.entries(reference.acts)[0]
 
-  if (!snapshot) seed()
+  if (store.count('sources') === 0) store.transaction(seed)
   // После перезапуска память контракта восстанавливается из базы: заявки подаются заново в прежнем порядке.
-  else for (const claim of store.all('claims')) contract.submit(packageOf(claim.id))
+  else replay()
+
+  function replay() {
+    contract = createContract({ reference: product })
+    for (const claim of store.all('claims')) contract.submit(packageOf(claim.id))
+  }
+
+  // Запрос на запись выполняется целиком или не выполняется. При откате память контракта собирается заново из базы.
+  const atomic = fn => (...args) => {
+    try {
+      return store.transaction(() => fn(...args))
+    } catch (error) {
+      replay()
+      throw error
+    }
+  }
 
   function seed() {
     for (const source of sources) store.insert('sources', source)
@@ -298,16 +314,42 @@ export function createService(datasets, snapshot) {
     return year
   }
 
+  // След заявки через все связанные таблицы: от акта о ЧС и полиса до перевода и оплаченной партии.
+  function trace(claimId) {
+    const claim = store.get('claims', claimId)
+    if (!claim) throw fail(404, 'Заявка ' + claimId + ' не найдена')
+    const policy = store.get('policies', claim.policy_id)
+    const field = store.get('fields', policy.field_id)
+    const transfers = store.find('transfers', row => row.claim_id === claimId)
+    const sourceName = id => store.get('sources', id)?.system ?? id
+    return {
+      claim: { id: claim.id, status: claim.status, event_date: claim.event_date },
+      policy: { id: policy.id, source: sourceName(policy.source_id), sum_kopecks: policy.sum_kopecks, subsidy_kopecks: policy.subsidy_kopecks },
+      field: { id: field.id, area_ha: field.area_ha, district: field.district, farm: store.get('farms', field.farm_id).name },
+      documents: store.find('documents', row => row.claim_id === claimId)
+        .map(row => ({ id: row.id, source: sourceName(row.source_id), mode: store.get('sources', row.source_id)?.mode, status: row.status, finding: row.finding })),
+      decision: store.find('decisions', row => row.claim_id === claimId).at(-1) ?? null,
+      transfers: transfers.map(row => {
+        const batch = row.batch_id ? store.get('batches', row.batch_id) : null
+        return { id: row.id, from: store.get('wallets', row.from_wallet).owner, to: store.get('wallets', row.to_wallet).owner,
+          amount_kopecks: row.amount_kopecks, category: row.category, hash: row.hash,
+          batch: batch && { id: batch.id, product: batch.product, system: sourceName(batch.source_id) } }
+      }),
+    }
+  }
+
   // Возврат к начальному состоянию показа: пустые заявки, исходные остатки.
   function reset() {
     store.clear()
-    contract = createContract({ reference: product })
     seed()
+    contract = createContract({ reference: product })
     return { status: 'ok', claims: 0 }
   }
 
   return {
-    store, ledger, openClaim, runStep, spend, dossier, stateReport, packageOf, reset,
+    store, ledger, dossier, stateReport, packageOf,
+    openClaim: atomic(openClaim), runStep: atomic(runStep), spend: atomic(spend), reset: atomic(reset),
+    trace: claimId => trace(claimId),
     claims: () => store.all('claims'), sources: () => store.all('sources'), rules: () => nsaRules, products: () => products,
     schema: () => schema,
     wallets: () => store.all('wallets'), transfers: () => store.all('transfers'), batches: () => store.all('batches'),

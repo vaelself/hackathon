@@ -1,17 +1,49 @@
-// HTTP-сервер сервиса. Запуск: npm run api. Хранилище сохраняется в var/pole55-db.json.
-// Сервер слушает только 127.0.0.1 и отдаёт интерфейс с того же адреса, поэтому запросы с чужих страниц не разрешены.
+// HTTP-сервер сервиса. Запуск: npm run api.
+// Хранилище: SQLite в var/pole55.db (Node.js 22.5+), иначе снимок в var/pole55-db.json, с ключом --memory — только память.
+// Интерфейс отдаётся с того же адреса, поэтому запросы с чужих страниц не разрешены.
+// POLE55_KEY — ключ для изменений. Если он задан, заявки и покупки принимаются только с заголовком x-pole55-key;
+// без ключа страница работает в своей песочнице внутри браузера и общую базу не трогает.
 import { createServer } from 'node:http'
+import { timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createService } from '../service/claims.js'
 import { handle, routes } from '../service/api.js'
 import { loadDatasets } from './datasets.js'
+import { schema } from '../service/schema.js'
 
-export function start({ port = 5525, file = null } = {}) {
-  const snapshot = file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined
-  const service = createService(loadDatasets(), snapshot)
+export async function openStore(db) {
+  if (!db) return null
+  if (db !== ':memory:') mkdirSync(dirname(db), { recursive: true })
+  const { createSqliteStore } = await import('./sqlite-store.js')
+  return createSqliteStore(schema, db)
+}
+
+export async function start({ port = 5525, host = '127.0.0.1', file = null, db = null, key = '', postsPerMinute = 120 } = {}) {
+  const store = await openStore(db)
+  const snapshot = !store && file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined
+  const service = createService(loadDatasets(), snapshot, { store: store ?? undefined })
+  const persist = !store && file
   const page = new URL('../pole55.html', import.meta.url)
+
+  const allowed = request => {
+    if (!key) return true
+    const given = Buffer.from(String(request.headers['x-pole55-key'] ?? ''))
+    const wanted = Buffer.from(key)
+    return given.length === wanted.length && timingSafeEqual(given, wanted)
+  }
+  // Ограничение частоты изменений с одного адреса: случайный перебор или зацикленный скрипт не забьют базу.
+  const hits = new Map()
+  function tooOften(request) {
+    const ip = request.socket.remoteAddress ?? ''
+    const now = Date.now()
+    const recent = (hits.get(ip) ?? []).filter(time => now - time < 60000)
+    recent.push(now)
+    hits.set(ip, recent)
+    if (hits.size > 5000) hits.clear()
+    return recent.length > postsPerMinute
+  }
 
   // Снимок пишется во временный файл и переименовывается: обрыв записи не портит базу.
   function save() {
@@ -34,8 +66,13 @@ export function start({ port = 5525, file = null } = {}) {
     if (request.method === 'GET' && (path === '/' || path === '/pole55.html')) return send(200, readFileSync(page), 'text/html; charset=utf-8')
     if (request.method === 'GET' && path === '/favicon.ico') return send(204, '')
     if (request.method === 'GET' && path === '/api') return send(200, routes.map(([method, route, about]) => ({ method, route, about })))
+    if (request.method === 'GET' && path === '/api/health') {
+      return send(200, { ...handle(service, 'GET', path).body, storage: store ? 'sqlite' : persist ? 'json' : 'memory', writable: allowed(request) })
+    }
     let body = {}
     if (request.method === 'POST') {
+      if (!allowed(request)) return send(403, { error: 'Изменения в общей базе доступны по ссылке с ключом. Без ключа страница работает в своей песочнице' })
+      if (tooOften(request)) return send(429, { error: 'Слишком много изменений за минуту, подождите' })
       // Только JSON: форма или текст с чужой страницы не пройдут без предварительного запроса, а его сервер не разрешает.
       if (!/^application\/json\b/i.test(request.headers['content-type'] ?? '')) {
         return send(415, { error: 'Тело запроса передаётся с заголовком content-type: application/json' })
@@ -52,7 +89,7 @@ export function start({ port = 5525, file = null } = {}) {
       }
     }
     const result = handle(service, request.method, path, body)
-    if (file && request.method === 'POST' && result.status < 400) save()
+    if (persist && request.method === 'POST' && result.status < 400) save()
     send(result.status, result.body)
   }
 
@@ -62,14 +99,22 @@ export function start({ port = 5525, file = null } = {}) {
       response.end(JSON.stringify({ error: 'Внутренняя ошибка сервиса' }))
     })
   })
-  server.listen(port, '127.0.0.1')
-  return { server, service }
+  server.listen(port, host)
+  server.on('close', () => store?.close())
+  return { server, service, store }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT) || 5525
+  const host = process.env.HOST || '127.0.0.1'
+  const argument = name => { const index = process.argv.indexOf(name); return index > 0 ? process.argv[index + 1] : null }
   const memory = process.argv.includes('--memory')
-  start({ port, file: memory ? null : new URL('../var/pole55-db.json', import.meta.url).pathname })
-  console.log('Поле 55 · сервис http://127.0.0.1:' + port + '/ · маршруты http://127.0.0.1:' + port + '/api' +
-    (memory ? ' · без сохранения' : ' · база var/pole55-db.json'))
+  let sqlite = true
+  try { await import('node:sqlite') } catch { sqlite = false }
+  const db = memory ? null : argument('--db') ?? process.env.POLE55_DB ?? (sqlite ? new URL('../var/pole55.db', import.meta.url).pathname : null)
+  const file = memory || db ? null : new URL('../var/pole55-db.json', import.meta.url).pathname
+  const { server } = await start({ port, host, db, file, key: process.env.POLE55_KEY ?? '' })
+  server.on('listening', () => console.log('Поле 55 · сервис http://' + host + ':' + port + '/ · маршруты /api · ' +
+    (db ? 'база SQLite ' + db : file ? 'снимок ' + file : 'без сохранения') + (process.env.POLE55_KEY ? ' · изменения по ключу' : '')))
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.close(() => process.exit(0)))
 }

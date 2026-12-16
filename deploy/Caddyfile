@@ -1,0 +1,10 @@
+# Caddy принимает запросы снаружи и передаёт их сервису. Для домена сертификат HTTPS выпускается сам.
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "no-referrer"
+	}
+	reverse_proxy app:5525
+}

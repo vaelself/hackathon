@@ -1,0 +1,9 @@
+.git
+node_modules
+solidity/node_modules
+var
+output
+web
+tests
+*.log
+.env

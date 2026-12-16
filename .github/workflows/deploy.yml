@@ -1,0 +1,35 @@
+# Выкладка на сервер после зелёной проверки ветки main.
+# Секреты репозитория: DEPLOY_HOST (адрес сервера), DEPLOY_USER (пользователь, по умолчанию root),
+# DEPLOY_SSH_KEY (закрытый ключ SSH), DEPLOY_KNOWN_HOSTS (необязательно: строка known_hosts сервера).
+# Пока секретов нет, выкладка пропускается. Сервер готовится один раз скриптом deploy/install.sh.
+name: Выкладка на сервер
+on:
+  workflow_run:
+    workflows: ["Проверка кейса 24"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: deploy
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+    steps:
+      - name: Секреты не заданы, выкладка пропущена
+        if: env.DEPLOY_HOST == ''
+        run: echo "Добавьте секреты DEPLOY_HOST и DEPLOY_SSH_KEY, чтобы main выкладывался на сервер"
+      - name: Обновить сервис на сервере
+        if: env.DEPLOY_HOST != ''
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else ssh-keyscan -H "$DEPLOY_HOST" > ~/.ssh/known_hosts 2>/dev/null; fi
+          ssh -i ~/.ssh/deploy -o BatchMode=yes "${DEPLOY_USER:-root}@$DEPLOY_HOST" 'sudo bash /opt/pole55/deploy/update.sh'

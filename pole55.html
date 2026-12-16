@@ -3004,6 +3004,7 @@ __modules["service/store.js"] = (() => {
 function createStore(schema, snapshot) {
   const tables = Object.fromEntries(Object.keys(schema).map(name => [name, new Map()]))
   const counters = {}
+  let depth = 0
 
   function validate(table, row) {
     const definition = schema[table]
@@ -3020,8 +3021,9 @@ function createStore(schema, snapshot) {
   }
 
   const api = {
+    // Следующий номер не меньше уже занятого: снимок без счётчиков не даст повторов.
     nextId(table, prefix) {
-      counters[table] = (counters[table] ?? 0) + 1
+      counters[table] = Math.max(counters[table] ?? 0, lastNumber([...tables[table].keys()], prefix)) + 1
       return prefix + '-' + String(counters[table]).padStart(4, '0')
     },
     insert(table, row) {
@@ -3043,6 +3045,23 @@ function createStore(schema, snapshot) {
     all: table => [...tables[table].values()].map(row => structuredClone(row)),
     find: (table, test) => [...tables[table].values()].filter(test).map(row => structuredClone(row)),
     count: table => tables[table].size,
+    // Всё или ничего: при ошибке внутри fn хранилище возвращается к состоянию до вызова.
+    transaction(fn) {
+      if (depth > 0) return fn()
+      const before = api.snapshot()
+      depth++
+      try {
+        return fn()
+      } catch (error) {
+        for (const rows of Object.values(tables)) rows.clear()
+        for (const key of Object.keys(counters)) delete counters[key]
+        Object.assign(counters, before.counters)
+        for (const [name, rows] of Object.entries(before.tables)) for (const row of rows) tables[name].set(row.id, row)
+        throw error
+      } finally {
+        depth--
+      }
+    },
     clear() {
       for (const rows of Object.values(tables)) rows.clear()
       for (const key of Object.keys(counters)) delete counters[key]
@@ -3058,14 +3077,27 @@ function createStore(schema, snapshot) {
   return api
 }
 
-return { createStore }
+// Наибольший номер среди ключей вида ПРЕФИКС-0001.
+function lastNumber(ids, prefix) {
+  let max = 0
+  for (const id of ids) {
+    if (id.startsWith(prefix + '-')) {
+      const number = Number(id.slice(prefix.length + 1))
+      if (Number.isInteger(number) && number > max) max = number
+    }
+  }
+  return max
+}
+
+return { createStore, lastNumber }
 })()
 __modules["service/schema.js"] = (() => {
 // Таблицы сервиса. Тот же состав описан на SQL в docs/schema.sql; тест сверяет оба описания.
 // Запись «имя: таблица» в refs — внешний ключ на первичный ключ id другой таблицы.
+// json — столбцы со списком или объектом (в SQL хранятся текстом JSON), bool — признаки да или нет (в SQL 0 и 1).
 const schema = {
   sources: { columns: ['id', 'system', 'owner', 'access', 'mode', 'holds'], refs: {} },
-  farms: { columns: ['id', 'name', 'region', 'district', 'simulated'], refs: {} },
+  farms: { columns: ['id', 'name', 'region', 'district', 'simulated'], refs: {}, bool: ['simulated'] },
   fields: { columns: ['id', 'farm_id', 'source_id', 'cadastral', 'crop', 'area_ha', 'region', 'district'],
     refs: { farm_id: 'farms', source_id: 'sources' } },
   policies: { columns: ['id', 'farm_id', 'field_id', 'source_id', 'insurer', 'program', 'risk', 'issued_at', 'start_date',
@@ -3074,12 +3106,14 @@ const schema = {
   claims: { columns: ['id', 'policy_id', 'event_id', 'event_date', 'risk', 'known_at', 'reported_at', 'status', 'opened_at'],
     refs: { policy_id: 'policies' } },
   documents: { columns: ['id', 'claim_id', 'source_id', 'condition', 'external_id', 'issuer', 'method', 'doc_date',
-    'status', 'finding', 'url', 'simulated', 'payload', 'payload_hash'], refs: { claim_id: 'claims', source_id: 'sources' } },
-  checks: { columns: ['id', 'claim_id', 'step', 'source_ids', 'result', 'note', 'at'], refs: { claim_id: 'claims' } },
+    'status', 'finding', 'url', 'simulated', 'payload', 'payload_hash'], refs: { claim_id: 'claims', source_id: 'sources' },
+  json: ['payload'], bool: ['simulated'] },
+  checks: { columns: ['id', 'claim_id', 'step', 'source_ids', 'result', 'note', 'at'], refs: { claim_id: 'claims' }, json: ['source_ids'] },
   decisions: { columns: ['id', 'claim_id', 'after_step', 'decision', 'state', 'rule', 'amount_kopecks',
-    'independent_count', 'reasons', 'missing', 'at'], refs: { claim_id: 'claims' } },
+    'independent_count', 'reasons', 'missing', 'at'], refs: { claim_id: 'claims' }, json: ['reasons', 'missing'] },
   wallets: { columns: ['id', 'owner', 'kind', 'balance_kopecks'], refs: {} },
-  sellers: { columns: ['id', 'name', 'wallet_id', 'categories', 'simulated'], refs: { wallet_id: 'wallets' } },
+  sellers: { columns: ['id', 'name', 'wallet_id', 'categories', 'simulated'], refs: { wallet_id: 'wallets' },
+    json: ['categories'], bool: ['simulated'] },
   batches: { columns: ['id', 'source_id', 'seller_id', 'category', 'product', 'used_by_transfer'],
     refs: { source_id: 'sources', seller_id: 'sellers' } },
   transfers: { columns: ['id', 'seq', 'from_wallet', 'to_wallet', 'amount_kopecks', 'purpose', 'category',
@@ -3762,15 +3796,31 @@ function needDate(value, name) {
 }
 
 // datasets — выгрузки источников: карточка события, погода, сцены, акты, учебный полис.
-function createService(datasets, snapshot) {
-  const store = createStore(schema, snapshot)
+// store — готовое хранилище (например, SQLite на сервере). Без него хранилище создаётся в памяти из снимка.
+function createService(datasets, snapshot, { store: given } = {}) {
+  const store = given ?? createStore(schema, snapshot)
   const ledger = createLedger(store, { categories: targetRules.categories })
   let contract = createContract({ reference: product })
   const act = Object.entries(reference.acts)[0]
 
-  if (!snapshot) seed()
+  if (store.count('sources') === 0) store.transaction(seed)
   // После перезапуска память контракта восстанавливается из базы: заявки подаются заново в прежнем порядке.
-  else for (const claim of store.all('claims')) contract.submit(packageOf(claim.id))
+  else replay()
+
+  function replay() {
+    contract = createContract({ reference: product })
+    for (const claim of store.all('claims')) contract.submit(packageOf(claim.id))
+  }
+
+  // Запрос на запись выполняется целиком или не выполняется. При откате память контракта собирается заново из базы.
+  const atomic = fn => (...args) => {
+    try {
+      return store.transaction(() => fn(...args))
+    } catch (error) {
+      replay()
+      throw error
+    }
+  }
 
   function seed() {
     for (const source of sources) store.insert('sources', source)
@@ -4019,16 +4069,42 @@ function createService(datasets, snapshot) {
     return year
   }
 
+  // След заявки через все связанные таблицы: от акта о ЧС и полиса до перевода и оплаченной партии.
+  function trace(claimId) {
+    const claim = store.get('claims', claimId)
+    if (!claim) throw fail(404, 'Заявка ' + claimId + ' не найдена')
+    const policy = store.get('policies', claim.policy_id)
+    const field = store.get('fields', policy.field_id)
+    const transfers = store.find('transfers', row => row.claim_id === claimId)
+    const sourceName = id => store.get('sources', id)?.system ?? id
+    return {
+      claim: { id: claim.id, status: claim.status, event_date: claim.event_date },
+      policy: { id: policy.id, source: sourceName(policy.source_id), sum_kopecks: policy.sum_kopecks, subsidy_kopecks: policy.subsidy_kopecks },
+      field: { id: field.id, area_ha: field.area_ha, district: field.district, farm: store.get('farms', field.farm_id).name },
+      documents: store.find('documents', row => row.claim_id === claimId)
+        .map(row => ({ id: row.id, source: sourceName(row.source_id), mode: store.get('sources', row.source_id)?.mode, status: row.status, finding: row.finding })),
+      decision: store.find('decisions', row => row.claim_id === claimId).at(-1) ?? null,
+      transfers: transfers.map(row => {
+        const batch = row.batch_id ? store.get('batches', row.batch_id) : null
+        return { id: row.id, from: store.get('wallets', row.from_wallet).owner, to: store.get('wallets', row.to_wallet).owner,
+          amount_kopecks: row.amount_kopecks, category: row.category, hash: row.hash,
+          batch: batch && { id: batch.id, product: batch.product, system: sourceName(batch.source_id) } }
+      }),
+    }
+  }
+
   // Возврат к начальному состоянию показа: пустые заявки, исходные остатки.
   function reset() {
     store.clear()
-    contract = createContract({ reference: product })
     seed()
+    contract = createContract({ reference: product })
     return { status: 'ok', claims: 0 }
   }
 
   return {
-    store, ledger, openClaim, runStep, spend, dossier, stateReport, packageOf, reset,
+    store, ledger, dossier, stateReport, packageOf,
+    openClaim: atomic(openClaim), runStep: atomic(runStep), spend: atomic(spend), reset: atomic(reset),
+    trace: claimId => trace(claimId),
     claims: () => store.all('claims'), sources: () => store.all('sources'), rules: () => nsaRules, products: () => products,
     schema: () => schema,
     wallets: () => store.all('wallets'), transfers: () => store.all('transfers'), batches: () => store.all('batches'),
@@ -4061,6 +4137,7 @@ const routes = [
   ['GET', '/api/claims/:id', 'Досье заявки: шаги, документы, решения, переводы'],
   ['POST', '/api/claims/:id/steps/:step', 'Выполнить шаг: acts, policy, monitoring, survey'],
   ['GET', '/api/claims/:id/package', 'Пакет заявки в формате контракта'],
+  ['GET', '/api/claims/:id/trace', 'След заявки через связанные таблицы: акт, полис, поле, документы, решение, переводы, партии'],
   ['POST', '/api/claims/:id/spend', 'Покупка с целевого кошелька: sellerId, category, amountKopecks, batchId'],
   ['GET', '/api/wallets', 'Кошельки цифрового рубля'],
   ['GET', '/api/ledger', 'Переводы и сверка цепочки хэшей'],
@@ -4098,6 +4175,7 @@ function handle(service, method, path, body = {}) {
     if (is('GET', 'api', 'claims', ':id')) return ok(service.dossier(parts[2]))
     if (is('POST', 'api', 'claims', ':id', 'steps', ':step')) return ok(service.runStep(parts[2], parts[4], body))
     if (is('GET', 'api', 'claims', ':id', 'package')) return ok(service.packageOf(parts[2]))
+    if (is('GET', 'api', 'claims', ':id', 'trace')) return ok(service.trace(parts[2]))
     if (is('POST', 'api', 'claims', ':id', 'spend')) return ok(service.spend(parts[2], body))
     if (is('GET', 'api', 'wallets')) return ok(service.wallets())
     if (is('GET', 'api', 'ledger')) return ok({ transfers: service.transfers(), chain: service.ledger.verify() })
@@ -4148,13 +4226,23 @@ function createClient() {
   let service = null
   let ready = null
 
+  // Ключ для изменений приходит в ссылке (?key=…) и хранится до закрытия вкладки.
+  let key = ''
+  try {
+    const fromLink = new URLSearchParams(location.search).get('key')
+    if (fromLink) sessionStorage.setItem('pole55-key', fromLink)
+    key = sessionStorage.getItem('pole55-key') ?? ''
+  } catch { /* хранилище вкладки недоступно: ключа нет */ }
+
   // Проверка сервера выполняется один раз и только когда страница открыта по HTTP.
+  // Если сервер не принимает изменения от этой вкладки, страница работает в своей песочнице и общую базу не трогает.
   function init() {
     ready ??= (async () => {
       if (location.protocol === 'http:' || location.protocol === 'https:') {
         try {
-          const response = await fetch('api/health', { cache: 'no-store' })
-          if (response.ok && (await response.json()).status === 'ok') mode = 'http'
+          const response = await fetch('api/health', { cache: 'no-store', headers: key ? { 'x-pole55-key': key } : {} })
+          const health = response.ok ? await response.json() : null
+          if (health?.status === 'ok' && health.writable !== false) mode = 'http'
         } catch { /* сервера нет: остаёмся на встроенных данных */ }
       }
       return mode
@@ -4165,8 +4253,8 @@ function createClient() {
   async function call(method, path, body) {
     await init()
     if (mode === 'http') {
-      const response = await fetch(path.replace(/^\//, ''), { method, cache: 'no-store',
-        headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })
+      const headers = { ...(body ? { 'content-type': 'application/json' } : {}), ...(key ? { 'x-pole55-key': key } : {}) }
+      const response = await fetch(path.replace(/^\//, ''), { method, cache: 'no-store', headers, body: body ? JSON.stringify(body) : undefined })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error ?? 'Сервис ответил кодом ' + response.status)
       return data
