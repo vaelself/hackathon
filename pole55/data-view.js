@@ -179,63 +179,97 @@ const verdicts = {
   no_signal: 'Источники не видят засухи. Ущерб на поле устанавливает только выезд',
 }
 
+const groups = [
+  { ids: ['hydromet', 'era5', 'spei', 'stations', 'weather'], key: 'event', title: 'Была ли засуха как явление', about: 'о погоде и почве', what: 'засуху', none: 'засуху' },
+  { ids: ['modis', 'satellite'], key: 'damage', title: 'Видна ли гибель посевов', about: 'о растительности', what: 'гибель', none: 'гибель' },
+]
+
 function verdictCard(monitoring, system) {
-  const { scene, vegetation, votes, year } = monitoring
-  const count = key => votes.filter(vote => vote.says === key).length
-  const base = vegetation.baselineYears
-  const span26 = base[1] - base[0] + 1
+  const { scene, vegetation, votes, year, event, damage } = monitoring
+  const sourcesWord = ['источник', 'источника', 'источников']
+  // После «из N» слово стоит в родительном падеже.
+  const outOf = count => count === 1 ? 'источника' : 'источников'
+  const vote = item => {
+    const [text, tone] = says[item.says] ?? [item.says, 'mute']
+    return h('li', { class: 'dv-vote tone-' + tone },
+      h('span', { class: 'dv-says' }, icon(item.says), text),
+      h('strong', {}, system(item.source)),
+      h('p', {}, item.text))
+  }
+  const grouped = groups.map(group => ({ ...group, votes: votes.filter(item => group.ids.includes(item.source)), count: monitoring[group.key] }))
+  const rest = votes.filter(item => !groups.some(group => group.ids.includes(item.source)))
   const moral = [
-    scene.drop
-      ? 'Сравнение двух сезонов Sentinel-2 показывает спад: с ' + date(scene.from) + ' по ' + date(scene.to) + ' ' + year +
-        ' года медиана NDVI изменилась на ' + signed(scene.change) + ', годом раньше — на ' + signed(scene.lastChange) + '.'
-      : 'Sentinel-2 не показывает спада относительно прошлого сезона: ' + signed(scene.change) + ' против ' + signed(scene.lastChange) + ' годом раньше.',
-    'Но ряд MODIS за ' + span26 + ' ' + plural(span26, yearsWord) + ' (' + base.join('–') + ') показывает, что спад с июня по август обычен: в среднем ' +
-      signed(vegetation.normalChange) + ', посевы созревают. В ' + vegetation.yearsWithDeeperDrop + ' из ' + vegetation.changeYears +
-      ' прежних лет он был глубже, чем в ' + year + '-м (' + signed(vegetation.change) + ').',
-    vegetation.anomaly
-      ? 'Август ' + year + ' аномально низкий: ' + comma(vegetation.august, 3) + ' при среднем ' + comma(vegetation.normalAugust, 3) + ' (' + signed(vegetation.z, 2) + ' σ).'
-      : 'Август ' + year + ' не ниже нормы: ' + comma(vegetation.august, 3) + ' при среднем ' + comma(vegetation.normalAugust, 3) + ' (' + signed(vegetation.z, 2) +
-        ' σ, ' + vegetation.rank + '-е место из ' + vegetation.rankOf + ' от самого низкого).',
-    'Поэтому спутник не доказывает ущерб: запись мониторинга остаётся неподтверждённой, и контракт не принимает её как подтверждение.',
+    'Это два разных условия контракта.',
+    'Засуха как явление — условие U1: её подтверждают ' + event.confirmed + ' из ' + event.of + ' ' + outOf(event.of) + ' о погоде и почве.',
+    'Ущерб на конкретном поле — условие U3: ' + (damage.confirmed === 0
+      ? 'дистанционно он не подтверждается.'
+      : 'его подтверждают ' + damage.confirmed + ' из ' + damage.of + ' ' + outOf(damage.of) + ' о растительности.'),
+    'Август ' + year + ' по MODIS ' + (vegetation.anomaly ? 'аномально низкий' : 'не ниже нормы') + ': ' + comma(vegetation.august, 3) + ' при среднем ' +
+      comma(vegetation.normalAugust, 3) + ' (' + signed(vegetation.z, 2) + ' σ), а спад с июня был глубже в ' + vegetation.yearsWithDeeperDrop + ' из ' +
+      vegetation.changeYears + ' прежних лет.',
+    'Sentinel-2 показывает ' + signed(scene.change) + ' с ' + date(scene.from) + ' по ' + date(scene.to) + ' против ' + signed(scene.lastChange) +
+      ' годом раньше, но сравнение всего двух сезонов ненадёжно: его меняет и смена культуры.',
+    'Поэтому запись мониторинга не засчитывается как подтверждение ущерба, и нужен акт обследования.',
   ]
   return h('section', { class: 'dv-hero tone-' + (monitoring.verdict === 'mixed' ? 'wait' : monitoring.verdict === 'signal' ? 'pay' : 'mute') },
-    h('p', { class: 'dv-eyebrow' }, 'Дистанционный мониторинг сезона ' + year + ', ' + votes.length + ' ' +
-      plural(votes.length, ['независимый источник', 'независимых источника', 'независимых источников'])),
+    h('p', { class: 'dv-eyebrow' }, 'Дистанционный мониторинг сезона ' + year + ', ' + votes.length + ' ' + plural(votes.length, sourcesWord)),
     h('h1', {}, verdicts[monitoring.verdict] ?? monitoring.verdict),
     h('p', { class: 'dv-hero-lead' }, 'Платить по этим данным без выезда нельзя. Мониторинг не заменяет акт обследования: он показывает, насколько срочно нужен выезд. ' +
-      'Подтверждают засуху: ' + count('yes') + ', частично: ' + count('partly') + ', не подтверждают: ' + count('no') + '.'),
-    h('ul', { class: 'dv-votes' }, votes.map(vote => {
-      const [text, tone] = says[vote.says] ?? [vote.says, 'mute']
-      return h('li', { class: 'dv-vote tone-' + tone },
-        h('span', { class: 'dv-says' }, icon(vote.says), text),
-        h('strong', {}, system(vote.source)),
-        h('p', {}, vote.text))
-    })),
+      'У данных два разных вопроса, и сезон ' + year + ' отвечает на них по-разному.'),
+    h('div', { class: 'dv-questions' }, grouped.map(group => h('section', { class: 'dv-question is-' + group.key },
+      h('h2', {}, group.title),
+      h('p', { class: 'dv-answer' }, h('strong', {}, group.count.confirmed + ' из ' + group.count.of),
+        h('span', {}, outOf(group.count.of) + ' ' + group.about + (group.count.confirmed === 0
+          ? ': ' + group.none + ' не показывает ни один'
+          : ' ' + plural(group.count.confirmed, ['подтверждает', 'подтверждают', 'подтверждают']) + ' ' + group.what))),
+      h('ul', { class: 'dv-votes' }, group.votes.map(vote))))),
+    rest.length ? h('ul', { class: 'dv-votes' }, rest.map(vote)) : null,
     h('p', { class: 'dv-moral' }, moral.join(' ')))
 }
 
+const rainKinds = { reanalysis: 'реанализ', 'gauge-grid': 'анализ по осадкомерам', station: 'метеостанция' }
+// Шкала календаря дождей: границы ступеней в миллиметрах за сутки.
+const rainSteps = [1, 5, 15]
+const seasonDays = year => [[6, 30], [7, 31]].flatMap(([month, length]) => Array.from({ length }, (_, index) =>
+  year + '-' + String(month).padStart(2, '0') + '-' + String(index + 1).padStart(2, '0')))
+
+function rainCalendar(rain, hydromet, year) {
+  const days = seasonDays(year)
+  const cols = { gridTemplateColumns: 'repeat(' + days.length + ', minmax(0, 1fr))' }
+  const dry = iso => iso >= hydromet.from && iso <= hydromet.verifiedThrough
+  const row = (name, cells, label) => h('div', { class: 'dv-cal-row', role: label ? 'img' : null, 'aria-label': label ?? null, 'aria-hidden': label ? null : 'true' },
+    h('span', { class: 'dv-cal-name' }, name), h('div', { class: 'dv-cal-days', style: cols }, cells))
+  const rows = rain.sources.filter(source => source.strip).map(source => {
+    const wet = source.strip.filter(value => value !== null && value >= rainSteps[1]).length
+    const gaps = source.strip.filter(value => value === null).length
+    return row(source.name, days.map((iso, index) => {
+      const value = source.strip[index]
+      const step = value === null ? 'is-none' : 'is-step' + rainSteps.filter(limit => value >= limit).length
+      return h('i', { class: 'dv-cal-day ' + step + (dry(iso) ? ' is-drought' : '') + (iso.endsWith('-01') ? ' is-first' : ''),
+        title: source.name + ', ' + date(iso) + ': ' + (value === null ? 'нет данных' : comma(value, 1) + ' мм') })
+    }), source.name + ': дней с осадками от ' + rainSteps[1] + ' мм — ' + wet + (gaps ? ', суток без данных — ' + gaps : ''))
+  })
+  const ticks = row('', days.map(iso => h('span', { class: 'dv-cal-tick' }, [1, 10, 20].includes(Number(iso.slice(8))) ? Number(iso.slice(8)) : null)))
+  const months = h('div', { class: 'dv-cal-row', 'aria-hidden': 'true' }, h('span', { class: 'dv-cal-name' }),
+    h('div', { class: 'dv-cal-months' }, h('span', { style: { flex: 30 } }, 'Июнь'), h('span', { style: { flex: 31 } }, 'Июль')))
+  return h('div', { class: 'dv-cal' }, rows, ticks, months)
+}
+
 function rainCard(monitoring) {
-  const { weather, hydromet, year } = monitoring
+  const { weather, hydromet, rain, year } = monitoring
   const { season } = weather
   const base = weather.baselineYears.join('–')
   const inDrought = season.rainDays.filter(day => day.date >= hydromet.from && day.date <= hydromet.verifiedThrough)
-  const months = [[6, 'Июнь', 30], [7, 'Июль', 31]]
-  const days = months.flatMap(([month, , length]) => Array.from({ length }, (_, index) =>
-    year + '-' + String(month).padStart(2, '0') + '-' + String(index + 1).padStart(2, '0')))
-  const top = Math.max(...season.rainDays.map(day => day.mm), 1)
-  const ribbon = h('div', { class: 'dv-ribbon', role: 'img',
-    'aria-label': 'Дни с осадками больше 5 мм в июне и июле ' + year + ' года: ' + season.rainDays.map(day => date(day.date) + ' ' + comma(day.mm, 1) + ' мм').join(', ') },
-    h('div', { class: 'dv-ribbon-days', style: { gridTemplateColumns: 'repeat(' + days.length + ', minmax(0, 1fr))' } }, days.map(iso => {
-      const rain = season.rainDays.find(day => day.date === iso)
-      const dry = iso >= hydromet.from && iso <= hydromet.verifiedThrough
-      return h('span', { class: 'dv-day' + (dry ? ' is-drought' : '') + (iso.endsWith('-01') ? ' is-first' : ''),
-        title: date(iso) + (rain ? ': ' + comma(rain.mm, 1) + ' мм' : ': 5 мм и меньше') + (dry ? '. Период почвенной засухи по УГМС' : '') },
-      rain ? h('i', { style: { height: Math.max(8, rain.mm / top * 100) + '%' } }) : null)
-    })),
-    h('div', { class: 'dv-ribbon-ticks', 'aria-hidden': 'true', style: { gridTemplateColumns: 'repeat(' + days.length + ', minmax(0, 1fr))' } },
-      days.map(iso => h('span', {}, [1, 10, 20].includes(Number(iso.slice(8))) ? Number(iso.slice(8)) : null))),
-    h('div', { class: 'dv-ribbon-months', style: { gridTemplateColumns: months.map(([, , length]) => length + 'fr').join(' ') } },
-      months.map(([, name]) => h('span', {}, name))))
+  const kind = source => (rainKinds[source.kind] ?? source.kind) + (source.distanceKm ? ', ' + comma(source.distanceKm, 1) + ' км до участка' : ', в точке участка')
+  const amount = month => month.mm === null
+    ? h('span', { class: 'fine' }, 'нет данных, пропущено суток: ' + month.missing)
+    : [comma(month.mm, 1) + ' мм', month.missing ? h('span', { class: 'fine' }, ' пропущено суток: ' + month.missing) : null]
+  const share = (month, dry) => month.share === null
+    ? h('span', { class: 'fine' }, 'нормы нет, полных лет ' + month.normYears)
+    : [h('span', { title: 'Норма ' + comma(month.norm, 1) + ' мм, ' + month.rank + '-е место из ' + month.rankOf + ', считая от самого сухого' }, month.share + ' %'),
+      dry ? h('span', { class: 'tag tone-wait dv-dry' }, 'суше 70 % нормы') : null]
+  const here = rain.sources.filter(source => !source.distanceKm && source.june.mm !== null).sort((a, b) => a.june.mm - b.june.mm)
+  const stations = rain.sources.filter(source => source.kind === 'station').sort((a, b) => a.distanceKm - b.distanceKm)
   const rows = [...weather.baseline, season]
   const precipitation = columns({
     label: 'Осадки июня–июля по годам, ' + rows[0].year + '–' + year + ', миллиметры',
@@ -249,14 +283,29 @@ function rainCard(monitoring) {
       title: row.year + ': ' + row.hotDays + ' ' + plural(row.hotDays, daysWord) + ' с максимумом выше 25 °C' })),
     height: 160, reference: { value: weather.hotDaysMaxBefore, label: 'прежний максимум: ' + weather.hotDaysMaxBefore },
   })
-  const answer = weather.precipitationShare >= 100
-    ? 'По реанализу — да, и больше обычного.'
-    : weather.signals.rainDeficit ? 'По реанализу — мало.' : 'По реанализу — меньше обычного, но дефицитом сервис это не считает.'
   return h('section', { class: 'card dv-card' },
     h('h2', {}, 'Были ли дожди'),
-    h('p', { class: 'lead' }, answer + ' За июнь–июль ' + year + ' года выпало ' + comma(season.precipitationMm, 1) + ' мм — ' +
-      weather.precipitationShare + ' % среднего за ' + base + ' годы. При этом ' +
-      (weather.signals.heat ? 'жарких дней больше, чем в любом прежнем сезоне ряда.' : 'жарких дней не больше прежнего максимума.')),
+    h('p', { class: 'lead' }, 'Смотря где и когда спрашивать. Июнь суше 70 % нормы в ' + rain.dryJune + ' из ' + rain.judged + ' рядов с нормой, ' +
+      (rain.dryJuly === 0 ? 'в июле дефицита нет ни в одном.' : 'в июле — в ' + rain.dryJuly + ' из ' + rain.judged + '.') +
+      ' Сумма за июнь и июль по MERRA-2 — ' + comma(season.precipitationMm, 1) + ' мм, ' + weather.precipitationShare + ' % среднего — скрывает сухой июнь: ' +
+      season.longestDrySpell + ' ' + plural(season.longestDrySpell, daysWord) + ' подряд без осадков больше 5 мм.'),
+    h('h3', {}, 'Осадки июня и июля по ' + rain.sources.length + ' рядам'),
+    h('div', { class: 'dv-scroll' }, table(
+      [['Источник'], ['Тип и расстояние'], ['Июнь'], ['Июнь, доля нормы 1991–2020'], ['Июль'], ['Июль, доля нормы 1991–2020']],
+      rain.sources.map(source => [h('strong', {}, source.name), kind(source), amount(source.june), share(source.june, source.dryJune),
+        amount(source.july), share(source.july, source.dryJuly)]), 'dv-rain-table')),
+    here.length > 1 ? h('p', { class: 'fine' }, 'Ряды расходятся даже в точке участка: июнь — от ' + comma(here[0].june.mm, 1) + ' мм (' + here[0].name + ') до ' +
+      comma(here.at(-1).june.mm, 1) + ' мм (' + here.at(-1).name + ').' + (stations.length ? ' Ближайшая метеостанция с данными ' + year + ' года — ' +
+        stations[0].name.replace(/^Метеостанция\s+/, '') + ', ' + comma(stations[0].distanceKm, 1) + ' км.' : '') +
+      ' У коротких рядов полных лет за 1991–2020 не хватает, поэтому нормы и вывода по ним нет.') : null,
+    h('h3', {}, 'Календарь дождей: июнь и июль ' + year + ' по дням'),
+    rainCalendar(rain, hydromet, year),
+    legend(['is-step0', 'меньше ' + rainSteps[0] + ' мм'], ['is-step1', rainSteps[0] + '–' + rainSteps[1] + ' мм'], ['is-step2', rainSteps[1] + '–' + rainSteps[2] + ' мм'],
+      ['is-step3', 'от ' + rainSteps[2] + ' мм за сутки'], ['is-none', 'нет данных'], ['is-drought', 'почвенная засуха по УГМС, ' + span(hydromet.from, hydromet.verifiedThrough)]),
+    h('p', { class: 'dv-caveat' }, 'Реанализы MERRA-2 и ERA5 — расчёт по ячейке сетки, NOAA CPC — анализ по наземным осадкомерам, станции стоят в десятках километров от участка. ' +
+      'Ни один ряд не измеряет осадки на поле. Обь-Иртышское УГМС по наблюдениям станций фиксирует явление «' + hydromet.hazard.toLowerCase() + '» в районе с ' +
+      date(hydromet.from) + '.'),
+    h('h3', {}, 'Многолетний фон по MERRA-2, ' + base),
     h('div', { class: 'dv-split' },
       h('div', { class: 'dv-stack' },
         h('div', { class: 'dv-stats' },
@@ -264,26 +313,156 @@ function rainCard(monitoring) {
           stat('Жарких дней, выше 25 °C', String(season.hotDays), 'прежний максимум ' + weather.hotDaysMaxBefore + ' за ' + base),
           stat('ГТК Селянинова', comma(season.htc, 2), '10 × осадки / сумма температур за дни теплее 10 °C'),
           stat('Влажность верхнего слоя почвы', comma(season.soilWetness, 3), weather.soilRank + '-е место из ' + weather.soilRankOf + ', считая от самого сухого года')),
-        h('h3', {}, 'Дни с осадками больше 5 мм'),
-        ribbon,
-        legend(['is-rain', 'осадки больше 5 мм за сутки'], ['is-drought', 'почвенная засуха по УГМС, ' + span(hydromet.from, hydromet.verifiedThrough)]),
-        h('ul', { class: 'dv-chips' }, season.rainDays.map(day => h('li', {}, date(day.date) + ' — ', h('b', {}, comma(day.mm, 1) + ' мм')))),
-        h('p', { class: 'fine' }, 'Таких дней ' + season.rainDays.length + ', из них ' + inDrought.length + ' — внутри периода засухи по УГМС. ' +
-          'Самый длинный отрезок без таких осадков — ' + season.longestDrySpell + ' ' + plural(season.longestDrySpell, daysWord) + '.')),
+        h('p', { class: 'fine' }, 'Дней с осадками больше 5 мм — ' + season.rainDays.length + ', из них ' + inDrought.length + ' внутри периода засухи по УГМС. ' +
+          'Самый длинный отрезок без таких осадков — ' + season.longestDrySpell + ' ' + plural(season.longestDrySpell, daysWord) + '. ' +
+          (weather.signals.heat ? 'Жарких дней больше, чем в любом прежнем сезоне ряда.' : 'Жарких дней не больше прежнего максимума.')),
+        h('details', { class: 'dv-details' },
+          h('summary', {}, 'Таблица по годам, ' + rows.length + ' ' + plural(rows.length, ['сезон', 'сезона', 'сезонов'])),
+          h('div', { class: 'dv-scroll is-tall' }, table(
+            [['Год'], ['Осадки, мм', 'num'], ['Жарких дней', 'num'], ['ГТК', 'num'], ['Влажность почвы', 'num'], ['Дней с осадками больше 5 мм', 'num'], ['Без таких осадков, дней подряд', 'num']],
+            [...rows].reverse().map(row => ({ cls: row.year === year ? 'is-case' : null, cells: [row.year, comma(row.precipitationMm, 1), row.hotDays,
+              comma(row.htc, 2), comma(row.soilWetness, 3), row.rainDays.length, row.longestDrySpell] })), 'is-plain')))),
       h('div', { class: 'dv-stack' },
         h('h3', {}, 'Осадки июня–июля по годам, мм'), precipitation,
         legend(['is-now', year + ' год'], ['is-rest', 'прежние годы'], ['is-ref', 'среднее за ' + base + ': ' + comma(weather.normalPrecipitation, 1) + ' мм']),
         h('h3', {}, 'Жаркие дни июня–июля по годам, максимум выше 25 °C'), hot,
-        legend(['is-now', year + ' год'], ['is-rest', 'прежние годы'], ['is-ref', 'прежний максимум: ' + weather.hotDaysMaxBefore + ' ' + plural(weather.hotDaysMaxBefore, daysWord)]))),
-    h('p', { class: 'dv-caveat' }, 'Это реанализ MERRA-2 из NASA POWER: расчётная ячейка около 50 км, а не осадкомер станции. ' +
-      'Обь-Иртышское УГМС по наблюдениям станций фиксирует явление «' + hydromet.hazard.toLowerCase() + '» в районе с ' + date(hydromet.from) +
-      '. Расхождение двух источников — причина, по которой решение не принимается без выезда.'),
+        legend(['is-now', year + ' год'], ['is-rest', 'прежние годы'], ['is-ref', 'прежний максимум: ' + weather.hotDaysMaxBefore + ' ' + plural(weather.hotDaysMaxBefore, daysWord)]))))
+}
+
+const monthNames = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь']
+// Округление как в сервисе: 0,045 показывается как 0,05, а не 0,04.
+const rounded = (value, digits) => Math.round(value * 10 ** digits) / 10 ** digits
+const speiText = value => signed(rounded(value, 2), 2)
+const speiLevels = { severe: 'сильная засуха', moderate: 'умеренная засуха', none: 'засухи нет' }
+// Пороги шкалы индекса: от −1 — умеренная засуха, от −1,5 — сильная.
+const speiLimits = [[-1, 'умеренная засуха'], [-1.5, 'сильная засуха']]
+
+function speiChart(months) {
+  return plot('Индекс засухи SPEI по месяцам: ' + months.map(row => monthNames[Number(row.month.slice(5)) - 1] + ' ' + speiText(row.spei1)).join(', '), 220, (svg, width, height) => {
+    const pad = { left: 36, right: 8, top: 14, bottom: 24 }
+    const reach = Math.max(2, Math.ceil(Math.max(...months.flatMap(row => [Math.abs(row.spei1), Math.abs(row.spei3)])) * 2) / 2)
+    const y = value => pad.top + (reach - value) / (2 * reach) * (height - pad.top - pad.bottom)
+    const slot = (width - pad.left - pad.right) / months.length
+    const bar = Math.min(24, slot / 4)
+    for (let tick = -reach; tick <= reach; tick += 1) {
+      svg.append(
+        h('line', { class: 'dv-grid' + (tick === 0 ? ' is-zero' : ''), x1: pad.left, x2: width - pad.right, y1: y(tick), y2: y(tick) }),
+        h('text', { class: 'dv-tick', x: pad.left - 6, y: y(tick) + 4, 'text-anchor': 'end' }, signed(tick, 0)))
+    }
+    for (const [limit, name] of speiLimits) {
+      const line = h('line', { class: 'dv-ref', x1: pad.left, x2: width - pad.right, y1: y(limit), y2: y(limit) })
+      line.append(hint(name + ': от ' + comma(limit, 1) + ' и ниже'))
+      svg.append(line)
+    }
+    months.forEach((row, index) => {
+      const center = pad.left + slot * (index + 0.5)
+      const name = monthNames[Number(row.month.slice(5)) - 1]
+      for (const [key, tone, shift, text] of [['spei1', 'is-one', -bar / 2 - 1, 'за один месяц'], ['spei3', 'is-three', bar / 2 + 1, 'за три месяца']]) {
+        const value = row[key]
+        const top = Math.min(y(value), y(0))
+        const mark = h('rect', { class: 'dv-spei ' + tone, x: center + shift - bar / 2, y: top, width: bar, height: Math.max(1, Math.abs(y(value) - y(0))), rx: Math.min(3, bar / 2) })
+        mark.append(hint(name + ', SPEI ' + text + ': ' + speiText(value)))
+        svg.append(mark)
+      }
+      svg.append(
+        h('text', { class: 'dv-value', x: center - bar / 2 - 1, y: row.spei1 < 0 ? y(row.spei1) + 14 : y(row.spei1) - 5, 'text-anchor': 'middle' }, speiText(row.spei1)),
+        h('text', { class: 'dv-tick', x: center, y: height - 6, 'text-anchor': 'middle' }, name))
+    })
+  })
+}
+
+function soilCard(monitoring, system) {
+  const { soil, rain, year } = monitoring
+  const { spei } = rain
+  const place = (month, name) => month.rank === 1
+    ? 'самый сухой ' + name + ' за ' + month.rankOf + ' ' + plural(month.rankOf, yearsWord)
+    : month.rank + '-е место из ' + month.rankOf + ', считая от самого сухого'
+  const cell = spei.cell
+  return h('section', { class: 'card dv-card' },
+    h('h2', {}, 'Почва и индекс засухи'),
+    h('p', { class: 'lead' }, 'Влажность верхнего слоя почвы в июне ' + year + ': ' + comma(soil.june.value, 3) + ' при среднем ' + comma(soil.june.normal, 3) + ' — ' +
+      place(soil.june, 'июнь') + '. ' + (spei.june === null ? 'Индекса засухи за июнь нет.'
+        : 'Индекс засухи SPEI за июнь ' + speiText(spei.june) + ': ' + (speiLevels[spei.level] ?? spei.level) + '.')),
+    h('div', { class: 'dv-split' },
+      h('div', { class: 'dv-stack' },
+        h('h3', {}, 'Влажность верхнего слоя почвы'),
+        h('div', { class: 'dv-stats' },
+          stat('Июнь ' + year, comma(soil.june.value, 3), 'среднее ' + comma(soil.june.normal, 3) + '; ' + place(soil.june, 'июнь')),
+          stat('Июль ' + year, comma(soil.july.value, 3), 'среднее ' + comma(soil.july.normal, 3) + '; ' + place(soil.july, 'июль'))),
+        h('p', { class: 'fine' }, 'Источник: ' + system('era5') + '. Сравнение — со всеми прежними годами ряда. ' +
+          (soil.dry ? 'По правилу сервиса почва в июне сухая.' : 'По правилу сервиса почва в июне не сухая.'))),
+      h('div', { class: 'dv-stack' },
+        h('h3', {}, 'Индекс засухи SPEI по месяцам ' + year + ' года'),
+        speiChart(spei.months),
+        legend(['is-one', 'за один месяц'], ['is-three', 'за три месяца'], ['is-ref', 'пороги: ' + speiLimits.map(([limit, name]) => comma(limit, 1) + ' — ' + name).join(', ')]),
+        h('p', { class: 'fine' }, 'Источник: ' + system('spei') + (cell ? '. Ячейка ' + comma(cell.size_deg, 0) + '° с центром ' + comma(cell.center_lat, 1) + '° с. ш., ' +
+          comma(cell.center_lon, 1) + '° в. д.' : '.')))),
+    h('p', { class: 'dv-caveat' }, 'Это модель и сетка, а не измерение на поле: оба ряда описывают засуху как явление в районе и ничего не говорят об ущербе на застрахованном участке.'))
+}
+
+const actKinds = {
+  drought_in_title: 'засуха в названии',
+  agri_emergency: 'ЧС и сельское хозяйство',
+  emergency_regime: 'режим ЧС без причины в названии',
+}
+// Регионы рядом с Омской областью: для них показываем акты июля — сентября отдельно.
+const nearRegions = ['Новосибирская область', 'Тюменская область', 'Томская область', 'Алтайский край']
+
+function neighboursCard(neighbours, year) {
+  const { acts, events } = neighbours
+  const day = iso => iso.split('-').reverse().join('.')
+  const clean = text => String(text).replace(/\s+/g, ' ').trim()
+  const region = item => item.region.replace(' - ', ' — ')
+  const tally = key => {
+    const map = new Map()
+    for (const item of acts.items) map.set(key(item), (map.get(key(item)) ?? 0) + 1)
+    return [...map].sort((a, b) => b[1] - a[1])
+  }
+  const regions = tally(region)
+  const kinds = tally(item => item.category)
+  const top = regions.slice(0, 6)
+  const tail = regions.slice(top.length)
+  const bars = list => {
+    const max = Math.max(...list.map(([, count]) => count), 1)
+    return h('ul', { class: 'dv-bars' }, list.map(([name, count]) => h('li', {},
+      h('span', {}, name), h('i', { style: { width: count / max * 100 + '%' } }), h('b', {}, count))))
+  }
+  const link = item => h('a', { href: item.url, target: '_blank', rel: 'noopener', title: clean(item.name) }, clean(item.name))
+  const near = acts.items.filter(item => nearRegions.includes(item.region) && item.documentDate >= year + '-07-01' && item.documentDate <= year + '-09-30')
+    .sort((a, b) => a.documentDate.localeCompare(b.documentDate))
+  const inFrame = events.events_bbox_omsk ?? []
+  const when = item => item.geometry?.[0]?.date?.slice(0, 10) ?? item.closed?.slice(0, 10)
+  return h('section', { class: 'card dv-card' },
+    h('h2', {}, 'Соседние регионы и природные события, ' + year),
+    h('p', { class: 'lead' }, 'На портале правовой информации ' + plural(acts.items.length, ['найден', 'найдено', 'найдено']) + ' ' + acts.items.length + ' ' + plural(acts.items.length, ['акт', 'акта', 'актов']) + ' ' + year +
+      ' года о ЧС в других регионах и на федеральном уровне. Рядом с Омской областью в июле — сентябре: ' + near.length + '.'),
+    h('div', { class: 'dv-split' },
+      h('div', { class: 'dv-stack' },
+        h('h3', {}, 'Акты по регионам'),
+        bars(top),
+        tail.length ? h('p', { class: 'fine' }, 'Ещё ' + tail.length + ' ' + plural(tail.length, ['регион', 'региона', 'регионов']) + ': ' +
+          tail.reduce((sum, [, count]) => sum + count, 0) + ' ' + plural(tail.reduce((sum, [, count]) => sum + count, 0), ['акт', 'акта', 'актов']) + '.') : null,
+        h('h3', {}, 'Акты по виду'),
+        bars(kinds.map(([code, count]) => [actKinds[code] ?? code, count]))),
+      h('div', { class: 'dv-stack' },
+        h('h3', {}, 'Рядом с Омской областью, июль — сентябрь ' + year),
+        near.length ? h('ul', { class: 'dv-near' }, near.map(item => h('li', {},
+          h('strong', {}, region(item) + ', № ' + item.number + ' от ' + day(item.documentDate)),
+          link(item),
+          h('span', { class: 'tag tone-mute' }, actKinds[item.category] ?? item.category))))
+          : h('p', { class: 'fine' }, 'Таких актов в выборке нет.'),
+        h('p', { class: 'fine' }, 'Отбор: ' + nearRegions.join(', ') + '.'))),
     h('details', { class: 'dv-details' },
-      h('summary', {}, 'Таблица по годам, ' + rows.length + ' ' + plural(rows.length, ['сезон', 'сезона', 'сезонов'])),
-      h('div', { class: 'dv-scroll is-tall' }, table(
-        [['Год'], ['Осадки, мм', 'num'], ['Жарких дней', 'num'], ['ГТК', 'num'], ['Влажность почвы', 'num'], ['Дней с осадками больше 5 мм', 'num'], ['Без таких осадков, дней подряд', 'num']],
-        [...rows].reverse().map(row => ({ cls: row.year === year ? 'is-case' : null, cells: [row.year, comma(row.precipitationMm, 1), row.hotDays,
-          comma(row.htc, 2), comma(row.soilWetness, 3), row.rainDays.length, row.longestDrySpell] })), 'is-plain'))))
+      h('summary', {}, 'Все акты, ' + acts.items.length),
+      h('div', { class: 'dv-scroll is-tall' }, table([['Дата', 'dv-nowrap'], ['Регион'], ['Номер', 'dv-nowrap'], ['Название и ссылка на публикацию'], ['Вид']],
+        [...acts.items].sort((a, b) => b.documentDate.localeCompare(a.documentDate)).map(item => ({ cls: near.includes(item) ? 'is-case' : null,
+          cells: [day(item.documentDate), region(item), '№ ' + item.number, link(item), actKinds[item.category] ?? item.category] })), 'is-plain'))),
+    h('p', { class: 'dv-caveat' }, acts.source + '. Просмотрено названий ' + year + ' года: ' + acts.scanned_2026.toLocaleString('ru-RU') + '. ' + acts.note),
+    h('h3', {}, 'Каталог природных событий NASA EONET'),
+    h('p', {}, 'В рамке области в выгрузке ' + inFrame.length + ' ' + plural(inFrame.length, ['событие', 'события', 'событий']) + (inFrame.length ? ': ' : '.'),
+      inFrame.map((item, index) => [index ? '; ' : '', h('a', { href: item.link, target: '_blank', rel: 'noopener' }, item.title), when(item) ? ' — ' + date(when(item), { year: true }) : '']),
+      inFrame.length ? '.' : ''),
+    h('p', { class: 'dv-caveat' }, events.source + '. ' + events.note))
 }
 
 function vegetationCard(vegetation, monitoring) {
@@ -441,17 +620,19 @@ export function dataView(DATA, client) {
   async function load() {
     state = 'loading'
     try {
-      const [sources, monitoring, vegetation, hazards, acts] = await Promise.all([
-        client.get('/api/sources'), client.get('/api/monitoring/2026'), client.get('/api/vegetation'),
-        client.get('/api/hazards'), client.get('/api/registry/acts'),
+      const [sources, monitoring, vegetation, hazards, acts, neighbours] = await Promise.all([
+        client.get('/api/sources'), client.get('/api/monitoring/' + DATA.card.emergency_order_date.slice(0, 4)), client.get('/api/vegetation'),
+        client.get('/api/hazards'), client.get('/api/registry/acts'), client.get('/api/neighbours'),
       ])
       const system = id => sources.find(source => source.id === id)?.system ?? id
       const cards = [
         ['Вывод', verdictCard(monitoring, system)],
         ['Дожди', rainCard(monitoring)],
+        ['Почва и индекс засухи', soilCard(monitoring, system)],
         ['Растительность', vegetationCard(vegetation, monitoring)],
         ['Опасные явления', hazardsCard(hazards, monitoring)],
         ['Режимы ЧС', actsCard(acts, DATA.card)],
+        ['Соседние регионы', neighboursCard(neighbours, monitoring.year)],
         ['Источники', sourcesCard(sources)],
       ]
       const jump = h('nav', { class: 'dv-jump', 'aria-label': 'Части раздела' }, cards.slice(1).map(([name, card]) =>
