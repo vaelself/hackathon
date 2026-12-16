@@ -5,3 +5,6 @@ node_modules/
 *.local.*
 *.zip
 private/
+/tmp/
+.venv/
+__pycache__/

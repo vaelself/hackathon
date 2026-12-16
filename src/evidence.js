@@ -25,7 +25,10 @@ function checkRecord(record, policy, event) {
     }
     if (record.method === 'official_notice') return ['notice', 'Сообщение требует сверки с актом']
     if (record.method !== 'legal_act') return ['excluded', 'Территорию ЧС определяет акт']
-    if (!local) return ['outside_zone', 'Район ' + policy.district + ' вне зоны действия акта о ЧС']
+    if (!local) {
+      const act = record.simulated ? 'учебного акта' : 'акта'
+      return ['outside_zone', policy.district + ' вне зоны действия ' + act + ' о ЧС']
+    }
     if (!policy.agriculturalUse) return ['outside_zone', 'Земля не используется в сельхозпроизводстве']
     return ['accepted', 'Земли хозяйства входят в зону ЧС']
   }

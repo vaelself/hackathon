@@ -11,3 +11,9 @@ jobs:
         with:
           node-version: 22
       - run: npm run check
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-checks.txt
+      - run: python data/case24/ndvi/verify.py
+      - run: python scripts/check-card.py

@@ -1,7 +1,7 @@
 {
   "01": {"decision":"PAY_ADVANCE", "state":"ADVANCE_PAID", "amountKopecks":60000000, "why":"Три учебных условия подтверждены, источники независимы."},
-  "02": {"decision":"NO_PAY", "state":"REJECTED", "amountKopecks":0, "why":"Событие 10 июля позже окончания полиса 30 июня."},
-  "03": {"decision":"NO_PAY", "state":"REJECTED", "amountKopecks":0, "why":"Шербакульского района нет в зоне учебного акта."},
+  "02": {"decision":"NO_PAY", "state":"REJECTED", "amountKopecks":0, "why":"Учебное событие 10 июля позже окончания полиса 30 июня."},
+  "03": {"decision":"NO_PAY", "state":"REJECTED", "amountKopecks":0, "why":"Оконешниковский район вне зоны действия учебного акта."},
   "04": {"decision":"NOT_ENOUGH_DATA", "state":"WAITING_DATA", "amountKopecks":0, "why":"Для U3 есть только unverified. Нужна проверка ущерба по полю."},
   "05": {"decision":"MANUAL_REVIEW", "state":"MANUAL_REVIEW", "amountKopecks":0, "why":"ЧС введена, но учебное заключение по полю не показывает ущерба."}
 }

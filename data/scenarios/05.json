@@ -3,31 +3,33 @@
     "id": "DEMO-55-001",
     "fieldId": "DEMO-FIELD-01",
     "region": "Омская область",
-    "district": "Шербакульский",
+    "district": "Оконешниковский район",
     "agriculturalUse": true,
     "crop": "Яровая пшеница",
     "areaHa": 80,
     "program": "ЧС",
     "risks": [
-      "Засуха"
+      "Почвенная засуха"
     ],
     "issuedAt": "2026-04-28",
     "start": "2026-05-01",
     "end": "2026-09-30",
     "sumKopecks": 200000000,
-    "advanceShare": 0.3
+    "advanceShare": 0.3,
+    "simulated": true
   },
   "event": {
     "id": "DEMO-DROUGHT-2026",
     "date": "2026-07-10",
-    "risk": "Засуха",
-    "dateBasis": "Учебная дата внутри периода из преамбулы акта. Точный день гибели посевов неизвестен."
+    "risk": "Почвенная засуха",
+    "dateBasis": "10 июля — учебная дата воздействия на поле в период почвенной засухи. УГМС зафиксировало начало засухи в районе 18 июня. Дата ущерба конкретному хозяйству неизвестна.",
+    "simulated": true
   },
   "evidence": [
     {
       "id": "ACT",
       "condition": "U1",
-      "issuer": "Губернатор Омской области",
+      "issuer": "Губернатор Омской области, и. о. Р. Р. Мингазов",
       "method": "legal_act",
       "origin": "5500202608040002",
       "url": "http://publication.pravo.gov.ru/document/5500202608040002",
@@ -68,7 +70,7 @@
       "date": "2026-04-28",
       "region": "Омская область",
       "districts": [
-        "Шербакульский"
+        "Оконешниковский район"
       ],
       "policyId": "DEMO-55-001",
       "status": "verified",
@@ -82,10 +84,10 @@
       "method": "satellite_assessment",
       "origin": "DEMO-EXPERT-005",
       "url": "urn:demo:assessment:005",
-      "date": "2026-08-09",
+      "date": "2026-08-06",
       "region": "Омская область",
       "districts": [
-        "Шербакульский"
+        "Оконешниковский район"
       ],
       "fieldId": "DEMO-FIELD-01",
       "eventId": "DEMO-DROUGHT-2026",
