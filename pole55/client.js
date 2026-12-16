@@ -29,7 +29,13 @@ export function createClient() {
   let key = ''
   try {
     const fromLink = new URLSearchParams(location.search).get('key')
-    if (fromLink) sessionStorage.setItem('pole55-key', fromLink)
+    if (fromLink) {
+      sessionStorage.setItem('pole55-key', fromLink)
+      // Ключ убирается из адресной строки, чтобы его не было видно на проекторе и в снимках экрана.
+      const url = new URL(location.href)
+      url.searchParams.delete('key')
+      history.replaceState(null, '', url)
+    }
     key = sessionStorage.getItem('pole55-key') ?? ''
   } catch { /* хранилище вкладки недоступно: ключа нет */ }
 
