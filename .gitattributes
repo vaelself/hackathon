@@ -1,0 +1,14 @@
+# Собранные файлы сверяются побайтно, поэтому переводы строк одинаковы на всех системах.
+*.html text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.csv text eol=lf
+*.md text eol=lf
+*.svg text eol=lf
+*.sol text eol=lf
+*.woff2 binary
+*.pdf binary
+*.png binary
+*.npz binary

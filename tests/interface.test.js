@@ -1,0 +1,64 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { DATA } from '../web/data.js'
+import { decode } from '../web/ndvi.js'
+import { rules, scenarios, decisions, states } from '../web/labels.js'
+import { evaluate } from '../src/contract.js'
+
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
+const page = read('../pole55.html')
+
+test('Собранные web/data.js и pole55.html соответствуют исходникам', () => {
+  execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/build.js', import.meta.url)), '--check'], { stdio: 'pipe' })
+})
+
+test('Файл для показа автономен: нет внешних скриптов, стилей, шрифтов и запросов', () => {
+  assert.ok(!/<script[^>]+src=/i.test(page))
+  assert.ok(!/<link[^>]+href=/i.test(page))
+  assert.ok(!/url\(\s*['"]?(https?:|\/\/|fonts\/)/i.test(page))
+  assert.ok(!/\bfetch\(|XMLHttpRequest|import\(/.test(page))
+})
+
+test('Интерфейс считает NDVI по тем же каналам и получает медианы из реестра сцен', () => {
+  const { scenes } = JSON.parse(read('../data/sentinel/scenes.json'))
+  assert.equal(DATA.scenes.length, 4)
+  for (const [index, packed] of DATA.scenes.entries()) {
+    const scene = decode(packed, DATA.window)
+    assert.equal(scene.ndvi.length, DATA.window.width * DATA.window.height)
+    assert.ok(Math.abs(scene.median - scenes[index].ndviMedian) < 1e-6, scene.date)
+    assert.equal(scene.cloudsInWindow, scenes[index].windowCloudPercent)
+  }
+})
+
+test('Сезонный ряд в интерфейсе совпадает с таблицей исследования', () => {
+  const rows = read('../data/case24/ndvi/season.csv').trim().split(/\r?\n/).slice(1)
+  assert.equal(DATA.season.length, rows.length)
+  for (const date of DATA.card.representative_dates) {
+    const point = DATA.season.find(entry => entry.date === date)
+    const scene = DATA.scenes.find(entry => entry.date === date)
+    assert.ok(Math.abs(point.median - scene.median) < 1e-6, date)
+  }
+})
+
+test('Подписи интерфейса покрывают все правила, решения и состояния ядра', () => {
+  const source = read('../src/contract.js')
+  const inCode = [...source.matchAll(/decide\('[A-Z_]+', (?:outside\.result === 'outside_zone' \? )?'([A-Z_]+)'(?: : '([A-Z_]+)')?/g)]
+    .flatMap(match => [match[1], match[2]]).filter(Boolean)
+  assert.deepEqual([...new Set(inCode)].sort(), rules.map(([code]) => code).sort())
+  assert.deepEqual(Object.keys(scenarios), Object.keys(DATA.scenarios))
+  for (const input of Object.values(DATA.scenarios)) {
+    const result = evaluate(input)
+    assert.ok(decisions[result.decision])
+    assert.ok(states[result.state])
+    const rule = rules.find(([code]) => code === result.log.at(-1).rule)
+    assert.equal(rule[2], result.decision)
+  }
+})
+
+test('В интерфейс не попадают ожидаемые ответы тестов', () => {
+  assert.ok(!page.includes('expected.json'))
+  assert.ok(!JSON.stringify(DATA.trapVariants).includes('"decision"'))
+})

@@ -11,6 +11,8 @@
     "check": "npm test",
     "demo": "node scripts/demo.js",
     "scenario": "node scripts/scenario.js",
-    "trap": "node scripts/trap.js"
+    "trap": "node scripts/trap.js",
+    "start": "node scripts/serve.js",
+    "build": "node scripts/build.js"
   }
 }

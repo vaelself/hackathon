@@ -7,7 +7,7 @@ export function isDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value)
 }
 
-const day = iso => iso.split('-').reverse().join('.')
+export const day = iso => iso.split('-').reverse().join('.')
 
 function checkRecord(record, policy, event, context) {
   const { condition, status, finding, date } = record

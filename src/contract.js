@@ -1,4 +1,4 @@
-import { checkEvidence, independentIds, isDate, isList, isText } from './evidence.js'
+import { checkEvidence, day, independentIds, isDate, isList, isText } from './evidence.js'
 import { reference } from './reference.js'
 
 const states = {
@@ -15,7 +15,6 @@ const required = {
 }
 
 const hectares = new Intl.NumberFormat('ru-RU')
-const day = iso => iso.split('-').reverse().join('.')
 
 function invalidFields(policy, event, evidence, asOf) {
   const fields = []
