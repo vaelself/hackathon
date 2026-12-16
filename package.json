@@ -3,11 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "node --test tests/*.test.js",
     "check": "npm test",
     "demo": "node scripts/demo.js",
-    "scenario": "node scripts/scenario.js"
+    "scenario": "node scripts/scenario.js",
+    "trap": "node scripts/trap.js"
   }
 }

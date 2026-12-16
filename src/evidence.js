@@ -7,20 +7,29 @@ export function isDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value)
 }
 
-function checkRecord(record, policy, event) {
-  const { condition, status, finding, date, districts } = record
+const day = iso => iso.split('-').reverse().join('.')
+
+function checkRecord(record, policy, event, context) {
+  const { condition, status, finding, date } = record
   if (status !== 'verified') return ['unverified', 'Подтверждение ещё не проверено']
   const fields = ['id', 'issuer', 'method', 'origin', 'url', 'region', 'finding']
   const missing = fields.filter(key => !isText(record[key]))
   if (missing.length) return ['excluded', 'Не заполнены поля ' + missing.join(', ')]
-  if (!isDate(date) || !isList(districts)) return ['excluded', 'Нужны дата и территория документа']
+  if (!isDate(date) || !isList(record.districts)) return ['excluded', 'Нужны дата и территория документа']
+  if (date > context.asOf) return ['excluded', 'Дата документа ' + day(date) + ' позже даты рассмотрения заявки']
+  // Реквизиты известного акта берём из официальной публикации, а не из заявки.
+  const known = condition === 'U1' && record.method === 'legal_act' ? context.acts[record.origin.trim()] : undefined
+  if (known && (known.date !== date || known.region !== record.region)) {
+    return ['excluded', 'Реквизиты акта расходятся с официальной публикацией № ' + known.number]
+  }
+  const districts = known ? known.districts : record.districts
   if (record.eventId !== undefined && record.eventId !== event.id) {
     return ['excluded', 'Документ относится к другому событию']
   }
   const local = record.region === policy.region && (districts.includes('*') || districts.includes(policy.district))
   const sameSeason = date.slice(0, 4) === event.date.slice(0, 4)
   if (condition === 'U1') {
-    if (!sameSeason || finding !== 'emergency' || record.landUse !== 'agricultural_production') {
+    if (!sameSeason || finding !== 'emergency' || (known ?? record).landUse !== 'agricultural_production') {
       return ['excluded', 'Нужно подтверждение ЧС на сельхозземлях за сезон события']
     }
     if (record.method === 'official_notice') return ['notice', 'Сообщение требует сверки с актом']
@@ -30,6 +39,11 @@ function checkRecord(record, policy, event) {
       return ['outside_zone', policy.district + ' вне зоны действия ' + act + ' о ЧС']
     }
     if (!policy.agriculturalUse) return ['outside_zone', 'Земля не используется в сельхозпроизводстве']
+    const revokedAt = known ? known.revokedAt : record.revokedAt
+    if (isDate(revokedAt) && event.date > revokedAt) {
+      const order = known?.revokedNumber ? ' распоряжением № ' + known.revokedNumber : ''
+      return ['outside_period', 'Событие ' + day(event.date) + ' позже отмены режима ЧС ' + day(revokedAt) + order]
+    }
     return ['accepted', 'Земли хозяйства входят в зону ЧС']
   }
   if (!local) return ['excluded', 'Территория не совпадает с полисом']
@@ -49,6 +63,12 @@ function checkRecord(record, policy, event) {
     if (record.fieldId !== policy.fieldId || record.eventId !== event.id) {
       return ['excluded', 'Нужно заключение по данному полю и событию']
     }
+    if (context.actOrigins.has(record.origin.trim())) {
+      return ['excluded', 'Пересказ акта о ЧС не подтверждает ущерб на конкретном поле']
+    }
+    if (!context.damageMethods.includes(record.method.trim())) {
+      return ['excluded', 'Ущерб на поле подтверждает обследование или мониторинг, а не «' + record.method.trim() + '»']
+    }
     if (!sameSeason || date < event.date) return ['excluded', 'Дата наблюдения вне периода проверки ущерба']
     if (finding === 'no_damage') return ['no_damage', 'Обследование не выявило ущерба по полю']
     if (finding === 'damage') return ['accepted', 'Ущерб по данному полю подтверждён']
@@ -57,11 +77,27 @@ function checkRecord(record, policy, event) {
   return ['excluded', 'Неизвестное условие']
 }
 
-export function checkEvidence(records, policy, event) {
+export function checkEvidence(records, policy, event, { asOf, acts = {}, damageMethods = [] }) {
+  const actOrigins = new Set(Object.keys(acts))
+  for (const record of records) {
+    if (record?.condition === 'U1' && isText(record.origin)) actOrigins.add(record.origin.trim())
+  }
+  const context = { asOf, acts, actOrigins, damageMethods }
   const checks = records.map(record => {
-    const [result, reason] = checkRecord(record, policy, event)
+    const [result, reason] = checkRecord(record, policy, event, context)
     return { record, result, reason }
   })
+  // Режим ЧС уже введён к моменту оформления полиса. Риск известен, покрытия нет.
+  const introduced = checks
+    .filter(({ record, result }) => record.condition === 'U1' && record.method === 'legal_act' && result === 'accepted')
+    .map(({ record }) => record.date).sort()[0]
+  if (introduced && policy.issuedAt >= introduced) {
+    for (const check of checks) {
+      if (check.record.condition !== 'U2' || check.result !== 'accepted') continue
+      check.result = 'not_covered'
+      check.reason = 'Полис оформлен ' + day(policy.issuedAt) + ', режим ЧС введён ' + day(introduced) + '. Риск уже наступил'
+    }
+  }
   for (const check of checks) {
     if (check.result !== 'notice') continue
     const notice = check.record

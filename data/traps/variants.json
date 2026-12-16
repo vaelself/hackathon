@@ -1,0 +1,101 @@
+{
+  "base": "scenarios/01.json",
+  "variants": [
+    {
+      "id": "late-policy",
+      "title": "Полис оформлен после введения ЧС",
+      "source": "Пример из условия кейса",
+      "patch": {
+        "policy": {
+          "issuedAt": "2026-08-05",
+          "start": "2026-08-05"
+        },
+        "event": {
+          "date": "2026-08-10"
+        },
+        "evidence": {
+          "FIELD": {
+            "date": "2026-08-12"
+          }
+        }
+      }
+    },
+    {
+      "id": "area",
+      "title": "Площадь больше посевной по Росстату",
+      "source": "Пример из условия кейса",
+      "patch": {
+        "policy": {
+          "areaHa": 5000000
+        }
+      }
+    },
+    {
+      "id": "retelling",
+      "title": "Два источника пересказывают один акт",
+      "source": "Пример из условия кейса",
+      "patch": {
+        "evidence": {
+          "FIELD": {
+            "issuer": "Районная газета (учебная)",
+            "method": "news",
+            "origin": "5500202608040002",
+            "url": "urn:demo:news:001"
+          }
+        }
+      }
+    },
+    {
+      "id": "last-year",
+      "title": "Снимок прошлого года",
+      "source": "Пример из условия кейса",
+      "patch": {
+        "evidence": {
+          "FIELD": {
+            "date": "2025-08-06"
+          }
+        }
+      }
+    },
+    {
+      "id": "neighbour",
+      "title": "Акт соседнего региона",
+      "source": "Пример из условия кейса",
+      "patch": {
+        "evidence": {
+          "MCHS": null,
+          "ACT": {
+            "issuer": "Учебный орган власти соседнего региона",
+            "origin": "DEMO-ACT-54",
+            "url": "urn:demo:act:54",
+            "region": "Новосибирская область",
+            "simulated": true
+          }
+        }
+      }
+    },
+    {
+      "id": "mid-drought",
+      "title": "Полис куплен, когда засуха уже шла",
+      "source": "Проверка команды",
+      "patch": {
+        "policy": {
+          "issuedAt": "2026-07-01",
+          "start": "2026-07-01"
+        }
+      }
+    },
+    {
+      "id": "future-date",
+      "title": "Заключение датировано будущим",
+      "source": "Проверка команды",
+      "patch": {
+        "evidence": {
+          "FIELD": {
+            "date": "2027-01-15"
+          }
+        }
+      }
+    }
+  ]
+}
