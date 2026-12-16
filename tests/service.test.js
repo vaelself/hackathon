@@ -96,7 +96,7 @@ test('Заявка проходит пять шагов: четыре галоч
   assert.equal(opened.nextStep, 'acts')
   const seen = []
   for (const step of ['acts', 'policy', 'monitoring', 'survey']) {
-    const dossier = service.runStep(id, step)
+    const dossier = service.runStep(id, step, step === 'survey' ? { finding: 'damage' } : {})
     const decision = dossier.decisions.at(-1)
     seen.push([decision.decision, decision.rule, decision.independent_count])
   }
@@ -115,13 +115,13 @@ test('Заявка проходит пять шагов: четыре галоч
   assert.match(monitoring.note, /расходятся.*3 из 5.*УГМС.*1-м месте по сухости из 46.*−1,59.*2 из 5.*\+1,24 σ.*−0,168/)
   // Запись мониторинга лежит в досье, но в независимые источники не входит.
   assert.equal(dossier.documents.find(row => row.method === 'satellite_assessment').status, 'unverified')
-  assert.throws(() => service.runStep(id, 'survey'), /уже выполнен/)
+  assert.throws(() => service.runStep(id, 'survey', { finding: 'damage' }), /уже выполнен/)
 })
 
 test('Шаги идут по порядку, а отрицательный акт обследования передаёт заявку человеку', () => {
   const service = createService(datasets)
   const id = service.openClaim().claim.id
-  assert.throws(() => service.runStep(id, 'survey'), /Сначала выполните шаг «acts»/)
+  assert.throws(() => service.runStep(id, 'survey', { finding: 'damage' }), /Сначала нужен шаг «Режим ЧС подтверждён»/)
   assert.throws(() => service.runStep(id, 'payout'), /Неизвестный шаг/)
   const dossier = full(createService(datasets), 'no_damage')
   assert.equal(dossier.decisions.at(-1).decision, 'MANUAL_REVIEW')
@@ -135,7 +135,7 @@ test('Опоздание с письменным уведомлением вид
   assert.equal(opened.steps[0].check.result, 'late')
   const id = opened.claim.id
   for (const step of ['acts', 'policy', 'monitoring']) service.runStep(id, step)
-  const decision = service.runStep(id, 'survey').decisions.at(-1)
+  const decision = service.runStep(id, 'survey', { finding: 'damage' }).decisions.at(-1)
   assert.equal(decision.rule, 'NOTICE')
   assert.equal(service.store.get('wallets', 'W-FARM-TARGET').balance_kopecks, 0)
 })
@@ -175,7 +175,7 @@ test('Цифровой рубль: целевые покупки с партие
   assert.equal(report.subsidyKopecks, 4800000)
   assert.equal(report.refusals.length, 7)
   assert.equal(report.purchases[0].batch.id, 'SEED-2026-000184')
-  assert.deepEqual(report.chain, { ok: true, brokenAt: null, checked: 7 })
+  assert.deepEqual(report.chain, { ok: true, brokenAt: null, checked: 7, problem: null })
   // Сумма по всем кошелькам равна нулю: деньги только перемещаются.
   assert.equal(service.wallets().reduce((sum, wallet) => sum + wallet.balance_kopecks, 0), 0)
 })
@@ -186,7 +186,16 @@ test('Правка перевода задним числом ломает це�
   const snapshot = service.snapshot()
   snapshot.tables.transfers[2].amount_kopecks += 1
   const tampered = createService(datasets, snapshot)
-  assert.deepEqual(tampered.ledger.verify(), { ok: false, brokenAt: 'TR-0003', checked: 2 })
+  assert.deepEqual(tampered.ledger.verify(), { ok: false, brokenAt: 'TR-0003', checked: 2, problem: 'Цепочка хэшей нарушена на записи TR-0003' })
+  // Правка остатка или сброс отметки об оплате партии видны, даже если журнал не тронут.
+  const balance = service.snapshot()
+  balance.tables.wallets.find(row => row.id === 'W-FARM-TARGET').balance_kopecks += 100
+  assert.match(createService(datasets, balance).ledger.verify().problem, /Остаток кошелька W-FARM-TARGET/)
+  const bought = createService(datasets, service.snapshot())
+  bought.spend(bought.claims()[0].id, { sellerId: 'DEMO-SELLER-01', category: 'Семена', amountKopecks: 100, batchId: 'SEED-2026-000184' })
+  const batch = bought.snapshot()
+  batch.tables.batches.find(row => row.id === 'SEED-2026-000184').used_by_transfer = null
+  assert.match(createService(datasets, batch).ledger.verify().problem, /партии SEED-2026-000184/)
 })
 
 test('Снимок базы восстанавливает заявку, и повторный расчёт не создаёт второй перевод', () => {
@@ -195,7 +204,7 @@ test('Снимок базы восстанавливает заявку, и по
   for (const step of ['acts', 'policy']) service.runStep(id, step)
   const restored = createService(datasets, JSON.parse(JSON.stringify(service.snapshot())))
   restored.runStep(id, 'monitoring')
-  assert.equal(restored.runStep(id, 'survey').decisions.at(-1).decision, 'PAY_ADVANCE')
+  assert.equal(restored.runStep(id, 'survey', { finding: 'damage' }).decisions.at(-1).decision, 'PAY_ADVANCE')
   assert.equal(restored.store.find('transfers', row => row.claim_id === id).length, 1)
   // Память контракта восстановлена из базы: после перезапуска второй аванс по полю не уходит.
   const again = createService(datasets, JSON.parse(JSON.stringify(restored.snapshot())))
@@ -203,20 +212,77 @@ test('Снимок базы восстанавливает заявку, и по
   assert.equal(again.store.get('wallets', 'W-FARM-TARGET').balance_kopecks, 60000000)
 })
 
-test('Маршруты сервиса: каждый описанный путь отвечает, ошибки приходят с кодом 400 и 404', () => {
+test('Маршруты сервиса: каждый описанный путь отвечает, ошибки приходят с кодом 400, 404 и 409', () => {
   const service = createService(datasets)
   const created = handle(service, 'POST', '/api/claims', {})
   assert.equal(created.status, 201)
   const id = created.body.claim.id
+  for (const step of ['acts', 'policy', 'monitoring']) handle(service, 'POST', '/api/claims/' + id + '/steps/' + step)
   for (const [method, route] of routes) {
-    const path = route.replace(':id', id).replace(':step', 'acts').replace(':year', '2026')
-    const body = route.endsWith('/spend') ? { sellerId: 'DEMO-SELLER-03', category: 'Топливо', amountKopecks: 100 } : {}
+    if (route === '/api/reset') continue
+    const path = route.replace(':id', id).replace(':step', 'survey').replace(':year', '2026')
+    const body = route.endsWith('/spend') ? { sellerId: 'DEMO-SELLER-03', category: 'Топливо', amountKopecks: 100 }
+      : route.endsWith(':step') ? { finding: 'damage' } : {}
     const result = handle(service, method, path, body)
-    assert.ok(result.status < 300, method + ' ' + route + ' → ' + result.status)
+    assert.ok(result.status < 300, method + ' ' + route + ' → ' + result.status + ' ' + JSON.stringify(result.body).slice(0, 120))
   }
-  assert.equal(handle(service, 'GET', '/api/claims/NOPE').status, 400)
-  assert.equal(handle(service, 'GET', '/api/nothing').status, 404)
-  assert.equal(handle(service, 'POST', '/api/claims', { policyId: 'X' }).status, 400)
+  assert.equal(handle(service, 'POST', '/api/reset').status, 200)
+  const code = (method, path, body) => handle(service, method, path, body).status
+  assert.equal(code('GET', '/api/claims/NOPE'), 404)
+  assert.equal(code('GET', '/api/claims/NOPE/package'), 404)
+  assert.equal(code('GET', '/api/nothing'), 404)
+  assert.equal(code('GET', '/api/monitoring/abc'), 400)
+  assert.equal(code('GET', '/api/monitoring/2025'), 404)
+  assert.equal(code('GET', '/api/weather/abc'), 400)
+  assert.equal(code('GET', '/api/weather/1950'), 404)
+  assert.equal(code('POST', '/api/claims', { policyId: 'X' }), 404)
+  assert.equal(code('POST', '/api/claims', [1]), 400)
+  assert.equal(code('POST', '/api/claims', null), 400)
+  // Неверное заявление не оставляет пустой заявки.
+  for (const body of [{ eventDate: '10.07.2026' }, { eventDate: 5 }, { knownAt: 'x' }, { eventDate: '2026-02-30' },
+    { knownAt: '2026-07-01' }, { reportedAt: '2026-07-01' }, { eventDate: '2027-01-01' }]) {
+    assert.equal(code('POST', '/api/claims', body), 400, JSON.stringify(body))
+  }
+  assert.equal(service.claims().length, 0)
+})
+
+test('Акт обследования: принимаются только два вывода, неверный запрос не заклинивает шаг, дату гибели ставит комиссия', () => {
+  const service = createService(datasets)
+  const id = service.openClaim().claim.id
+  for (const step of ['acts', 'policy', 'monitoring']) service.runStep(id, step)
+  for (const options of [{}, { finding: 'NO DAMAGE' }, { finding: 'no-damage' }, { finding: null }, { finding: 123 }, { finding: 'garbage' },
+    { finding: 'damage', date: 5 }, { finding: 'damage', date: '2026-07-01' }, { finding: 'damage', damageDate: 'вчера' }]) {
+    assert.throws(() => service.runStep(id, 'survey', options), error => error.status === 400, JSON.stringify(options))
+  }
+  assert.equal(service.dossier(id).documents.length, 4)
+  assert.equal(service.store.get('wallets', 'W-FARM-TARGET').balance_kopecks, 0)
+  // Регистр и пробелы не мешают: « NO_DAMAGE » — это отказ, а не выплата.
+  assert.equal(service.runStep(id, 'survey', { finding: ' NO_DAMAGE ' }).decisions.at(-1).rule, 'NO_DAMAGE')
+  // Комиссия установила другую дату гибели: контракт передаёт заявку человеку.
+  const other = createService(datasets)
+  const second = other.openClaim().claim.id
+  for (const step of ['acts', 'policy', 'monitoring']) other.runStep(second, step)
+  assert.equal(other.runStep(second, 'survey', { finding: 'damage', damageDate: '2026-07-20' }).decisions.at(-1).rule, 'DOUBT')
+})
+
+test('Покупка: заявка и кошелёк задаются сервисом, ошибка не меняет остатки', () => {
+  const service = createService(datasets)
+  const id = full(service, 'damage').claim.id
+  const before = service.wallets()
+  const pay = { sellerId: 'DEMO-SELLER-03', category: 'Топливо', amountKopecks: 10000000 }
+  assert.equal(handle(service, 'POST', '/api/claims/NOPE/spend', pay).status, 404)
+  // Поля claimId и walletId в теле игнорируются: перевод привязан к заявке из пути.
+  const result = handle(service, 'POST', '/api/claims/' + id + '/spend', { ...pay, claimId: 'NOPE', walletId: 'W-INSURER', at: '2026-08-21' })
+  assert.equal(result.body.ok, true)
+  assert.equal(result.body.transfer.claim_id, id)
+  assert.equal(result.body.transfer.from_wallet, 'W-FARM-TARGET')
+  assert.equal(handle(service, 'POST', '/api/claims/' + id + '/spend', { ...pay, at: 'завтра' }).status, 400)
+  assert.equal(service.ledger.verify().ok, true)
+  assert.equal(service.wallets().find(row => row.id === 'W-INSURER').balance_kopecks, before.find(row => row.id === 'W-INSURER').balance_kopecks)
+  // Без аванса тратить нечего.
+  const fresh = createService(datasets)
+  const open = fresh.openClaim().claim.id
+  assert.equal(handle(fresh, 'POST', '/api/claims/' + open + '/spend', pay).status, 409)
 })
 
 test('Сервер по HTTP: заявка от заявления до аванса и отчёта для государства', async () => {
@@ -241,11 +307,20 @@ test('Сервер по HTTP: заявка от заявления до аван
     assert.equal(report.spentKopecks, 7000000)
     assert.equal(report.chain.ok, true)
     for (const text of ['не json', '"строка"', '[1]', 'null']) {
-      const bad = await fetch(base + '/api/claims', { method: 'POST', body: text })
+      const bad = await fetch(base + '/api/claims', { method: 'POST', headers: { 'content-type': 'application/json' }, body: text })
       assert.equal(bad.status, 400, text)
     }
+    // Простой запрос с чужой страницы (text/plain) не сбрасывает базу.
+    assert.equal((await fetch(base + '/api/reset', { method: 'POST', body: '{}' })).status, 415)
+    // Неразборчивый адрес не роняет сервер.
+    const { request: raw } = await import('node:http')
+    const status = await new Promise(resolve => raw({ host: '127.0.0.1', port: server.address().port, path: 'http://[', method: 'GET' },
+      response => resolve(response.statusCode)).on('error', () => resolve('error')).end())
+    assert.equal(status, 400)
+    assert.equal((await call('GET', '/api/health')).body.status, 'ok')
     const page = await fetch(base + '/')
     assert.match(await page.text(), /Поле 55/)
+    assert.equal(page.headers.get('access-control-allow-origin'), null)
   } finally {
     server.close()
   }

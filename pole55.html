@@ -406,6 +406,7 @@ summary { cursor: pointer; font-weight: 600; }
   .card { padding: 14px; }
   .log { display: block; overflow-x: auto; }
   .trap-grid { grid-template-columns: 1fr; }
+  .traps > *, .traps-left > *, .traps-right > * { min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -1278,7 +1279,9 @@ function seasonChart(season, card, keyDates) {
       const at = x(dayOfYear(iso))
       svg.append(
         h('line', { class: 'chart-mark', x1: at, x2: at, y1: pad.top - 8, y2: height - pad.bottom }),
-        h('text', { class: 'chart-mark-label', x: at - 5, y: pad.top - 12, 'text-anchor': anchor }, label + ' ' + date(iso)))
+        // На узком экране даты не помещаются рядом: подписи короче, без месяца.
+        h('text', { class: 'chart-mark-label', x: at - 5, y: pad.top - 12, 'text-anchor': anchor },
+          width < 560 ? label + ' ' + iso.slice(8, 10).replace(/^0/, '') + '.' + iso.slice(5, 7) : label + ' ' + date(iso)))
     }
 
     lines = []
@@ -1470,11 +1473,11 @@ const rules = [
   ['ZONE', 'Хозяйство вне зоны ЧС', 'NO_PAY'],
   ['PERIOD', 'Событие позже отмены режима', 'NO_PAY'],
   ['HAZARD', 'Даты расходятся с наблюдениями УГМС', 'MANUAL_REVIEW'],
-  ['AREA', 'Площадь больше посевной', 'MANUAL_REVIEW'],
+  ['AREA', 'Площадь больше района или посевной площади', 'MANUAL_REVIEW'],
   ['FIELD_CONFLICT', 'Заключения об ущербе противоречат', 'MANUAL_REVIEW'],
   ['NO_DAMAGE', 'ЧС есть, ущерб на поле не найден', 'MANUAL_REVIEW'],
   ['EVIDENCE_MISSING', 'Не все три условия подтверждены', 'NOT_ENOUGH_DATA'],
-  ['SOURCES_MISSING', 'Нет двух независимых источников', 'NOT_ENOUGH_DATA'],
+  ['SOURCES_MISSING', 'Независимых источников меньше, чем требует продукт', 'NOT_ENOUGH_DATA'],
   ['NOTICE', 'Письменное уведомление подано позже срока', 'MANUAL_REVIEW'],
   ['DOUBT', 'Документ не учтён или условия не сходятся с реестром', 'MANUAL_REVIEW'],
   ['ALL_CONFIRMED', 'Все условия подтверждены', 'PAY_ADVANCE'],
@@ -2952,7 +2955,7 @@ function targetCard(data) {
     h('h2', {}, 'Целевой кошелёк аванса'),
     h('p', { class: 'lead' }, 'Аванс можно потратить только на то, что спасает сезон, и только у продавцов из списка банка. Отказ не меняет остаток.'),
     h('div', { class: 'target-top' }, h('span', {}, 'Остаток аванса'), balance, h('div', { class: 'meter' }, bar)),
-    h('p', { class: 'fine' }, 'Разрешено: ' + targetRules.categories.join(', ').toLowerCase() + '. Продавцы учебные.'),
+    h('p', { class: 'fine' }, 'Разрешено: ' + targetRules.categories.join(', ').toLowerCase() + '. Продавцы учебные. Это упрощённая проверка категории и продавца; партии семян и агрохимии требует целевой кошелёк в разделе «Сервис».'),
     h('div', { class: 'pay-grid' }, payments.map(payment =>
       h('button', { type: 'button', class: 'btn btn-quiet pay', onclick: () => pay(payment) },
         h('b', {}, payment.category + ' · ' + money(payment.amountKopecks)), h('span', {}, seller(payment.sellerId))))),
@@ -3214,9 +3217,11 @@ function createLedger(store, { categories }) {
       amount_kopecks: amountKopecks, purpose, category, claim_id: claimId, batch_id: batchId, at,
       prev_hash: last?.hash ?? '0'.repeat(64) }
     row.hash = sha256(row.prev_hash + body(row))
+    // Сначала запись в журнал: она проверяет внешние ключи. Если запись не прошла, остатки не меняются.
+    const saved = store.insert('transfers', row)
     store.update('wallets', from, { balance_kopecks: source.balance_kopecks - amountKopecks })
     store.update('wallets', to, { balance_kopecks: store.get('wallets', to).balance_kopecks + amountKopecks })
-    return store.insert('transfers', row)
+    return saved
   }
 
   // Покупка с целевого кошелька. Отказ записывается отдельно и не меняет остаток.
@@ -3246,13 +3251,35 @@ function createLedger(store, { categories }) {
     return { ok: true, transfer: row }
   }
 
+  // Сверка в три слоя: цепочка хэшей, остатки по журналу, отметки об оплате партий.
+  // У цепочки нет внешней опоры: полный пересчёт всех хэшей сверка не заметит. В настоящей системе
+  // последний хэш фиксирует платформа цифрового рубля, здесь этого нет.
   function verify() {
     let prev = '0'.repeat(64)
-    for (const row of store.all('transfers')) {
-      if (row.prev_hash !== prev || row.hash !== sha256(prev + body(row))) return { ok: false, brokenAt: row.id, checked: row.seq - 1 }
+    const transfers = store.all('transfers')
+    for (const row of transfers) {
+      if (row.prev_hash !== prev || row.hash !== sha256(prev + body(row))) {
+        return { ok: false, brokenAt: row.id, checked: row.seq - 1, problem: 'Цепочка хэшей нарушена на записи ' + row.id }
+      }
       prev = row.hash
     }
-    return { ok: true, brokenAt: null, checked: store.count('transfers') }
+    const expected = {}
+    for (const row of transfers) {
+      expected[row.from_wallet] = (expected[row.from_wallet] ?? 0) - row.amount_kopecks
+      expected[row.to_wallet] = (expected[row.to_wallet] ?? 0) + row.amount_kopecks
+    }
+    for (const wallet of store.all('wallets')) {
+      if (wallet.balance_kopecks !== (expected[wallet.id] ?? 0)) {
+        return { ok: false, brokenAt: null, checked: transfers.length, problem: 'Остаток кошелька ' + wallet.id + ' не сходится с журналом' }
+      }
+    }
+    for (const batch of store.all('batches')) {
+      const paid = transfers.find(row => row.batch_id === batch.id)?.id ?? null
+      if ((batch.used_by_transfer ?? null) !== paid) {
+        return { ok: false, brokenAt: null, checked: transfers.length, problem: 'Отметка об оплате партии ' + batch.id + ' не сходится с журналом' }
+      }
+    }
+    return { ok: true, brokenAt: null, checked: transfers.length, problem: null }
   }
 
   return { transfer, spend, verify }
@@ -3539,7 +3566,8 @@ function soilCheck(rain, year) {
 return { summarizeRain, rainCheck, soilCheck }
 })()
 __modules["service/monitoring.js"] = (() => {
-// Дистанционный мониторинг: четыре независимых взгляда на один сезон и общий вывод.
+// Дистанционный мониторинг: семь взглядов на один сезон и общий вывод. Погода и почва отвечают, была ли засуха,
+// растительность — видна ли гибель посевов.
 // Ни один из них не заменяет акт обследования: мониторинг решает, насколько срочно нужен выезд.
 const { crossCheck } = __modules["service/weather.js"]
 const { hazardsOf } = __modules["service/hazards.js"]
@@ -3600,7 +3628,7 @@ function monitor(datasets, year) {
     { source: 'spei', says: rain.spei.level === 'severe' ? 'yes' : rain.spei.level === 'moderate' ? 'partly' : 'no',
       text: 'Индекс засухи SPEI за июнь ' + comma(rain.spei.june, 2) + ': ' +
         { severe: 'сильная засуха', moderate: 'умеренная засуха', none: 'засухи нет' }[rain.spei.level] },
-    { source: 'stations', says: rain.verdict === 'dry' ? 'yes' : rain.verdict === 'not_dry' ? 'no' : 'partly',
+    { source: 'stations', label: 'Осадки июня, ' + rain.sources.length + ' рядов', says: rain.verdict === 'dry' ? 'yes' : rain.verdict === 'not_dry' ? 'no' : 'partly',
       text: 'Осадки июня: суше 70 % нормы в ' + rain.dryJune + ' из ' + rain.judged + ' рядов с нормой' +
         (dryNames.length ? ' (' + dryNames.join(', ') + ')' : '') + '. В июле дефицита нет ни в одном' },
     { source: 'weather', says: weather.verdict === 'confirms' ? 'yes' : weather.verdict === 'contradicts' ? 'no' : 'partly',
@@ -3630,7 +3658,7 @@ __modules["service/nsa.js"] = (() => {
 // Пункты стандартных правил НСА (протокол № 7 от 24.09.2021), переведённые в проверки сервиса.
 // Формулировки пересказаны; точный текст — в data/case24/sources/nsa-2021-09-24.pdf на указанной странице.
 const nsaRules = [
-  { clause: '4.2', page: 7, gist: 'Страховой случай — утрата урожая на участке из-за природной ЧС. Её устанавливает комиссия и подтверждает акт страхователя и страховщика либо мониторинг страховщика с авиационных и космических средств.',
+  { clause: '4.2', page: '6–7', gist: 'Страховой случай — утрата урожая на участке из-за природной ЧС. Её устанавливает комиссия и подтверждает акт страхователя и страховщика либо мониторинг страховщика с авиационных и космических средств.',
     checks: ['U3', 'EVIDENCE_MISSING'], how: 'Ущерб закрывает только обследование или мониторинг. Публикации и акт о ЧС ущерб на поле не подтверждают.' },
   { clause: '4.2.1, условие 1', page: 7, gist: 'Режим ЧС введён на территории, которая включает территорию страхования.',
     checks: ['U1', 'ZONE'], how: 'Зона берётся из публикации акта в справочнике, а не из заявки.' },
@@ -3723,6 +3751,16 @@ const steps = [
 
 const dayOf = iso => iso.split('-').reverse().join('.')
 
+// Ошибка запроса с кодом ответа: 400 — неверные данные, 404 — нет такой записи, 409 — шаг уже выполнен или идёт не по порядку.
+const fail = (status, message) => Object.assign(new Error(message), { status })
+const isDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  new Date(value + 'T00:00:00Z').toISOString().slice(0, 10) === value
+function needDate(value, name) {
+  if (!isDate(value)) throw fail(400, 'Поле ' + name + ' должно быть датой в формате ГГГГ-ММ-ДД')
+  if (value > reference.asOf) throw fail(400, 'Дата ' + name + ' позже дня рассмотрения ' + dayOf(reference.asOf))
+  return value
+}
+
 // datasets — выгрузки источников: карточка события, погода, сцены, акты, учебный полис.
 function createService(datasets, snapshot) {
   const store = createStore(schema, snapshot)
@@ -3765,8 +3803,8 @@ function createService(datasets, snapshot) {
       store.insert('batches', { id, source_id: source, seller_id: seller, category, product: productName, used_by_transfer: null })
     }
     // Деньги до события: резерв страховщика, оплата премии фермером и субсидия из бюджета.
-    ledger.transfer({ from: 'W-CBR', to: 'W-INSURER', amountKopecks: policy.sumKopecks, purpose: 'Учебный резерв страховщика', at: policy.issuedAt })
-    ledger.transfer({ from: 'W-CBR', to: 'W-FARM', amountKopecks: premium - subsidy, purpose: 'Учебный остаток хозяйства', at: policy.issuedAt })
+    ledger.transfer({ from: 'W-CBR', to: 'W-INSURER', amountKopecks: policy.sumKopecks, purpose: 'Стартовый остаток модели: резерв страховщика', at: policy.issuedAt })
+    ledger.transfer({ from: 'W-CBR', to: 'W-FARM', amountKopecks: premium - subsidy, purpose: 'Стартовый остаток модели: средства хозяйства на премию', at: policy.issuedAt })
     ledger.transfer({ from: 'W-FARM', to: 'W-INSURER', amountKopecks: premium - subsidy, purpose: 'Страховая премия, доля хозяйства · ' + policy.id, at: policy.issuedAt })
     ledger.transfer({ from: 'W-BUDGET', to: 'W-INSURER', amountKopecks: subsidy, purpose: 'Субсидия на уплату страховой премии · ' + policy.id, at: policy.issuedAt })
   }
@@ -3784,8 +3822,15 @@ function createService(datasets, snapshot) {
   // Заявление фермера. Срок письменного уведомления проверяет контракт, здесь он показан заранее.
   function openClaim({ policyId = datasets.scenario.policy.id, eventDate = datasets.scenario.event.date,
     knownAt = eventDate, reportedAt = '2026-07-13' } = {}) {
+    // Всё проверяется до записи: неверное заявление не оставляет в базе пустой заявки.
+    if (typeof policyId !== 'string') throw fail(400, 'Поле policyId должно быть строкой')
+    needDate(eventDate, 'eventDate')
+    needDate(knownAt, 'knownAt')
+    needDate(reportedAt, 'reportedAt')
+    if (knownAt < eventDate) throw fail(400, 'О событии не могли узнать раньше, чем оно произошло: knownAt раньше eventDate')
+    if (reportedAt < knownAt) throw fail(400, 'Уведомление не может быть раньше, чем стало известно о событии: reportedAt раньше knownAt')
     const policy = store.get('policies', policyId)
-    if (!policy) throw new Error('Полис ' + policyId + ' не найден в реестре страховщика')
+    if (!policy) throw fail(404, 'Полис ' + policyId + ' не найден в реестре страховщика')
     const id = store.nextId('claims', 'CL')
     store.insert('claims', { id, policy_id: policyId, event_id: 'EVENT-' + id, event_date: eventDate, risk: policy.risk,
       known_at: knownAt, reported_at: reportedAt, status: 'OPEN', opened_at: reportedAt })
@@ -3797,13 +3842,25 @@ function createService(datasets, snapshot) {
 
   function runStep(claimId, step, options = {}) {
     const claim = store.get('claims', claimId)
-    if (!claim) throw new Error('Заявка ' + claimId + ' не найдена')
+    if (!claim) throw fail(404, 'Заявка ' + claimId + ' не найдена')
     const order = steps.map(item => item.id)
     const done = store.find('checks', row => row.claim_id === claimId).map(row => row.step)
-    if (!order.includes(step) || step === 'notice') throw new Error('Неизвестный шаг ' + step)
-    if (done.includes(step)) throw new Error('Шаг «' + step + '» уже выполнен')
+    if (!order.includes(step) || step === 'notice') throw fail(404, 'Неизвестный шаг ' + step + '. Шаги: ' + order.filter(item => item !== 'notice').join(', '))
+    const title = id => '«' + steps.find(item => item.id === id).title + '»'
+    if (done.includes(step)) throw fail(409, 'Шаг ' + title(step) + ' уже выполнен')
     const before = order.slice(0, order.indexOf(step)).find(item => !done.includes(item))
-    if (before) throw new Error('Сначала выполните шаг «' + before + '»')
+    if (before) throw fail(409, 'Сначала нужен шаг ' + title(before))
+    // Акт обследования проверяется до записи, чтобы неверный запрос не заклинил шаг.
+    let survey = null
+    if (step === 'survey') {
+      const finding = typeof options.finding === 'string' ? options.finding.trim().toLowerCase() : options.finding
+      if (finding !== 'damage' && finding !== 'no_damage') throw fail(400, 'Поле finding должно быть damage или no_damage')
+      const date = needDate(options.date ?? '2026-08-12', 'date')
+      if (date < claim.event_date) throw fail(400, 'Обследование не может быть раньше события')
+      // Дату гибели устанавливает комиссия. Если она расходится с датой из заявления, контракт передаст заявку человеку.
+      const damageDate = needDate(options.damageDate ?? claim.event_date, 'damageDate')
+      survey = { finding, date, damageDate }
+    }
     const policy = store.get('policies', claim.policy_id)
     const field = store.get('fields', policy.field_id)
     const place = { region: field.region, districts: [field.district] }
@@ -3816,9 +3873,10 @@ function createService(datasets, snapshot) {
       document(claimId, 'mchs', { id: 'MCHS', condition: 'U1', issuer: 'ГУ МЧС России по Омской области', method: 'official_notice', origin,
         url: 'https://55.mchs.gov.ru/deyatelnost/press-centr/operativnaya-informaciya/5805841', date: '2026-08-05',
         region: entry.region, districts: entry.districts, landUse: entry.landUse, status: 'verified', finding: 'emergency', simulated: false })
-      const history = datasets.acts.items.filter(item => item.name.startsWith('О введении режима')).length
+      const history = emergencyHistory(datasets.acts)
+      const introduced = history.reduce((sum, year) => sum + year.introduced, 0)
       check(claimId, 'acts', 'ok', 'Распоряжение № ' + entry.number + ' от ' + dayOf(entry.date) + ', отменено ' + dayOf(entry.revokedAt) +
-        '. В реестре портала ' + history + ' распоряжений о введении режима ЧС с 2015 года', entry.date)
+        '. В реестре портала ' + introduced + ' распоряжений о введении режима или уровня реагирования на ЧС с ' + history[0].year + ' года', entry.date)
     }
     if (step === 'policy') {
       document(claimId, 'insurer', { id: 'POLICY', condition: 'U2', issuer: policy.insurer, method: 'policy_register',
@@ -3845,18 +3903,18 @@ function createService(datasets, snapshot) {
       check(claimId, 'monitoring', result.verdict, verdicts[result.verdict] + '. Засуху как явление подтверждают ' + result.event.confirmed +
         ' из ' + result.event.of + ' источников о погоде и почве' + (confirming.length ? ' (' + confirming.join(', ') + ')' : '') +
         '. Июнь: почва по ERA5-Land на ' + soil.june.rank + '-м месте по сухости из ' + soil.june.rankOf + ', SPEI ' + fmt(rain.spei.june, 2) +
-        ', осадки ниже 70 % нормы в ' + rain.dryJune + ' из ' + rain.judged + ' рядов. В июле дефицита осадков нет' +
+        ', осадки ниже 70 % нормы в ' + rain.dryJune + ' из ' + rain.judged + ' рядов. В июле ' +
+        (rain.dryJuly ? 'ниже 70 % нормы в ' + rain.dryJuly + ' из ' + rain.judged : 'дефицита осадков нет') +
         '. Гибель посевов растительность не показывает: MODIS за ' + vegetation.baselineYears.join('–') +
         ' даёт август ' + fmt(vegetation.z, 2) + ' σ к среднему, спад NDVI по Sentinel-2 ' + fmt(scene.change) + ' с ' + dayOf(scene.from) +
-        ' по ' + dayOf(scene.to) + ' обычен для созревания. Жарче 25 °C было дней: ' + weather.season.hotDays + ' при прежнем максимуме ' +
+        ' по ' + dayOf(scene.to) + ', а по ряду MODIS такой спад к августу обычен: зерновые созревают. Жарче 25 °C было дней: ' + weather.season.hotDays + ' при прежнем максимуме ' +
         weather.hotDaysMaxBefore + '. Ущерб на поле подтверждает только выезд', scene.to)
     }
     if (step === 'survey') {
-      const finding = options.finding === 'no_damage' ? 'no_damage' : 'damage'
-      const date = options.date ?? '2026-08-12'
+      const { finding, date, damageDate } = survey
       document(claimId, 'survey', { id: 'SURVEY', condition: 'U3', issuer: 'Комиссия по обследованию посевов (учебная)', method: 'field_survey',
         origin: 'SURVEY-' + claimId, url: 'urn:demo:survey:' + claimId, date, ...place, fieldId: field.id, eventId: claim.event_id,
-        damageDate: claim.event_date, status: 'verified', finding, simulated: true })
+        damageDate, status: 'verified', finding, simulated: true })
       check(claimId, 'survey', finding === 'damage' ? 'ok' : 'no_damage',
         finding === 'damage' ? 'Акт обследования от ' + dayOf(date) + ': гибель посевов подтверждена' : 'Акт обследования от ' + dayOf(date) + ': ущерб не выявлен', date)
     }
@@ -3867,6 +3925,7 @@ function createService(datasets, snapshot) {
   // Собирает пакет в формате контракта из записей базы.
   function packageOf(claimId) {
     const claim = store.get('claims', claimId)
+    if (!claim) throw fail(404, 'Заявка ' + claimId + ' не найдена')
     const policy = store.get('policies', claim.policy_id)
     const field = store.get('fields', policy.field_id)
     return {
@@ -3896,13 +3955,21 @@ function createService(datasets, snapshot) {
   }
 
   function spend(claimId, payment) {
-    const result = ledger.spend({ walletId: 'W-FARM-TARGET', claimId, at: payment.at ?? '2026-08-20', ...payment })
+    const claim = store.get('claims', claimId)
+    if (!claim) throw fail(404, 'Заявка ' + claimId + ' не найдена')
+    if (!store.find('transfers', row => row.claim_id === claimId && row.to_wallet === 'W-FARM-TARGET').length) {
+      throw fail(409, 'По заявке ' + claimId + ' аванса не было, тратить нечего')
+    }
+    // Из тела берутся только поля покупки: кошелёк и заявку задаёт сервис, а не запрос.
+    const { sellerId, category, amountKopecks, batchId = null } = payment
+    const at = needDate(payment.at ?? '2026-08-20', 'at')
+    const result = ledger.spend({ walletId: 'W-FARM-TARGET', claimId, at, sellerId, category, amountKopecks, batchId })
     return { ...result, wallet: store.get('wallets', 'W-FARM-TARGET') }
   }
 
   function dossier(claimId) {
     const claim = store.get('claims', claimId)
-    if (!claim) throw new Error('Заявка ' + claimId + ' не найдена')
+    if (!claim) throw fail(404, 'Заявка ' + claimId + ' не найдена')
     const policy = store.get('policies', claim.policy_id)
     const checks = store.find('checks', row => row.claim_id === claimId)
     const done = checks.map(row => row.step)
@@ -3937,6 +4004,21 @@ function createService(datasets, snapshot) {
     }
   }
 
+  // Сезоны, для которых есть снимки Sentinel-2 за этот и прошлый год и ряд погоды.
+  function seasonYear(year) {
+    const years = [...new Set(datasets.scenes.map(scene => Number(scene.date.slice(0, 4))))].filter(y => datasets.scenes.some(scene => scene.date.startsWith(String(y - 1))))
+    if (!years.includes(year)) throw fail(404, 'Нет данных за сезон ' + year + '. Доступен: ' + years.join(', '))
+    return year
+  }
+
+  // Для сверки погоды нужен хотя бы один прежний сезон и июль выбранного года в ряду.
+  function weatherYear(year) {
+    const first = Number(datasets.weather[0].date.slice(0, 4))
+    const last = datasets.weather.at(-1).date >= datasets.weather.at(-1).date.slice(0, 4) + '-07-31' ? Number(datasets.weather.at(-1).date.slice(0, 4)) : 0
+    if (!Number.isInteger(year) || year <= first || year > last) throw fail(404, 'Нет погоды за сезон ' + year + '. Доступны ' + (first + 1) + '–' + last)
+    return year
+  }
+
   // Возврат к начальному состоянию показа: пустые заявки, исходные остатки.
   function reset() {
     store.clear()
@@ -3950,15 +4032,15 @@ function createService(datasets, snapshot) {
     claims: () => store.all('claims'), sources: () => store.all('sources'), rules: () => nsaRules, products: () => products,
     schema: () => schema,
     wallets: () => store.all('wallets'), transfers: () => store.all('transfers'), batches: () => store.all('batches'),
-    sellers: () => store.all('sellers'), weather: year => crossCheck(datasets.weather, year),
+    sellers: () => store.all('sellers'), weather: year => crossCheck(datasets.weather, weatherYear(year)),
     emergencyActs: () => ({ ...datasets.acts, years: emergencyHistory(datasets.acts) }),
     hazards: () => hazardHistory(datasets.weather),
-    monitoring: year => monitor(datasets, year), vegetation: () => datasets.modis,
+    monitoring: year => monitor(datasets, seasonYear(year)), vegetation: () => datasets.modis,
     neighbours: () => ({ acts: datasets.regions, events: datasets.eonet }), snapshot: () => store.snapshot(),
   }
 }
 
-return { product, subsidyShare, steps, createService }
+return { product, subsidyShare, steps, fail, createService }
 })()
 __modules["service/api.js"] = (() => {
 // Маршруты сервиса. Один и тот же обработчик работает на сервере и внутри автономной страницы.
@@ -3988,7 +4070,15 @@ const routes = [
 ]
 
 function handle(service, method, path, body = {}) {
-  const parts = path.split('?')[0].split('/').filter(Boolean)
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return { status: 400, body: { error: 'Тело запроса должно быть объектом JSON' } }
+  }
+  let parts
+  try {
+    parts = path.split('?')[0].split('/').filter(Boolean).map(decodeURIComponent)
+  } catch {
+    return { status: 400, body: { error: 'Путь запроса не разобран' } }
+  }
   const is = (verb, ...pattern) => method === verb && parts.length === pattern.length &&
     pattern.every((part, index) => part.startsWith(':') || part === parts[index])
   try {
@@ -3998,11 +4088,11 @@ function handle(service, method, path, body = {}) {
     if (is('GET', 'api', 'products')) return ok(service.products())
     if (is('GET', 'api', 'schema')) return ok(service.schema())
     if (is('GET', 'api', 'registry', 'acts')) return ok(service.emergencyActs())
-    if (is('GET', 'api', 'monitoring', ':year')) return ok(service.monitoring(Number(parts[2])))
+    if (is('GET', 'api', 'monitoring', ':year')) return ok(service.monitoring(year(parts[2])))
     if (is('GET', 'api', 'vegetation')) return ok(service.vegetation())
     if (is('GET', 'api', 'neighbours')) return ok(service.neighbours())
     if (is('GET', 'api', 'hazards')) return ok(service.hazards())
-    if (is('GET', 'api', 'weather', ':year')) return ok(service.weather(Number(parts[2])))
+    if (is('GET', 'api', 'weather', ':year')) return ok(service.weather(year(parts[2])))
     if (is('GET', 'api', 'claims')) return ok(service.claims())
     if (is('POST', 'api', 'claims')) return ok(service.openClaim(body), 201)
     if (is('GET', 'api', 'claims', ':id')) return ok(service.dossier(parts[2]))
@@ -4016,8 +4106,15 @@ function handle(service, method, path, body = {}) {
     if (is('GET', 'api', 'report', 'state')) return ok(service.stateReport())
     return { status: 404, body: { error: 'Нет такого маршрута: ' + method + ' ' + path } }
   } catch (error) {
-    return { status: 400, body: { error: error.message } }
+    // Ошибки запроса несут свой код. Остальное — сбой сервиса: 500 без внутренних подробностей.
+    if (error.status) return { status: error.status, body: { error: error.message } }
+    return { status: 500, body: { error: 'Внутренняя ошибка сервиса' } }
   }
+}
+
+function year(text) {
+  if (!/^\d{4}$/.test(text)) throw Object.assign(new Error('Год указывается четырьмя цифрами'), { status: 400 })
+  return Number(text)
 }
 
 const ok = (body, status = 200) => ({ status, body })
@@ -4915,14 +5012,14 @@ function verdictCard(monitoring, system) {
     const [text, tone] = says[item.says] ?? [item.says, 'mute']
     return h('li', { class: 'dv-vote tone-' + tone },
       h('span', { class: 'dv-says' }, icon(item.says), text),
-      h('strong', {}, system(item.source)),
+      h('strong', {}, item.label ?? system(item.source)),
       h('p', {}, item.text))
   }
   const grouped = groups.map(group => ({ ...group, votes: votes.filter(item => group.ids.includes(item.source)), count: monitoring[group.key] }))
   const rest = votes.filter(item => !groups.some(group => group.ids.includes(item.source)))
   const moral = [
     'Это два разных условия контракта.',
-    'Засуха как явление — условие U1: её подтверждают ' + event.confirmed + ' из ' + event.of + ' ' + outOf(event.of) + ' о погоде и почве.',
+    'Засуха как явление — основание режима ЧС, а не ущерб: её подтверждают ' + event.confirmed + ' из ' + event.of + ' ' + outOf(event.of) + ' о погоде и почве.',
     'Ущерб на конкретном поле — условие U3: ' + (damage.confirmed === 0
       ? 'дистанционно он не подтверждается.'
       : 'его подтверждают ' + damage.confirmed + ' из ' + damage.of + ' ' + outOf(damage.of) + ' о растительности.'),

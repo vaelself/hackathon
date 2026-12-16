@@ -1,4 +1,5 @@
-// Дистанционный мониторинг: четыре независимых взгляда на один сезон и общий вывод.
+// Дистанционный мониторинг: семь взглядов на один сезон и общий вывод. Погода и почва отвечают, была ли засуха,
+// растительность — видна ли гибель посевов.
 // Ни один из них не заменяет акт обследования: мониторинг решает, насколько срочно нужен выезд.
 import { crossCheck } from './weather.js'
 import { hazardsOf } from './hazards.js'
@@ -60,7 +61,7 @@ export function monitor(datasets, year) {
     { source: 'spei', says: rain.spei.level === 'severe' ? 'yes' : rain.spei.level === 'moderate' ? 'partly' : 'no',
       text: 'Индекс засухи SPEI за июнь ' + comma(rain.spei.june, 2) + ': ' +
         { severe: 'сильная засуха', moderate: 'умеренная засуха', none: 'засухи нет' }[rain.spei.level] },
-    { source: 'stations', says: rain.verdict === 'dry' ? 'yes' : rain.verdict === 'not_dry' ? 'no' : 'partly',
+    { source: 'stations', label: 'Осадки июня, ' + rain.sources.length + ' рядов', says: rain.verdict === 'dry' ? 'yes' : rain.verdict === 'not_dry' ? 'no' : 'partly',
       text: 'Осадки июня: суше 70 % нормы в ' + rain.dryJune + ' из ' + rain.judged + ' рядов с нормой' +
         (dryNames.length ? ' (' + dryNames.join(', ') + ')' : '') + '. В июле дефицита нет ни в одном' },
     { source: 'weather', says: weather.verdict === 'confirms' ? 'yes' : weather.verdict === 'contradicts' ? 'no' : 'partly',

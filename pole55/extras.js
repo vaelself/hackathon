@@ -95,7 +95,7 @@ function targetCard(data) {
     h('h2', {}, 'Целевой кошелёк аванса'),
     h('p', { class: 'lead' }, 'Аванс можно потратить только на то, что спасает сезон, и только у продавцов из списка банка. Отказ не меняет остаток.'),
     h('div', { class: 'target-top' }, h('span', {}, 'Остаток аванса'), balance, h('div', { class: 'meter' }, bar)),
-    h('p', { class: 'fine' }, 'Разрешено: ' + targetRules.categories.join(', ').toLowerCase() + '. Продавцы учебные.'),
+    h('p', { class: 'fine' }, 'Разрешено: ' + targetRules.categories.join(', ').toLowerCase() + '. Продавцы учебные. Это упрощённая проверка категории и продавца; партии семян и агрохимии требует целевой кошелёк в разделе «Сервис».'),
     h('div', { class: 'pay-grid' }, payments.map(payment =>
       h('button', { type: 'button', class: 'btn btn-quiet pay', onclick: () => pay(payment) },
         h('b', {}, payment.category + ' · ' + money(payment.amountKopecks)), h('span', {}, seller(payment.sellerId))))),

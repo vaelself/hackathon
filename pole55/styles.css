@@ -399,6 +399,7 @@ summary { cursor: pointer; font-weight: 600; }
   .card { padding: 14px; }
   .log { display: block; overflow-x: auto; }
   .trap-grid { grid-template-columns: 1fr; }
+  .traps > *, .traps-left > *, .traps-right > * { min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -50,7 +50,9 @@ export function seasonChart(season, card, keyDates) {
       const at = x(dayOfYear(iso))
       svg.append(
         h('line', { class: 'chart-mark', x1: at, x2: at, y1: pad.top - 8, y2: height - pad.bottom }),
-        h('text', { class: 'chart-mark-label', x: at - 5, y: pad.top - 12, 'text-anchor': anchor }, label + ' ' + date(iso)))
+        // На узком экране даты не помещаются рядом: подписи короче, без месяца.
+        h('text', { class: 'chart-mark-label', x: at - 5, y: pad.top - 12, 'text-anchor': anchor },
+          width < 560 ? label + ' ' + iso.slice(8, 10).replace(/^0/, '') + '.' + iso.slice(5, 7) : label + ' ' + date(iso)))
     }
 
     lines = []

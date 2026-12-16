@@ -25,7 +25,15 @@ export const routes = [
 ]
 
 export function handle(service, method, path, body = {}) {
-  const parts = path.split('?')[0].split('/').filter(Boolean)
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return { status: 400, body: { error: 'Тело запроса должно быть объектом JSON' } }
+  }
+  let parts
+  try {
+    parts = path.split('?')[0].split('/').filter(Boolean).map(decodeURIComponent)
+  } catch {
+    return { status: 400, body: { error: 'Путь запроса не разобран' } }
+  }
   const is = (verb, ...pattern) => method === verb && parts.length === pattern.length &&
     pattern.every((part, index) => part.startsWith(':') || part === parts[index])
   try {
@@ -35,11 +43,11 @@ export function handle(service, method, path, body = {}) {
     if (is('GET', 'api', 'products')) return ok(service.products())
     if (is('GET', 'api', 'schema')) return ok(service.schema())
     if (is('GET', 'api', 'registry', 'acts')) return ok(service.emergencyActs())
-    if (is('GET', 'api', 'monitoring', ':year')) return ok(service.monitoring(Number(parts[2])))
+    if (is('GET', 'api', 'monitoring', ':year')) return ok(service.monitoring(year(parts[2])))
     if (is('GET', 'api', 'vegetation')) return ok(service.vegetation())
     if (is('GET', 'api', 'neighbours')) return ok(service.neighbours())
     if (is('GET', 'api', 'hazards')) return ok(service.hazards())
-    if (is('GET', 'api', 'weather', ':year')) return ok(service.weather(Number(parts[2])))
+    if (is('GET', 'api', 'weather', ':year')) return ok(service.weather(year(parts[2])))
     if (is('GET', 'api', 'claims')) return ok(service.claims())
     if (is('POST', 'api', 'claims')) return ok(service.openClaim(body), 201)
     if (is('GET', 'api', 'claims', ':id')) return ok(service.dossier(parts[2]))
@@ -53,8 +61,15 @@ export function handle(service, method, path, body = {}) {
     if (is('GET', 'api', 'report', 'state')) return ok(service.stateReport())
     return { status: 404, body: { error: 'Нет такого маршрута: ' + method + ' ' + path } }
   } catch (error) {
-    return { status: 400, body: { error: error.message } }
+    // Ошибки запроса несут свой код. Остальное — сбой сервиса: 500 без внутренних подробностей.
+    if (error.status) return { status: error.status, body: { error: error.message } }
+    return { status: 500, body: { error: 'Внутренняя ошибка сервиса' } }
   }
+}
+
+function year(text) {
+  if (!/^\d{4}$/.test(text)) throw Object.assign(new Error('Год указывается четырьмя цифрами'), { status: 400 })
+  return Number(text)
 }
 
 const ok = (body, status = 200) => ({ status, body })

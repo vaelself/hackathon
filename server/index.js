@@ -1,6 +1,8 @@
 // HTTP-сервер сервиса. Запуск: npm run api. Хранилище сохраняется в var/pole55-db.json.
+// Сервер слушает только 127.0.0.1 и отдаёт интерфейс с того же адреса, поэтому запросы с чужих страниц не разрешены.
 import { createServer } from 'node:http'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createService } from '../service/claims.js'
 import { handle, routes } from '../service/api.js'
@@ -10,34 +12,55 @@ export function start({ port = 5525, file = null } = {}) {
   const snapshot = file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined
   const service = createService(loadDatasets(), snapshot)
   const page = new URL('../pole55.html', import.meta.url)
-  const server = createServer(async (request, response) => {
+
+  // Снимок пишется во временный файл и переименовывается: обрыв записи не портит базу.
+  function save() {
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file + '.tmp', JSON.stringify(service.snapshot()))
+    renameSync(file + '.tmp', file)
+  }
+
+  async function serve(request, response) {
     const send = (status, body, type = 'application/json; charset=utf-8') => {
-      response.writeHead(status, { 'content-type': type, 'access-control-allow-origin': '*',
-        'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' })
+      response.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' })
       response.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body))
     }
-    if (request.method === 'OPTIONS') return send(204, '')
-    const path = new URL(request.url, 'http://localhost').pathname
-    if (request.method === 'GET' && (path === '/' || path === '/pole55.html')) return send(200, readFileSync(page), 'text/html; charset=utf-8')
-    if (request.method === 'GET' && path === '/api') return send(200, routes.map(([method, route, about]) => ({ method, route, about })))
-    let text = ''
-    for await (const chunk of request) {
-      text += chunk
-      if (text.length > 1e6) return send(413, { error: 'Слишком большой запрос' })
-    }
-    let body = {}
+    let path
     try {
-      if (text) body = JSON.parse(text)
-      if (body === null || typeof body !== 'object' || Array.isArray(body)) throw new Error('не объект')
+      path = new URL(request.url, 'http://localhost').pathname
     } catch {
-      return send(400, { error: 'Тело запроса должно быть объектом JSON' })
+      return send(400, { error: 'Адрес запроса не разобран' })
+    }
+    if (request.method === 'GET' && (path === '/' || path === '/pole55.html')) return send(200, readFileSync(page), 'text/html; charset=utf-8')
+    if (request.method === 'GET' && path === '/favicon.ico') return send(204, '')
+    if (request.method === 'GET' && path === '/api') return send(200, routes.map(([method, route, about]) => ({ method, route, about })))
+    let body = {}
+    if (request.method === 'POST') {
+      // Только JSON: форма или текст с чужой страницы не пройдут без предварительного запроса, а его сервер не разрешает.
+      if (!/^application\/json\b/i.test(request.headers['content-type'] ?? '')) {
+        return send(415, { error: 'Тело запроса передаётся с заголовком content-type: application/json' })
+      }
+      let text = ''
+      for await (const chunk of request) {
+        text += chunk
+        if (text.length > 1e6) return send(413, { error: 'Слишком большой запрос' })
+      }
+      try {
+        body = text ? JSON.parse(text) : {}
+      } catch {
+        return send(400, { error: 'Тело запроса должно быть объектом JSON' })
+      }
     }
     const result = handle(service, request.method, path, body)
-    if (file && request.method === 'POST' && result.status < 400) {
-      mkdirSync(new URL('.', pathToFileURL(file)), { recursive: true })
-      writeFileSync(file, JSON.stringify(service.snapshot()))
-    }
+    if (file && request.method === 'POST' && result.status < 400) save()
     send(result.status, result.body)
+  }
+
+  const server = createServer((request, response) => {
+    serve(request, response).catch(() => {
+      if (!response.headersSent) response.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
+      response.end(JSON.stringify({ error: 'Внутренняя ошибка сервиса' }))
+    })
   })
   server.listen(port, '127.0.0.1')
   return { server, service }

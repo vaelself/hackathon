@@ -21,9 +21,11 @@ export function createLedger(store, { categories }) {
       amount_kopecks: amountKopecks, purpose, category, claim_id: claimId, batch_id: batchId, at,
       prev_hash: last?.hash ?? '0'.repeat(64) }
     row.hash = sha256(row.prev_hash + body(row))
+    // Сначала запись в журнал: она проверяет внешние ключи. Если запись не прошла, остатки не меняются.
+    const saved = store.insert('transfers', row)
     store.update('wallets', from, { balance_kopecks: source.balance_kopecks - amountKopecks })
     store.update('wallets', to, { balance_kopecks: store.get('wallets', to).balance_kopecks + amountKopecks })
-    return store.insert('transfers', row)
+    return saved
   }
 
   // Покупка с целевого кошелька. Отказ записывается отдельно и не меняет остаток.
@@ -53,13 +55,35 @@ export function createLedger(store, { categories }) {
     return { ok: true, transfer: row }
   }
 
+  // Сверка в три слоя: цепочка хэшей, остатки по журналу, отметки об оплате партий.
+  // У цепочки нет внешней опоры: полный пересчёт всех хэшей сверка не заметит. В настоящей системе
+  // последний хэш фиксирует платформа цифрового рубля, здесь этого нет.
   function verify() {
     let prev = '0'.repeat(64)
-    for (const row of store.all('transfers')) {
-      if (row.prev_hash !== prev || row.hash !== sha256(prev + body(row))) return { ok: false, brokenAt: row.id, checked: row.seq - 1 }
+    const transfers = store.all('transfers')
+    for (const row of transfers) {
+      if (row.prev_hash !== prev || row.hash !== sha256(prev + body(row))) {
+        return { ok: false, brokenAt: row.id, checked: row.seq - 1, problem: 'Цепочка хэшей нарушена на записи ' + row.id }
+      }
       prev = row.hash
     }
-    return { ok: true, brokenAt: null, checked: store.count('transfers') }
+    const expected = {}
+    for (const row of transfers) {
+      expected[row.from_wallet] = (expected[row.from_wallet] ?? 0) - row.amount_kopecks
+      expected[row.to_wallet] = (expected[row.to_wallet] ?? 0) + row.amount_kopecks
+    }
+    for (const wallet of store.all('wallets')) {
+      if (wallet.balance_kopecks !== (expected[wallet.id] ?? 0)) {
+        return { ok: false, brokenAt: null, checked: transfers.length, problem: 'Остаток кошелька ' + wallet.id + ' не сходится с журналом' }
+      }
+    }
+    for (const batch of store.all('batches')) {
+      const paid = transfers.find(row => row.batch_id === batch.id)?.id ?? null
+      if ((batch.used_by_transfer ?? null) !== paid) {
+        return { ok: false, brokenAt: null, checked: transfers.length, problem: 'Отметка об оплате партии ' + batch.id + ' не сходится с журналом' }
+      }
+    }
+    return { ok: true, brokenAt: null, checked: transfers.length, problem: null }
   }
 
   return { transfer, spend, verify }

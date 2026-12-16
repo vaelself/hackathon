@@ -193,14 +193,14 @@ function verdictCard(monitoring, system) {
     const [text, tone] = says[item.says] ?? [item.says, 'mute']
     return h('li', { class: 'dv-vote tone-' + tone },
       h('span', { class: 'dv-says' }, icon(item.says), text),
-      h('strong', {}, system(item.source)),
+      h('strong', {}, item.label ?? system(item.source)),
       h('p', {}, item.text))
   }
   const grouped = groups.map(group => ({ ...group, votes: votes.filter(item => group.ids.includes(item.source)), count: monitoring[group.key] }))
   const rest = votes.filter(item => !groups.some(group => group.ids.includes(item.source)))
   const moral = [
     'Это два разных условия контракта.',
-    'Засуха как явление — условие U1: её подтверждают ' + event.confirmed + ' из ' + event.of + ' ' + outOf(event.of) + ' о погоде и почве.',
+    'Засуха как явление — основание режима ЧС, а не ущерб: её подтверждают ' + event.confirmed + ' из ' + event.of + ' ' + outOf(event.of) + ' о погоде и почве.',
     'Ущерб на конкретном поле — условие U3: ' + (damage.confirmed === 0
       ? 'дистанционно он не подтверждается.'
       : 'его подтверждают ' + damage.confirmed + ' из ' + damage.of + ' ' + outOf(damage.of) + ' о растительности.'),

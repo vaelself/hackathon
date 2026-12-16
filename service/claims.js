@@ -30,6 +30,16 @@ export const steps = [
 
 const dayOf = iso => iso.split('-').reverse().join('.')
 
+// Ошибка запроса с кодом ответа: 400 — неверные данные, 404 — нет такой записи, 409 — шаг уже выполнен или идёт не по порядку.
+export const fail = (status, message) => Object.assign(new Error(message), { status })
+const isDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  new Date(value + 'T00:00:00Z').toISOString().slice(0, 10) === value
+function needDate(value, name) {
+  if (!isDate(value)) throw fail(400, 'Поле ' + name + ' должно быть датой в формате ГГГГ-ММ-ДД')
+  if (value > reference.asOf) throw fail(400, 'Дата ' + name + ' позже дня рассмотрения ' + dayOf(reference.asOf))
+  return value
+}
+
 // datasets — выгрузки источников: карточка события, погода, сцены, акты, учебный полис.
 export function createService(datasets, snapshot) {
   const store = createStore(schema, snapshot)
@@ -72,8 +82,8 @@ export function createService(datasets, snapshot) {
       store.insert('batches', { id, source_id: source, seller_id: seller, category, product: productName, used_by_transfer: null })
     }
     // Деньги до события: резерв страховщика, оплата премии фермером и субсидия из бюджета.
-    ledger.transfer({ from: 'W-CBR', to: 'W-INSURER', amountKopecks: policy.sumKopecks, purpose: 'Учебный резерв страховщика', at: policy.issuedAt })
-    ledger.transfer({ from: 'W-CBR', to: 'W-FARM', amountKopecks: premium - subsidy, purpose: 'Учебный остаток хозяйства', at: policy.issuedAt })
+    ledger.transfer({ from: 'W-CBR', to: 'W-INSURER', amountKopecks: policy.sumKopecks, purpose: 'Стартовый остаток модели: резерв страховщика', at: policy.issuedAt })
+    ledger.transfer({ from: 'W-CBR', to: 'W-FARM', amountKopecks: premium - subsidy, purpose: 'Стартовый остаток модели: средства хозяйства на премию', at: policy.issuedAt })
     ledger.transfer({ from: 'W-FARM', to: 'W-INSURER', amountKopecks: premium - subsidy, purpose: 'Страховая премия, доля хозяйства · ' + policy.id, at: policy.issuedAt })
     ledger.transfer({ from: 'W-BUDGET', to: 'W-INSURER', amountKopecks: subsidy, purpose: 'Субсидия на уплату страховой премии · ' + policy.id, at: policy.issuedAt })
   }
@@ -91,8 +101,15 @@ export function createService(datasets, snapshot) {
   // Заявление фермера. Срок письменного уведомления проверяет контракт, здесь он показан заранее.
   function openClaim({ policyId = datasets.scenario.policy.id, eventDate = datasets.scenario.event.date,
     knownAt = eventDate, reportedAt = '2026-07-13' } = {}) {
+    // Всё проверяется до записи: неверное заявление не оставляет в базе пустой заявки.
+    if (typeof policyId !== 'string') throw fail(400, 'Поле policyId должно быть строкой')
+    needDate(eventDate, 'eventDate')
+    needDate(knownAt, 'knownAt')
+    needDate(reportedAt, 'reportedAt')
+    if (knownAt < eventDate) throw fail(400, 'О событии не могли узнать раньше, чем оно произошло: knownAt раньше eventDate')
+    if (reportedAt < knownAt) throw fail(400, 'Уведомление не может быть раньше, чем стало известно о событии: reportedAt раньше knownAt')
     const policy = store.get('policies', policyId)
-    if (!policy) throw new Error('Полис ' + policyId + ' не найден в реестре страховщика')
+    if (!policy) throw fail(404, 'Полис ' + policyId + ' не найден в реестре страховщика')
     const id = store.nextId('claims', 'CL')
     store.insert('claims', { id, policy_id: policyId, event_id: 'EVENT-' + id, event_date: eventDate, risk: policy.risk,
       known_at: knownAt, reported_at: reportedAt, status: 'OPEN', opened_at: reportedAt })
@@ -104,13 +121,25 @@ export function createService(datasets, snapshot) {
 
   function runStep(claimId, step, options = {}) {
     const claim = store.get('claims', claimId)
-    if (!claim) throw new Error('Заявка ' + claimId + ' не найдена')
+    if (!claim) throw fail(404, 'Заявка ' + claimId + ' не найдена')
     const order = steps.map(item => item.id)
     const done = store.find('checks', row => row.claim_id === claimId).map(row => row.step)
-    if (!order.includes(step) || step === 'notice') throw new Error('Неизвестный шаг ' + step)
-    if (done.includes(step)) throw new Error('Шаг «' + step + '» уже выполнен')
+    if (!order.includes(step) || step === 'notice') throw fail(404, 'Неизвестный шаг ' + step + '. Шаги: ' + order.filter(item => item !== 'notice').join(', '))
+    const title = id => '«' + steps.find(item => item.id === id).title + '»'
+    if (done.includes(step)) throw fail(409, 'Шаг ' + title(step) + ' уже выполнен')
     const before = order.slice(0, order.indexOf(step)).find(item => !done.includes(item))
-    if (before) throw new Error('Сначала выполните шаг «' + before + '»')
+    if (before) throw fail(409, 'Сначала нужен шаг ' + title(before))
+    // Акт обследования проверяется до записи, чтобы неверный запрос не заклинил шаг.
+    let survey = null
+    if (step === 'survey') {
+      const finding = typeof options.finding === 'string' ? options.finding.trim().toLowerCase() : options.finding
+      if (finding !== 'damage' && finding !== 'no_damage') throw fail(400, 'Поле finding должно быть damage или no_damage')
+      const date = needDate(options.date ?? '2026-08-12', 'date')
+      if (date < claim.event_date) throw fail(400, 'Обследование не может быть раньше события')
+      // Дату гибели устанавливает комиссия. Если она расходится с датой из заявления, контракт передаст заявку человеку.
+      const damageDate = needDate(options.damageDate ?? claim.event_date, 'damageDate')
+      survey = { finding, date, damageDate }
+    }
     const policy = store.get('policies', claim.policy_id)
     const field = store.get('fields', policy.field_id)
     const place = { region: field.region, districts: [field.district] }
@@ -123,9 +152,10 @@ export function createService(datasets, snapshot) {
       document(claimId, 'mchs', { id: 'MCHS', condition: 'U1', issuer: 'ГУ МЧС России по Омской области', method: 'official_notice', origin,
         url: 'https://55.mchs.gov.ru/deyatelnost/press-centr/operativnaya-informaciya/5805841', date: '2026-08-05',
         region: entry.region, districts: entry.districts, landUse: entry.landUse, status: 'verified', finding: 'emergency', simulated: false })
-      const history = datasets.acts.items.filter(item => item.name.startsWith('О введении режима')).length
+      const history = emergencyHistory(datasets.acts)
+      const introduced = history.reduce((sum, year) => sum + year.introduced, 0)
       check(claimId, 'acts', 'ok', 'Распоряжение № ' + entry.number + ' от ' + dayOf(entry.date) + ', отменено ' + dayOf(entry.revokedAt) +
-        '. В реестре портала ' + history + ' распоряжений о введении режима ЧС с 2015 года', entry.date)
+        '. В реестре портала ' + introduced + ' распоряжений о введении режима или уровня реагирования на ЧС с ' + history[0].year + ' года', entry.date)
     }
     if (step === 'policy') {
       document(claimId, 'insurer', { id: 'POLICY', condition: 'U2', issuer: policy.insurer, method: 'policy_register',
@@ -152,18 +182,18 @@ export function createService(datasets, snapshot) {
       check(claimId, 'monitoring', result.verdict, verdicts[result.verdict] + '. Засуху как явление подтверждают ' + result.event.confirmed +
         ' из ' + result.event.of + ' источников о погоде и почве' + (confirming.length ? ' (' + confirming.join(', ') + ')' : '') +
         '. Июнь: почва по ERA5-Land на ' + soil.june.rank + '-м месте по сухости из ' + soil.june.rankOf + ', SPEI ' + fmt(rain.spei.june, 2) +
-        ', осадки ниже 70 % нормы в ' + rain.dryJune + ' из ' + rain.judged + ' рядов. В июле дефицита осадков нет' +
+        ', осадки ниже 70 % нормы в ' + rain.dryJune + ' из ' + rain.judged + ' рядов. В июле ' +
+        (rain.dryJuly ? 'ниже 70 % нормы в ' + rain.dryJuly + ' из ' + rain.judged : 'дефицита осадков нет') +
         '. Гибель посевов растительность не показывает: MODIS за ' + vegetation.baselineYears.join('–') +
         ' даёт август ' + fmt(vegetation.z, 2) + ' σ к среднему, спад NDVI по Sentinel-2 ' + fmt(scene.change) + ' с ' + dayOf(scene.from) +
-        ' по ' + dayOf(scene.to) + ' обычен для созревания. Жарче 25 °C было дней: ' + weather.season.hotDays + ' при прежнем максимуме ' +
+        ' по ' + dayOf(scene.to) + ', а по ряду MODIS такой спад к августу обычен: зерновые созревают. Жарче 25 °C было дней: ' + weather.season.hotDays + ' при прежнем максимуме ' +
         weather.hotDaysMaxBefore + '. Ущерб на поле подтверждает только выезд', scene.to)
     }
     if (step === 'survey') {
-      const finding = options.finding === 'no_damage' ? 'no_damage' : 'damage'
-      const date = options.date ?? '2026-08-12'
+      const { finding, date, damageDate } = survey
       document(claimId, 'survey', { id: 'SURVEY', condition: 'U3', issuer: 'Комиссия по обследованию посевов (учебная)', method: 'field_survey',
         origin: 'SURVEY-' + claimId, url: 'urn:demo:survey:' + claimId, date, ...place, fieldId: field.id, eventId: claim.event_id,
-        damageDate: claim.event_date, status: 'verified', finding, simulated: true })
+        damageDate, status: 'verified', finding, simulated: true })
       check(claimId, 'survey', finding === 'damage' ? 'ok' : 'no_damage',
         finding === 'damage' ? 'Акт обследования от ' + dayOf(date) + ': гибель посевов подтверждена' : 'Акт обследования от ' + dayOf(date) + ': ущерб не выявлен', date)
     }
@@ -174,6 +204,7 @@ export function createService(datasets, snapshot) {
   // Собирает пакет в формате контракта из записей базы.
   function packageOf(claimId) {
     const claim = store.get('claims', claimId)
+    if (!claim) throw fail(404, 'Заявка ' + claimId + ' не найдена')
     const policy = store.get('policies', claim.policy_id)
     const field = store.get('fields', policy.field_id)
     return {
@@ -203,13 +234,21 @@ export function createService(datasets, snapshot) {
   }
 
   function spend(claimId, payment) {
-    const result = ledger.spend({ walletId: 'W-FARM-TARGET', claimId, at: payment.at ?? '2026-08-20', ...payment })
+    const claim = store.get('claims', claimId)
+    if (!claim) throw fail(404, 'Заявка ' + claimId + ' не найдена')
+    if (!store.find('transfers', row => row.claim_id === claimId && row.to_wallet === 'W-FARM-TARGET').length) {
+      throw fail(409, 'По заявке ' + claimId + ' аванса не было, тратить нечего')
+    }
+    // Из тела берутся только поля покупки: кошелёк и заявку задаёт сервис, а не запрос.
+    const { sellerId, category, amountKopecks, batchId = null } = payment
+    const at = needDate(payment.at ?? '2026-08-20', 'at')
+    const result = ledger.spend({ walletId: 'W-FARM-TARGET', claimId, at, sellerId, category, amountKopecks, batchId })
     return { ...result, wallet: store.get('wallets', 'W-FARM-TARGET') }
   }
 
   function dossier(claimId) {
     const claim = store.get('claims', claimId)
-    if (!claim) throw new Error('Заявка ' + claimId + ' не найдена')
+    if (!claim) throw fail(404, 'Заявка ' + claimId + ' не найдена')
     const policy = store.get('policies', claim.policy_id)
     const checks = store.find('checks', row => row.claim_id === claimId)
     const done = checks.map(row => row.step)
@@ -244,6 +283,21 @@ export function createService(datasets, snapshot) {
     }
   }
 
+  // Сезоны, для которых есть снимки Sentinel-2 за этот и прошлый год и ряд погоды.
+  function seasonYear(year) {
+    const years = [...new Set(datasets.scenes.map(scene => Number(scene.date.slice(0, 4))))].filter(y => datasets.scenes.some(scene => scene.date.startsWith(String(y - 1))))
+    if (!years.includes(year)) throw fail(404, 'Нет данных за сезон ' + year + '. Доступен: ' + years.join(', '))
+    return year
+  }
+
+  // Для сверки погоды нужен хотя бы один прежний сезон и июль выбранного года в ряду.
+  function weatherYear(year) {
+    const first = Number(datasets.weather[0].date.slice(0, 4))
+    const last = datasets.weather.at(-1).date >= datasets.weather.at(-1).date.slice(0, 4) + '-07-31' ? Number(datasets.weather.at(-1).date.slice(0, 4)) : 0
+    if (!Number.isInteger(year) || year <= first || year > last) throw fail(404, 'Нет погоды за сезон ' + year + '. Доступны ' + (first + 1) + '–' + last)
+    return year
+  }
+
   // Возврат к начальному состоянию показа: пустые заявки, исходные остатки.
   function reset() {
     store.clear()
@@ -257,10 +311,10 @@ export function createService(datasets, snapshot) {
     claims: () => store.all('claims'), sources: () => store.all('sources'), rules: () => nsaRules, products: () => products,
     schema: () => schema,
     wallets: () => store.all('wallets'), transfers: () => store.all('transfers'), batches: () => store.all('batches'),
-    sellers: () => store.all('sellers'), weather: year => crossCheck(datasets.weather, year),
+    sellers: () => store.all('sellers'), weather: year => crossCheck(datasets.weather, weatherYear(year)),
     emergencyActs: () => ({ ...datasets.acts, years: emergencyHistory(datasets.acts) }),
     hazards: () => hazardHistory(datasets.weather),
-    monitoring: year => monitor(datasets, year), vegetation: () => datasets.modis,
+    monitoring: year => monitor(datasets, seasonYear(year)), vegetation: () => datasets.modis,
     neighbours: () => ({ acts: datasets.regions, events: datasets.eonet }), snapshot: () => store.snapshot(),
   }
 }
