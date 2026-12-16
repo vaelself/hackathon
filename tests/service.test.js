@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createService, steps, product } from '../service/claims.js'
 import { createStore } from '../service/store.js'
 import { schema } from '../service/schema.js'
@@ -331,6 +331,11 @@ test('Документы описывают то, что есть в коде: �
   assert.ok(architecture.includes(Object.keys(schema).length + ' таблиц'))
   assert.ok(architecture.includes(routes.length + ' маршрут'))
   assert.ok(architecture.includes(rules.length + ' правил'))
+  const catalogue = read('../docs/data.md')
+  for (const fact of ['16 770 дней', '297 композитов', datasets.acts.items.length + ' актов', '150,5 мм', '54 дня жарче']) {
+    assert.ok(catalogue.includes(fact), fact)
+  }
+  for (const [, file] of catalogue.matchAll(/\]\(\.\.\/([^)#]+)\)/g)) assert.ok(existsSync(new URL('../' + file, import.meta.url)), file)
   const solidity = JSON.parse(read('../solidity/results.json')).summary
   assert.equal(solidity.inputs, solidity.matched)
   assert.ok(architecture.includes('сверка ' + solidity.inputs + ' входов'))
