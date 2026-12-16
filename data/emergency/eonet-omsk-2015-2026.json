@@ -1,0 +1,952 @@
+{
+ "source": "NASA EONET (Earth Observatory Natural Event Tracker) API v3",
+ "owner": "NASA Earth Science Data Systems / Earth Observatory",
+ "retrieved": "2026-12-16",
+ "queries": {
+  "bbox_omsk": "https://eonet.gsfc.nasa.gov/api/v3/events?bbox=68,59,80,52&status=all&start=2015-01-01&end=2026-12-16",
+  "bbox_wide": "https://eonet.gsfc.nasa.gov/api/v3/events?bbox=60,62,90,48&status=all&start=2015-01-01&end=2026-12-16",
+  "drought_storm_heat": "https://eonet.gsfc.nasa.gov/api/v3/events?category=drought,tempExtremes,dustHaze,severeStorms&status=all&start=2015-01-01&end=2026-12-16&bbox=40,70,100,45"
+ },
+ "bbox_note": "Параметр bbox: минимальная долгота, максимальная широта, максимальная долгота, минимальная широта.",
+ "counts": {
+  "bbox_omsk": 3,
+  "bbox_wide": 33,
+  "drought_storm_heat": 0
+ },
+ "note": "События категорий drought, tempExtremes, dustHaze, severeStorms в рамке 40–100° в. д., 45–70° с. ш. за 2015–2026 годы в EONET отсутствуют (пустой ответ). Геометрия событий bbox_omsk сохранена полностью; в bbox_wide координаты полигонов заменены на охватывающую рамку в том порядке осей, в котором они опубликованы.",
+ "events_bbox_omsk": [
+  {
+   "id": "EONET_19952",
+   "title": "Wildfire in Russian Federation 1028573",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_19952",
+   "closed": "2026-04-30T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1028573"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 5780.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-04-27T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      74.91691881722448,
+      55.845705618444505
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_19923",
+   "title": "Wildfire in Russian Federation, Kazakhstan 1028564",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_19923",
+   "closed": "2026-04-27T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1028564"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 8012.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-04-26T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      70.77317690563592,
+      55.33508598739157
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_2800",
+   "title": "Ishim, Tyumen, Russian Federation Floods",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_2800",
+   "closed": "2017-05-25T00:00:00Z",
+   "categories": [
+    "floods"
+   ],
+   "sources": [
+    {
+     "id": "EO",
+     "url": "https://earthobservatory.nasa.gov/NaturalHazards/view.php?id=90287"
+    },
+    {
+     "id": "ReliefWeb",
+     "url": "http://reliefweb.int/disaster/fl-2017-000052-rus"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": null,
+     "magnitudeUnit": null,
+     "date": "2017-05-10T00:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      69.480466,
+      56.098943
+     ]
+    }
+   ]
+  }
+ ],
+ "events_bbox_wide_other": [
+  {
+   "id": "EONET_25002",
+   "title": "Wildfire in Kazakhstan 1032535",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_25002",
+   "closed": "2026-10-01T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1032535"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 5196.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-10-01T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      73.692531867058,
+      50.402964157271
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_24218",
+   "title": "Wildfire in Kazakhstan 1031872",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_24218",
+   "closed": "2026-09-09T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1031872"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 5193.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-09-08T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      73.756693334904,
+      49.566740520626
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_24224",
+   "title": "Wildfire in Kazakhstan 1031880",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_24224",
+   "closed": "2026-09-10T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1031880"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 8197.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-09-06T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      74.522833163169,
+      49.13923506843
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_22742",
+   "title": "Wildfire in Kazakhstan 1030607",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_22742",
+   "closed": "2026-08-16T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1030607"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 7524.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-08-16T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      82.642257206499,
+      48.41005617984
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_22807",
+   "title": "Wildfire in Kazakhstan 1030620",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_22807",
+   "closed": "2026-08-16T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1030620"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 13729.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-08-16T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      82.194945784156,
+      48.42310416246
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_22808",
+   "title": "Wildfire in Kazakhstan 1030621",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_22808",
+   "closed": "2026-08-16T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1030621"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 9827.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-08-16T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      82.493230469902,
+      48.504800015483
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_22814",
+   "title": "Wildfire in Kazakhstan 1030622",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_22814",
+   "closed": "2026-08-16T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1030622"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 6857.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-08-15T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      75.312920169107,
+      49.940414910226
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_22746",
+   "title": "Wildfire in Kazakhstan 1030572",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_22746",
+   "closed": "2026-08-15T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1030572"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 6133.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-08-14T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      82.259923868126,
+      48.508169095986
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_22653",
+   "title": "Wildfire in Kazakhstan 1030489",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_22653",
+   "closed": "2026-08-13T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1030489"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 8809.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-08-13T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      74.351666249772,
+      49.110159336939
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_22753",
+   "title": "Wildfire in Kazakhstan 1030577",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_22753",
+   "closed": "2026-08-15T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1030577"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 6435.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-08-13T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      74.472643894639,
+      48.796708983225
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_22570",
+   "title": "Wildfire in Kazakhstan 1030420",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_22570",
+   "closed": "2026-08-11T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1030420"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 5877.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-08-11T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      73.856981454663,
+      49.453778636639
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_22706",
+   "title": "Wildfire in Kazakhstan 1030528",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_22706",
+   "closed": "2026-08-14T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1030528"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 11958.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-08-11T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      74.030536254539,
+      49.542157394618
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_22048",
+   "title": "Wildfire in Kazakhstan 1030000",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_22048",
+   "closed": "2026-08-01T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1030000"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 11787.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-07-31T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      63.659406036509,
+      50.274418265914
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_22049",
+   "title": "Wildfire in Kazakhstan 1030002",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_22049",
+   "closed": "2026-08-01T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1030002"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 15585.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-07-31T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      64.629907609265,
+      50.571699039334
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_22050",
+   "title": "Wildfire in Kazakhstan 1030001",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_22050",
+   "closed": "2026-07-31T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1030001"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 9380.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-07-31T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      63.388543826537,
+      50.093523645797
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_21643",
+   "title": "Flood in Kazakhstan 1104049",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_21643",
+   "closed": "2026-07-23T00:00:00Z",
+   "categories": [
+    "floods"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=FL&eventid=1104049"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": null,
+     "magnitudeUnit": null,
+     "date": "2026-07-22T20:00:00Z",
+     "type": "Polygon",
+     "coordinates_bbox_as_published": [
+      50.9306941,
+      71.2179735,
+      51.3023429,
+      71.7419889
+     ],
+     "n_points": 699
+    }
+   ]
+  },
+  {
+   "id": "EONET_21485",
+   "title": "Wildfire in Russian Federation 1029579",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_21485",
+   "closed": "2026-07-20T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1029579"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 6307.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-07-17T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      88.293382571467,
+      59.550648641656
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_21210",
+   "title": "Wildfire in Russian Federation 1029416",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_21210",
+   "closed": "2026-07-08T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1029416"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 5844.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-07-02T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      86.61141205644,
+      59.192336182545
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_20599",
+   "title": "Wildfire in Russian Federation 1028985",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_20599",
+   "closed": "2026-06-19T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1028985"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 5332.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-06-15T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      84.96869862664218,
+      59.48171950413898
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_20623",
+   "title": "Wildfire in Russian Federation 1028987",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_20623",
+   "closed": "2026-06-20T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1028987"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 5773.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-06-14T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      87.74306584160698,
+      61.96475783411119
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_20602",
+   "title": "Wildfire in Russian Federation 1028977",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_20602",
+   "closed": "2026-06-19T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1028977"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 9941.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-06-13T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      84.29235935069956,
+      60.21142745927929
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_20577",
+   "title": "Wildfire in Russian Federation 1028967",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_20577",
+   "closed": "2026-06-17T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1028967"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 5111.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-06-11T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      89.73283093991624,
+      59.32636467487234
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_20669",
+   "title": "Wildfire in Russian Federation 1029020",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_20669",
+   "closed": "2026-06-22T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1029020"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 5987.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-06-10T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      88.95192673535956,
+      60.80062652115256
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_20581",
+   "title": "Wildfire in Russian Federation 1028969",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_20581",
+   "closed": "2026-06-17T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1028969"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 5007.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-06-09T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      88.30098705677521,
+      59.62540210468415
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_20511",
+   "title": "Wildfire in Russian Federation 1028929",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_20511",
+   "closed": "2026-06-14T00:00:00Z",
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1028929"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": 5209.0,
+     "magnitudeUnit": "hectare",
+     "date": "2026-06-07T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      89.94938407443736,
+      59.86394130089189
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_13167",
+   "title": "Wildfire in Kazakhstan 1023661",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_13167",
+   "closed": null,
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1023661"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": null,
+     "magnitudeUnit": null,
+     "date": "2025-04-04T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      63.21636929186875,
+      52.368734257434795
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_11580",
+   "title": "Wildfire in Kazakhstan 1022616",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_11580",
+   "closed": null,
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1022616"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": null,
+     "magnitudeUnit": null,
+     "date": "2024-10-06T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      75.92199863512646,
+      49.95302233707887
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_11563",
+   "title": "Wildfire in Kazakhstan 1022599",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_11563",
+   "closed": null,
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1022599"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": null,
+     "magnitudeUnit": null,
+     "date": "2024-10-05T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      75.6843586305727,
+      50.205195960975864
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_11564",
+   "title": "Wildfire in Kazakhstan 1022600",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_11564",
+   "closed": null,
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1022600"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": null,
+     "magnitudeUnit": null,
+     "date": "2024-10-05T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      75.67455917101783,
+      50.0835509264835
+     ]
+    }
+   ]
+  },
+  {
+   "id": "EONET_11481",
+   "title": "Wildfire in Russian Federation 1022539",
+   "description": null,
+   "link": "https://eonet.gsfc.nasa.gov/api/v3/events/EONET_11481",
+   "closed": null,
+   "categories": [
+    "wildfires"
+   ],
+   "sources": [
+    {
+     "id": "GDACS",
+     "url": "https://www.gdacs.org/report.aspx?eventtype=WF&eventid=1022539"
+    }
+   ],
+   "geometry": [
+    {
+     "magnitudeValue": null,
+     "magnitudeUnit": null,
+     "date": "2024-10-01T19:00:00Z",
+     "type": "Point",
+     "coordinates": [
+      61.06797539599744,
+      51.02852237329927
+     ]
+    }
+   ]
+  }
+ ]
+}

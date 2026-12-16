@@ -14,6 +14,7 @@ import { sources, traceability } from '../service/connectors.js'
 import { products } from '../service/products.js'
 import { hazardsOf, hazardHistory, emergencyHistory } from '../service/hazards.js'
 import { vegetationCheck, sceneCheck, monitor } from '../service/monitoring.js'
+import { rainCheck, soilCheck, summarizeRain } from '../service/rain.js'
 import { loadDatasets } from '../server/datasets.js'
 import { start } from '../server/index.js'
 import { rules, walletRules } from '../pole55/labels.js'
@@ -111,7 +112,7 @@ test('Заявка проходит пять шагов: четыре галоч
   assert.equal(service.store.get('wallets', 'W-FARM').balance_kopecks, 0)
   const monitoring = dossier.steps.find(step => step.id === 'monitoring').check
   assert.equal(monitoring.result, 'mixed')
-  assert.match(monitoring.note, /расходятся.*−0,168.*\+0,119.*\+1,24 σ.*УГМС/)
+  assert.match(monitoring.note, /расходятся.*3 из 5.*УГМС.*1-м месте по сухости из 46.*−1,59.*2 из 5.*\+1,24 σ.*−0,168/)
   // Запись мониторинга лежит в досье, но в независимые источники не входит.
   assert.equal(dossier.documents.find(row => row.method === 'satellite_assessment').status, 'unverified')
   assert.throws(() => service.runStep(id, 'survey'), /уже выполнен/)
@@ -318,7 +319,11 @@ test('Мониторинг: сравнение двух сезонов пока�
   assert.equal(vegetationCheck(datasets.modis, 2010).anomaly, true)
   const result = monitor(datasets, 2026)
   assert.equal(result.verdict, 'mixed')
-  assert.deepEqual(result.votes.map(vote => vote.says), ['yes', 'partly', 'no', 'partly'])
+  assert.deepEqual(result.votes.map(vote => [vote.source, vote.says]), [['hydromet', 'yes'], ['era5', 'yes'], ['spei', 'yes'],
+    ['stations', 'partly'], ['weather', 'partly'], ['modis', 'no'], ['satellite', 'partly']])
+  // Явление подтверждено большинством источников о погоде и почве, гибель посевов растительность не показывает.
+  assert.deepEqual(result.event, { confirmed: 3, of: 5 })
+  assert.deepEqual(result.damage, { confirmed: 0, of: 2 })
 })
 
 test('Документы описывают то, что есть в коде: маршруты, продукты, пункты правил, число таблиц', () => {
@@ -332,11 +337,45 @@ test('Документы описывают то, что есть в коде: �
   assert.ok(architecture.includes(routes.length + ' маршрут'))
   assert.ok(architecture.includes(rules.length + ' правил'))
   const catalogue = read('../docs/data.md')
-  for (const fact of ['16 770 дней', '297 композитов', datasets.acts.items.length + ' актов', '150,5 мм', '54 дня жарче']) {
+  for (const fact of ['16 770 дней', '297 композитов', datasets.acts.items.length + ' актов', '21,5 мм', '54 дня жарче', datasets.regions.items.length + ' акт 2026']) {
     assert.ok(catalogue.includes(fact), fact)
   }
   for (const [, file] of catalogue.matchAll(/\]\(\.\.\/([^)#]+)\)/g)) assert.ok(existsSync(new URL('../' + file, import.meta.url)), file)
   const solidity = JSON.parse(read('../solidity/results.json')).summary
   assert.equal(solidity.inputs, solidity.matched)
   assert.ok(architecture.includes('сверка ' + solidity.inputs + ' входов'))
+})
+
+test('Осадки по девяти рядам: июнь сухой по ERA5 и CPC, станции Татарск и Омск показывают норму, июль без дефицита', () => {
+  const check = rainCheck(datasets.rain, 2026)
+  const by = Object.fromEntries(check.sources.map(source => [source.id, source]))
+  assert.equal(check.sources.length, 9)
+  assert.deepEqual([by.era5.june.mm, by.era5.june.share, by.era5.dryJune], [21.5, 43, true])
+  assert.deepEqual([by.cpc.june.mm, by.cpc.june.share, by.cpc.dryJune], [27.9, 67, true])
+  assert.deepEqual([by.weather.june.mm, by.weather.june.share, by.weather.dryJune], [60.7, 117, false])
+  assert.deepEqual([by['station-29605'].june.mm, by['station-29605'].june.share], [49, 101])
+  assert.deepEqual([by['station-28698'].june.mm, by['station-28698'].july.mm], [55, 81.9])
+  // У Черлака мало полных лет в базовом периоде: сумма есть, вывода о норме нет.
+  assert.deepEqual([by['station-28799'].june.mm, by['station-28799'].june.norm, by['station-28799'].dryJune], [16.1, null, null])
+  assert.deepEqual([check.judged, check.dryJune, check.dryJuly, check.verdict], [5, 2, 0, 'split'])
+  assert.deepEqual([check.spei.june, check.spei.level], [-1.592, 'severe'])
+  // Контрольная сумма июня прямо по файлу станции Омск.
+  const lines = read('../data/weather/stations/28698-omsk.csv').trim().split(/\r?\n/).filter(line => line.startsWith('2026-06'))
+  assert.equal(Math.round(lines.reduce((sum, line) => sum + Number(line.split(',')[1]), 0) * 10) / 10, 55)
+  const soil = soilCheck(datasets.rain, 2026)
+  assert.deepEqual([soil.june.value, soil.june.rank, soil.june.rankOf, soil.dry], [0.292, 1, 46, true])
+})
+
+test('Свёртка суточного ряда считает пропуски и не делает вывод о норме по неполным годам', () => {
+  const daily = {}
+  for (let year = 1991; year <= 2026; year++) {
+    for (let day = 1; day <= 30; day++) daily[year + '-06-' + String(day).padStart(2, '0')] = year === 2026 ? 0.5 : 2
+    for (let day = 1; day <= 31; day++) daily[year + '-07-' + String(day).padStart(2, '0')] = day <= 3 && year === 2026 ? null : 1
+  }
+  const check = rainCheck({ sources: [summarizeRain({ id: 'x', name: 'x', kind: 'station', distanceKm: 1 }, daily, 2026)], spei: { data: [], cell: null }, soil: {} }, 2026)
+  const [source] = check.sources
+  assert.deepEqual([source.june.mm, source.june.norm, source.june.share, source.dryJune], [15, 60, 25, true])
+  // В июле пропущено трое суток: сумма не показывается и в счёт не идёт.
+  assert.deepEqual([source.july.mm, source.july.missing, source.dryJuly], [null, 3, null])
+  assert.equal(source.strip.length, 61)
 })

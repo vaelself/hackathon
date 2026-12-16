@@ -7,8 +7,9 @@ export const routes = [
   ['GET', '/api/schema', 'Таблицы хранилища и связи между ними'],
   ['GET', '/api/registry/acts', 'Распоряжения о режимах ЧС с портала правовой информации и счёт по годам'],
   ['GET', '/api/weather/:year', 'Сверка сезона с погодой по ряду NASA POWER'],
-  ['GET', '/api/monitoring/:year', 'Мониторинг сезона: Sentinel-2, MODIS, погода, УГМС и общий вывод'],
+  ['GET', '/api/monitoring/:year', 'Мониторинг сезона: УГМС, осадки по девяти рядам, почва, индекс засухи, MODIS, Sentinel-2 и общий вывод'],
   ['GET', '/api/vegetation', 'Ряд NDVI MODIS в точке участка с 2000 года'],
+  ['GET', '/api/neighbours', 'Акты 2026 года о ЧС в других регионах и природные события NASA EONET вокруг области'],
   ['GET', '/api/hazards', 'Опасные явления по годам, найденные в суточном ряду погоды'],
   ['GET', '/api/claims', 'Список заявок'],
   ['POST', '/api/claims', 'Принять заявление: policyId, eventDate, knownAt, reportedAt'],
@@ -36,6 +37,7 @@ export function handle(service, method, path, body = {}) {
     if (is('GET', 'api', 'registry', 'acts')) return ok(service.emergencyActs())
     if (is('GET', 'api', 'monitoring', ':year')) return ok(service.monitoring(Number(parts[2])))
     if (is('GET', 'api', 'vegetation')) return ok(service.vegetation())
+    if (is('GET', 'api', 'neighbours')) return ok(service.neighbours())
     if (is('GET', 'api', 'hazards')) return ok(service.hazards())
     if (is('GET', 'api', 'weather', ':year')) return ok(service.weather(Number(parts[2])))
     if (is('GET', 'api', 'claims')) return ok(service.claims())

@@ -2,6 +2,7 @@
 // Ни один из них не заменяет акт обследования: мониторинг решает, насколько срочно нужен выезд.
 import { crossCheck } from './weather.js'
 import { hazardsOf } from './hazards.js'
+import { rainCheck, soilCheck } from './rain.js'
 
 const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length
 const round = (value, digits = 3) => Math.round(value * 10 ** digits) / 10 ** digits
@@ -40,18 +41,31 @@ export function sceneCheck(scenes, year) {
   return { from: june.date, to: august.date, change, lastChange, stac: august.stac, drop: change < -0.1 && change - lastChange < -0.15 }
 }
 
+const comma = (value, digits = 1) => value.toFixed(digits).replace('.', ',').replace('-', '−')
+
 export function monitor(datasets, year) {
   const scene = sceneCheck(datasets.scenes, year)
   const vegetation = vegetationCheck(datasets.modis, year)
   const weather = crossCheck(datasets.weather, year)
   const hazards = hazardsOf(datasets.weather, year)
+  const rain = rainCheck(datasets.rain, year)
+  const soil = soilCheck(datasets.rain, year)
   const hydromet = { hazard: datasets.card.hazard, from: datasets.card.hazard_start_district, verifiedThrough: datasets.card.hazard_verified_through }
+  const dryNames = rain.sources.filter(source => source.dryJune).map(source => source.name.split(',')[0] + ' ' + source.june.share + ' %')
   const votes = [
     { source: 'hydromet', says: 'yes', text: 'УГМС по наблюдениям станций: почвенная засуха в районе' },
+    { source: 'era5', says: soil.dry ? 'yes' : 'no',
+      text: 'ERA5-Land: влажность верхнего слоя почвы в июне ' + comma(soil.june.value, 3) + ' при среднем ' + comma(soil.june.normal, 3) +
+        ', ' + soil.june.rank + '-е место по сухости из ' + soil.june.rankOf },
+    { source: 'spei', says: rain.spei.level === 'severe' ? 'yes' : rain.spei.level === 'moderate' ? 'partly' : 'no',
+      text: 'Индекс засухи SPEI за июнь ' + comma(rain.spei.june, 2) + ': ' +
+        { severe: 'сильная засуха', moderate: 'умеренная засуха', none: 'засухи нет' }[rain.spei.level] },
+    { source: 'stations', says: rain.verdict === 'dry' ? 'yes' : rain.verdict === 'not_dry' ? 'no' : 'partly',
+      text: 'Осадки июня: суше 70 % нормы в ' + rain.dryJune + ' из ' + rain.judged + ' рядов с нормой' +
+        (dryNames.length ? ' (' + dryNames.join(', ') + ')' : '') + '. В июле дефицита нет ни в одном' },
     { source: 'weather', says: weather.verdict === 'confirms' ? 'yes' : weather.verdict === 'contradicts' ? 'no' : 'partly',
-      text: 'Реанализ: ' + (weather.signals.heat ? 'жара рекордная' : 'жара обычная') + ', ' +
-        (weather.signals.rainDeficit ? 'осадков мало' : 'дефицита осадков нет') + ', ' +
-        (weather.signals.drySoil ? 'почва сухая' : 'влажность почвы в пределах ряда') },
+      text: 'MERRA-2: ' + (weather.signals.heat ? 'жара рекордная' : 'жара обычная') + ', ' +
+        (weather.signals.rainDeficit ? 'осадков за июнь и июль мало' : 'в сумме за июнь и июль дефицита осадков нет') },
     { source: 'modis', says: vegetation.anomaly ? 'yes' : 'no',
       text: 'MODIS за ' + vegetation.baselineYears.join('–') + ': август ' + (vegetation.anomaly ? 'аномально низкий' : 'не ниже обычного') +
         ', спад с июня глубже в ' + vegetation.yearsWithDeeperDrop + ' из ' + vegetation.changeYears + ' прежних лет' },
@@ -61,6 +75,11 @@ export function monitor(datasets, year) {
   const yes = votes.filter(vote => vote.says === 'yes').length
   const no = votes.filter(vote => vote.says === 'no').length
   // Источники согласны, только когда никто не возражает. Иначе вывод — «расходятся».
-  const verdict = no === 0 && yes >= 2 ? 'signal' : yes === 0 && votes.every(vote => vote.says === 'no') ? 'no_signal' : 'mixed'
-  return { year, scene, vegetation, weather, hazards, hydromet, votes, verdict }
+  const verdict = no === 0 && yes >= 2 ? 'signal' : yes === 0 && no === votes.length ? 'no_signal' : 'mixed'
+  // Два разных вопроса: была ли засуха как явление и видна ли гибель посевов. Первое — погода и почва, второе — растительность.
+  const weatherVotes = votes.filter(vote => ['hydromet', 'era5', 'spei', 'stations', 'weather'].includes(vote.source))
+  const cropVotes = votes.filter(vote => ['modis', 'satellite'].includes(vote.source))
+  return { year, scene, vegetation, weather, hazards, hydromet, rain, soil, votes, verdict,
+    event: { confirmed: weatherVotes.filter(vote => vote.says === 'yes').length, of: weatherVotes.length },
+    damage: { confirmed: cropVotes.filter(vote => vote.says === 'yes').length, of: cropVotes.length } }
 }

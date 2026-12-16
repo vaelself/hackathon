@@ -1,0 +1,81 @@
+// Осадки по нескольким независимым источникам: реанализы, сеточный анализ по осадкомерам и метеостанции.
+// Сумма за два месяца может скрыть засуху: сухой июнь и дождливый июль дают «норму». Поэтому месяцы считаются отдельно.
+const round = (value, digits = 1) => Math.round(value * 10 ** digits) / 10 ** digits
+
+// Сворачивает суточный ряд источника в суммы июня и июля по годам и суточную ленту выбранного года.
+// daily — объект «дата → миллиметры или null», если значения нет.
+export function summarizeRain(meta, daily, year) {
+  const months = {}
+  for (const [date, value] of Object.entries(daily)) {
+    const month = date.slice(5, 7)
+    if (month !== '06' && month !== '07') continue
+    const key = date.slice(0, 7)
+    months[key] ??= [0, 0]
+    if (value === null) continue
+    months[key][0] = round(months[key][0] + value, 2)
+    months[key][1]++
+  }
+  const strip = []
+  for (let time = Date.UTC(year, 5, 1); time <= Date.UTC(year, 6, 31); time += 86400000) {
+    const value = daily[new Date(time).toISOString().slice(0, 10)]
+    strip.push(value === undefined ? null : value)
+  }
+  return { ...meta, months, year, strip }
+}
+
+const length = { '06': 30, '07': 31 }
+
+// Норма 1991–2020: только по годам, где пропущено не больше двух суток, и только если таких лет не меньше 20.
+function monthCheck(source, year, month) {
+  const [sum, days] = source.months[year + '-' + month] ?? [0, 0]
+  const missing = length[month] - days
+  const base = []
+  for (let y = 1991; y <= 2020; y++) {
+    const item = source.months[y + '-' + month]
+    if (item && length[month] - item[1] <= 2) base.push(item[0])
+  }
+  const usable = missing <= 2
+  const norm = base.length >= 20 ? round(base.reduce((a, b) => a + b, 0) / base.length) : null
+  return {
+    mm: usable ? round(sum) : null, missing, norm, normYears: base.length,
+    share: usable && norm ? round(sum / norm * 100, 0) : null,
+    rank: usable && norm ? base.filter(value => value < sum).length + 1 : null, rankOf: norm ? base.length + 1 : null,
+  }
+}
+
+export function rainCheck(rain, year) {
+  const sources = rain.sources.map(source => {
+    const june = monthCheck(source, year, '06')
+    const july = monthCheck(source, year, '07')
+    return { id: source.id, name: source.name, kind: source.kind, distanceKm: source.distanceKm, june, july,
+      // Сухой месяц: меньше 70 % нормы. Без нормы вывода нет.
+      dryJune: june.share === null ? null : june.share < 70, dryJuly: july.share === null ? null : july.share < 70,
+      strip: source.year === year ? source.strip : null }
+  })
+  const judged = sources.filter(source => source.dryJune !== null)
+  const dry = judged.filter(source => source.dryJune)
+  const index = rain.spei.data.filter(row => row[0] >= year + '-05' && row[0] <= year + '-08')
+    .map(([month, one, three]) => ({ month, spei1: one, spei3: three }))
+  const june = index.find(row => row.month === year + '-06')
+  return {
+    year, sources, judged: judged.length, dryJune: dry.length, dryJuly: judged.filter(source => source.dryJuly).length,
+    spei: { cell: rain.spei.cell, months: index, june: june?.spei1 ?? null,
+      // Шкала индекса: от −1,5 и ниже — сильная засуха, от −1 — умеренная.
+      level: june ? (june.spei1 <= -1.5 ? 'severe' : june.spei1 <= -1 ? 'moderate' : 'none') : null },
+    // Вывод по июню: источники согласны, если сухо у всех или ни у кого.
+    verdict: dry.length === judged.length ? 'dry' : dry.length === 0 ? 'not_dry' : 'split',
+  }
+}
+
+// Влажность верхнего слоя почвы по модели ERA5-Land: июнь выбранного года на фоне всех прежних лет ряда.
+export function soilCheck(rain, year) {
+  const of = month => Object.entries(rain.soil).filter(([key]) => key.endsWith('-' + month) && Number(key.slice(0, 4)) < year).map(([, value]) => value)
+  const month = code => {
+    const value = rain.soil[year + '-' + code]
+    const base = of(code)
+    return { value, normal: round(base.reduce((a, b) => a + b, 0) / base.length, 3), rank: base.filter(item => item < value).length + 1, rankOf: base.length + 1 }
+  }
+  const june = month('06')
+  // Сухая почва: июнь среди трёх самых сухих за весь ряд.
+  return { year, june, july: month('07'), dry: june.rank <= 3 }
+}

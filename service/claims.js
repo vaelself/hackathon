@@ -24,7 +24,7 @@ export const steps = [
   { id: 'notice', title: 'Заявление принято', sources: ['insurer'] },
   { id: 'acts', title: 'Режим ЧС подтверждён', sources: ['acts', 'mchs'] },
   { id: 'policy', title: 'Полис подтверждён', sources: ['insurer', 'subsidy', 'land'] },
-  { id: 'monitoring', title: 'Мониторинг выполнен', sources: ['satellite', 'modis', 'weather', 'hydromet'] },
+  { id: 'monitoring', title: 'Мониторинг выполнен', sources: ['hydromet', 'stations', 'era5', 'cpc', 'spei', 'weather', 'modis', 'satellite'] },
   { id: 'survey', title: 'Эксперт обследовал поле', sources: ['survey'] },
 ]
 
@@ -146,12 +146,17 @@ export function createService(datasets, snapshot) {
         status: 'unverified', finding: result.verdict === 'signal' ? 'damage' : 'inconclusive', simulated: true })
       const verdicts = { signal: 'Источники согласны: признаки засухи есть', mixed: 'Источники расходятся',
         no_signal: 'Признаков засухи дистанционно не видно' }
-      check(claimId, 'monitoring', result.verdict, verdicts[result.verdict] + '. Sentinel-2: медиана NDVI ' + fmt(scene.change) + ' с ' +
-        dayOf(scene.from) + ' по ' + dayOf(scene.to) + ', годом раньше ' + fmt(scene.lastChange) + '. MODIS за ' +
-        vegetation.baselineYears.join('–') + ': август ' + fmt(vegetation.z, 2) + ' σ к среднему, такой спад с июня обычен. NASA POWER за июнь–июль: осадки ' +
-        weather.precipitationShare + ' % среднего, жарче 25 °C было дней: ' + weather.season.hotDays + ' при прежнем максимуме ' +
-        weather.hotDaysMaxBefore + '. УГМС: почвенная засуха в районе с ' + dayOf(datasets.card.hazard_start_district) +
-        '. Ущерб на поле подтверждает только выезд', scene.to)
+      const { rain, soil } = result
+      const short = { hydromet: 'УГМС', era5: 'влажность почвы ERA5-Land', spei: 'индекс SPEI', stations: 'осадки июня', weather: 'реанализ MERRA-2' }
+      const confirming = result.votes.filter(vote => vote.says === 'yes' && short[vote.source]).map(vote => short[vote.source])
+      check(claimId, 'monitoring', result.verdict, verdicts[result.verdict] + '. Засуху как явление подтверждают ' + result.event.confirmed +
+        ' из ' + result.event.of + ' источников о погоде и почве' + (confirming.length ? ' (' + confirming.join(', ') + ')' : '') +
+        '. Июнь: почва по ERA5-Land на ' + soil.june.rank + '-м месте по сухости из ' + soil.june.rankOf + ', SPEI ' + fmt(rain.spei.june, 2) +
+        ', осадки ниже 70 % нормы в ' + rain.dryJune + ' из ' + rain.judged + ' рядов. В июле дефицита осадков нет' +
+        '. Гибель посевов растительность не показывает: MODIS за ' + vegetation.baselineYears.join('–') +
+        ' даёт август ' + fmt(vegetation.z, 2) + ' σ к среднему, спад NDVI по Sentinel-2 ' + fmt(scene.change) + ' с ' + dayOf(scene.from) +
+        ' по ' + dayOf(scene.to) + ' обычен для созревания. Жарче 25 °C было дней: ' + weather.season.hotDays + ' при прежнем максимуме ' +
+        weather.hotDaysMaxBefore + '. Ущерб на поле подтверждает только выезд', scene.to)
     }
     if (step === 'survey') {
       const finding = options.finding === 'no_damage' ? 'no_damage' : 'damage'
@@ -255,6 +260,7 @@ export function createService(datasets, snapshot) {
     sellers: () => store.all('sellers'), weather: year => crossCheck(datasets.weather, year),
     emergencyActs: () => ({ ...datasets.acts, years: emergencyHistory(datasets.acts) }),
     hazards: () => hazardHistory(datasets.weather),
-    monitoring: year => monitor(datasets, year), vegetation: () => datasets.modis, snapshot: () => store.snapshot(),
+    monitoring: year => monitor(datasets, year), vegetation: () => datasets.modis,
+    neighbours: () => ({ acts: datasets.regions, events: datasets.eonet }), snapshot: () => store.snapshot(),
   }
 }

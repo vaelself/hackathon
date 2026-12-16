@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const { parsePower, packWeather } = await import('../service/weather.js')
+const { loadRain } = await import('../server/datasets.js')
 const read = path => readFileSync(join(root, path), 'utf8')
 const json = path => JSON.parse(read(path))
 
@@ -73,6 +74,10 @@ function collect() {
     })(),
     acts: json('data/emergency/pravo-omsk-governor.json'),
     modis: json('data/vegetation/modis-ndvi-point.json'),
+    // Осадки по девяти рядам, индекс засухи и влажность почвы — уже свёрнутые до месяцев.
+    rain: loadRain(parsePower(read('data/weather/nasa-power-daily.csv'))),
+    regions: json('data/emergency/pravo-drought-2026-regions.json'),
+    eonet: json('data/emergency/eonet-omsk-2015-2026.json'),
   }
 }
 

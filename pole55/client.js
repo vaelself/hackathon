@@ -14,6 +14,9 @@ function datasets() {
     weather: unpackWeather({ ...DATA.weather, values: Array.from(new Int16Array(bytes.buffer)) }),
     acts: DATA.acts,
     modis: DATA.modis,
+    rain: DATA.rain,
+    regions: DATA.regions,
+    eonet: DATA.eonet,
   }
 }
 

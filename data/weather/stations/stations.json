@@ -1,0 +1,1078 @@
+{
+ "point": {
+  "lat": 54.7666,
+  "lon": 75.1815,
+  "label": "участок, Оконешниковский район Омской области"
+ },
+ "retrieved": "2026-12-16",
+ "sources": {
+  "ghcn_daily": {
+   "owner": "NOAA National Centers for Environmental Information (NCEI)",
+   "url_pattern": "https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/RSM000{WMO}.csv",
+   "license": "открытые данные NOAA; по описанию набора часть зарубежных данных получена по обмену ВМО (резолюция 40), страны-источники могут ограничивать коммерческое использование",
+   "src_codes": {
+    "r": "ВНИИГМИ-МЦД (Росгидромет)",
+    "E": "European Climate Assessment & Dataset",
+    "S": "Global Summary of the Day (NCEI), по синоптическим сводкам"
+   }
+  },
+  "synop_ogimet": {
+   "owner": "сводки SYNOP Росгидромета из Глобальной системы телесвязи ВМО; архив и выдача — ogimet.com",
+   "url_pattern": "https://www.ogimet.com/cgi-bin/getsynop?block={WMO}&begin=YYYYMMDDHHmm&end=YYYYMMDDHHmm",
+   "license": "условия использования ogimet.com при загрузке отдельно не проверялись; исходные сводки — данные международного обмена ВМО",
+   "src_code": "y",
+   "requests": [
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28698&begin=202606010000&end=202607312359",
+     "time_utc": "2026-12-16T14:16:17Z",
+     "bytes": 47580,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28698&begin=202608010000&end=202609302359",
+     "time_utc": "2026-12-16T14:17:00Z",
+     "bytes": 47317,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28698&begin=202603010000&end=202605312359",
+     "time_utc": "2026-12-16T14:17:43Z",
+     "bytes": 73371,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28698&begin=202610010000&end=202612152359",
+     "time_utc": "2026-12-16T14:18:24Z",
+     "bytes": 60849,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28698&begin=202512010000&end=202602282359",
+     "time_utc": "2026-12-16T14:19:07Z",
+     "bytes": 72435,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28698&begin=202509010000&end=202511302359",
+     "time_utc": "2026-12-16T14:19:58Z",
+     "bytes": 71590,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28698&begin=202506010000&end=202508312359",
+     "time_utc": "2026-12-16T14:20:47Z",
+     "bytes": 71996,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28799&begin=202606010000&end=202607312359",
+     "time_utc": "2026-12-16T17:48:52Z",
+     "bytes": 46810,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29602&begin=202606010000&end=202607312359",
+     "time_utc": "2026-12-16T17:49:50Z",
+     "bytes": 47160,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29706&begin=202606010000&end=202607312359",
+     "time_utc": "2026-12-16T17:50:50Z",
+     "bytes": 48117,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28797&begin=202606010000&end=202607312359",
+     "time_utc": "2026-12-16T17:51:26Z",
+     "bytes": 47902,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29605&begin=202506010000&end=202507312359",
+     "time_utc": "2026-12-16T17:52:20Z",
+     "bytes": 47525,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28799&begin=202506010000&end=202507312359",
+     "time_utc": "2026-12-16T17:52:53Z",
+     "bytes": 47198,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29602&begin=202506010000&end=202507312359",
+     "time_utc": "2026-12-16T17:53:51Z",
+     "bytes": 0,
+     "ok": false
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29602&begin=202506010000&end=202507312359",
+     "time_utc": "2026-12-16T17:54:29Z",
+     "bytes": 47567,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29605&begin=202406010000&end=202407312359",
+     "time_utc": "2026-12-16T17:55:22Z",
+     "bytes": 47647,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28799&begin=202406010000&end=202407312359",
+     "time_utc": "2026-12-16T17:56:34Z",
+     "bytes": 0,
+     "ok": false
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28799&begin=202406010000&end=202407312359",
+     "time_utc": "2026-12-16T17:57:12Z",
+     "bytes": 47385,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28698&begin=202406010000&end=202407312359",
+     "time_utc": "2026-12-16T17:57:46Z",
+     "bytes": 48166,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29602&begin=202406010000&end=202407312359",
+     "time_utc": "2026-12-16T17:58:19Z",
+     "bytes": 47731,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29605&begin=202306010000&end=202307312359",
+     "time_utc": "2026-12-16T17:58:52Z",
+     "bytes": 47930,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28799&begin=202306010000&end=202307312359",
+     "time_utc": "2026-12-16T17:59:24Z",
+     "bytes": 47700,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28698&begin=202306010000&end=202307312359",
+     "time_utc": "2026-12-16T17:59:56Z",
+     "bytes": 47939,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29602&begin=202306010000&end=202307312359",
+     "time_utc": "2026-12-16T18:00:29Z",
+     "bytes": 48224,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29605&begin=202206010000&end=202207312359",
+     "time_utc": "2026-12-16T18:01:02Z",
+     "bytes": 48208,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28799&begin=202206010000&end=202207312359",
+     "time_utc": "2026-12-16T18:01:36Z",
+     "bytes": 49046,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28698&begin=202206010000&end=202207312359",
+     "time_utc": "2026-12-16T18:02:10Z",
+     "bytes": 48142,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29602&begin=202206010000&end=202207312359",
+     "time_utc": "2026-12-16T18:02:45Z",
+     "bytes": 49014,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29605&begin=202106010000&end=202107312359",
+     "time_utc": "2026-12-16T18:03:18Z",
+     "bytes": 47576,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28799&begin=202106010000&end=202107312359",
+     "time_utc": "2026-12-16T18:03:53Z",
+     "bytes": 47514,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28698&begin=202106010000&end=202107312359",
+     "time_utc": "2026-12-16T18:04:28Z",
+     "bytes": 47632,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29602&begin=202106010000&end=202107312359",
+     "time_utc": "2026-12-16T18:05:02Z",
+     "bytes": 47795,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29605&begin=202006010000&end=202007312359",
+     "time_utc": "2026-12-16T18:05:43Z",
+     "bytes": 48199,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28799&begin=202006010000&end=202007312359",
+     "time_utc": "2026-12-16T18:06:17Z",
+     "bytes": 48687,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28698&begin=202006010000&end=202007312359",
+     "time_utc": "2026-12-16T18:06:54Z",
+     "bytes": 47820,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29602&begin=202006010000&end=202007312359",
+     "time_utc": "2026-12-16T18:07:34Z",
+     "bytes": 48297,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29605&begin=201906010000&end=201907312359",
+     "time_utc": "2026-12-16T18:08:10Z",
+     "bytes": 47675,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28799&begin=201906010000&end=201907312359",
+     "time_utc": "2026-12-16T18:08:54Z",
+     "bytes": 47483,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28698&begin=201906010000&end=201907312359",
+     "time_utc": "2026-12-16T18:09:29Z",
+     "bytes": 47261,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29602&begin=201906010000&end=201907312359",
+     "time_utc": "2026-12-16T18:10:05Z",
+     "bytes": 47604,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28799&begin=202608010000&end=202609302359",
+     "time_utc": "2026-12-16T18:10:36Z",
+     "bytes": 46596,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=28799&begin=202603010000&end=202605312359",
+     "time_utc": "2026-12-16T18:11:11Z",
+     "bytes": 72791,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29602&begin=202608010000&end=202609302359",
+     "time_utc": "2026-12-16T18:11:41Z",
+     "bytes": 47326,
+     "ok": true
+    },
+    {
+     "url": "https://www.ogimet.com/cgi-bin/getsynop?block=29602&begin=202603010000&end=202605312359",
+     "time_utc": "2026-12-16T18:12:15Z",
+     "bytes": 73584,
+     "ok": true
+    }
+   ]
+  }
+ },
+ "columns": {
+  "date": "дата (метеорологические сутки; для SYNOP — сутки, заканчивающиеся в срок synop_day_end_utc_hour UTC этой даты)",
+  "prcp_mm": "осадки за сутки, мм",
+  "tmax_c": "максимальная температура воздуха, °C",
+  "tmin_c": "минимальная температура воздуха, °C",
+  "tavg_c": "средняя суточная температура, °C (SYNOP: среднее по срокам через 3 часа, не менее 6 сроков)",
+  "src": "четыре символа — источник значений prcp, tmax, tmin, tavg: r, E, S — GHCN-Daily (флаг источника), y — SYNOP, «-» — нет значения"
+ },
+ "norm_note": "Норма 1991–2020 — среднее сумм осадков по годам, где есть не менее 29 суток июня, 30 суток июля, 58 суток июня–июля. Процент от нормы в summary-jun-jul.csv указан только при years_used не менее 25 и не более трёх пропущенных суток в периоде.",
+ "merge_rule": "Для каждой даты и величины берётся значение по приоритету: GHCN-Daily r, затем E, затем SYNOP, затем GHCN-Daily S. Значения GHCN-Daily с непустым флагом качества отброшены. Осадки по SYNOP — сумма двух 12-часовых групп 6RRR2 за сутки; если одной из двух групп нет, значение пустое.",
+ "validation_synop_vs_ghcn": [
+  {
+   "wmo": "29605",
+   "variable": "prcp",
+   "ghcn_source_flag": "E",
+   "days": 30,
+   "period": [
+    "2019-06-01",
+    "2019-06-30"
+   ],
+   "mean_diff_synop_minus_ghcn": 0.04,
+   "mean_abs_diff": 0.11,
+   "share_equal_within_0.1": 0.7,
+   "sum_ghcn": 103.0,
+   "sum_synop": 104.2
+  },
+  {
+   "wmo": "29605",
+   "variable": "prcp",
+   "ghcn_source_flag": "S",
+   "days": 380,
+   "period": [
+    "2019-07-01",
+    "2025-07-31"
+   ],
+   "mean_diff_synop_minus_ghcn": -0.01,
+   "mean_abs_diff": 0.02,
+   "share_equal_within_0.1": 1.0,
+   "sum_ghcn": 694.1,
+   "sum_synop": 691.4
+  },
+  {
+   "wmo": "29605",
+   "variable": "tavg",
+   "ghcn_source_flag": "S",
+   "days": 419,
+   "period": [
+    "2019-06-02",
+    "2025-07-31"
+   ],
+   "mean_diff_synop_minus_ghcn": -0.04,
+   "mean_abs_diff": 0.93,
+   "share_equal_within_0.1": 0.086,
+   "sum_ghcn": 7913.4,
+   "sum_synop": 7896.9
+  },
+  {
+   "wmo": "29605",
+   "variable": "tmax",
+   "ghcn_source_flag": "E",
+   "days": 30,
+   "period": [
+    "2019-06-01",
+    "2019-06-30"
+   ],
+   "mean_diff_synop_minus_ghcn": -1.32,
+   "mean_abs_diff": 1.32,
+   "share_equal_within_0.1": 0.633,
+   "sum_ghcn": 629.6,
+   "sum_synop": 590.0
+  },
+  {
+   "wmo": "29605",
+   "variable": "tmax",
+   "ghcn_source_flag": "S",
+   "days": 382,
+   "period": [
+    "2019-07-01",
+    "2025-07-31"
+   ],
+   "mean_diff_synop_minus_ghcn": 0.0,
+   "mean_abs_diff": 0.0,
+   "share_equal_within_0.1": 1.0,
+   "sum_ghcn": 9518.6,
+   "sum_synop": 9518.6
+  },
+  {
+   "wmo": "29605",
+   "variable": "tmin",
+   "ghcn_source_flag": "E",
+   "days": 30,
+   "period": [
+    "2019-06-01",
+    "2019-06-30"
+   ],
+   "mean_diff_synop_minus_ghcn": -0.01,
+   "mean_abs_diff": 0.17,
+   "share_equal_within_0.1": 0.933,
+   "sum_ghcn": 300.6,
+   "sum_synop": 300.3
+  },
+  {
+   "wmo": "29605",
+   "variable": "tmin",
+   "ghcn_source_flag": "S",
+   "days": 252,
+   "period": [
+    "2019-07-01",
+    "2025-07-30"
+   ],
+   "mean_diff_synop_minus_ghcn": 0.01,
+   "mean_abs_diff": 0.01,
+   "share_equal_within_0.1": 0.972,
+   "sum_ghcn": 2985.5,
+   "sum_synop": 2988.6
+  },
+  {
+   "wmo": "28799",
+   "variable": "prcp",
+   "ghcn_source_flag": "S",
+   "days": 32,
+   "period": [
+    "2020-06-10",
+    "2025-07-30"
+   ],
+   "mean_diff_synop_minus_ghcn": 0.0,
+   "mean_abs_diff": 0.04,
+   "share_equal_within_0.1": 1.0,
+   "sum_ghcn": 152.0,
+   "sum_synop": 152.0
+  },
+  {
+   "wmo": "28799",
+   "variable": "tavg",
+   "ghcn_source_flag": "S",
+   "days": 50,
+   "period": [
+    "2019-07-13",
+    "2025-07-30"
+   ],
+   "mean_diff_synop_minus_ghcn": -0.12,
+   "mean_abs_diff": 1.37,
+   "share_equal_within_0.1": 0.12,
+   "sum_ghcn": 1000.0,
+   "sum_synop": 993.8
+  },
+  {
+   "wmo": "28799",
+   "variable": "tmax",
+   "ghcn_source_flag": "S",
+   "days": 34,
+   "period": [
+    "2020-06-09",
+    "2025-07-30"
+   ],
+   "mean_diff_synop_minus_ghcn": 0.0,
+   "mean_abs_diff": 0.0,
+   "share_equal_within_0.1": 1.0,
+   "sum_ghcn": 863.2,
+   "sum_synop": 863.2
+  },
+  {
+   "wmo": "28799",
+   "variable": "tmin",
+   "ghcn_source_flag": "S",
+   "days": 39,
+   "period": [
+    "2019-07-15",
+    "2025-07-30"
+   ],
+   "mean_diff_synop_minus_ghcn": 0.01,
+   "mean_abs_diff": 0.01,
+   "share_equal_within_0.1": 0.974,
+   "sum_ghcn": 543.1,
+   "sum_synop": 543.3
+  },
+  {
+   "wmo": "29602",
+   "variable": "prcp",
+   "ghcn_source_flag": "S",
+   "days": 405,
+   "period": [
+    "2019-06-01",
+    "2025-07-31"
+   ],
+   "mean_diff_synop_minus_ghcn": -0.01,
+   "mean_abs_diff": 0.02,
+   "share_equal_within_0.1": 1.0,
+   "sum_ghcn": 766.2,
+   "sum_synop": 763.9
+  },
+  {
+   "wmo": "29602",
+   "variable": "tavg",
+   "ghcn_source_flag": "S",
+   "days": 420,
+   "period": [
+    "2019-06-02",
+    "2025-07-31"
+   ],
+   "mean_diff_synop_minus_ghcn": -0.02,
+   "mean_abs_diff": 1.0,
+   "share_equal_within_0.1": 0.098,
+   "sum_ghcn": 7854.2,
+   "sum_synop": 7843.8
+  },
+  {
+   "wmo": "29602",
+   "variable": "tmax",
+   "ghcn_source_flag": "S",
+   "days": 411,
+   "period": [
+    "2019-06-01",
+    "2025-07-31"
+   ],
+   "mean_diff_synop_minus_ghcn": 0.0,
+   "mean_abs_diff": 0.0,
+   "share_equal_within_0.1": 1.0,
+   "sum_ghcn": 10009.1,
+   "sum_synop": 10009.1
+  },
+  {
+   "wmo": "29602",
+   "variable": "tmin",
+   "ghcn_source_flag": "S",
+   "days": 280,
+   "period": [
+    "2019-06-01",
+    "2025-07-31"
+   ],
+   "mean_diff_synop_minus_ghcn": 0.02,
+   "mean_abs_diff": 0.02,
+   "share_equal_within_0.1": 0.979,
+   "sum_ghcn": 3207.9,
+   "sum_synop": 3212.9
+  },
+  {
+   "wmo": "28698",
+   "variable": "prcp",
+   "ghcn_source_flag": "E",
+   "days": 30,
+   "period": [
+    "2019-06-01",
+    "2019-06-30"
+   ],
+   "mean_diff_synop_minus_ghcn": 0.03,
+   "mean_abs_diff": 0.1,
+   "share_equal_within_0.1": 0.733,
+   "sum_ghcn": 84.5,
+   "sum_synop": 85.5
+  },
+  {
+   "wmo": "28698",
+   "variable": "prcp",
+   "ghcn_source_flag": "S",
+   "days": 113,
+   "period": [
+    "2019-07-02",
+    "2025-08-22"
+   ],
+   "mean_diff_synop_minus_ghcn": -0.63,
+   "mean_abs_diff": 1.15,
+   "share_equal_within_0.1": 0.982,
+   "sum_ghcn": 630.7,
+   "sum_synop": 559.0
+  },
+  {
+   "wmo": "28698",
+   "variable": "tavg",
+   "ghcn_source_flag": "S",
+   "days": 451,
+   "period": [
+    "2019-06-01",
+    "2025-08-24"
+   ],
+   "mean_diff_synop_minus_ghcn": -0.59,
+   "mean_abs_diff": 0.95,
+   "share_equal_within_0.1": 0.095,
+   "sum_ghcn": 8853.0,
+   "sum_synop": 8587.3
+  },
+  {
+   "wmo": "28698",
+   "variable": "tmax",
+   "ghcn_source_flag": "E",
+   "days": 30,
+   "period": [
+    "2019-06-01",
+    "2019-06-30"
+   ],
+   "mean_diff_synop_minus_ghcn": -0.25,
+   "mean_abs_diff": 0.25,
+   "share_equal_within_0.1": 0.8,
+   "sum_ghcn": 610.4,
+   "sum_synop": 602.8
+  },
+  {
+   "wmo": "28698",
+   "variable": "tmax",
+   "ghcn_source_flag": "S",
+   "days": 50,
+   "period": [
+    "2019-07-25",
+    "2025-08-18"
+   ],
+   "mean_diff_synop_minus_ghcn": 0.0,
+   "mean_abs_diff": 0.0,
+   "share_equal_within_0.1": 1.0,
+   "sum_ghcn": 1162.4,
+   "sum_synop": 1162.4
+  },
+  {
+   "wmo": "28698",
+   "variable": "tmin",
+   "ghcn_source_flag": "E",
+   "days": 30,
+   "period": [
+    "2019-06-01",
+    "2019-06-30"
+   ],
+   "mean_diff_synop_minus_ghcn": 0.14,
+   "mean_abs_diff": 0.14,
+   "share_equal_within_0.1": 0.867,
+   "sum_ghcn": 304.6,
+   "sum_synop": 308.8
+  },
+  {
+   "wmo": "28698",
+   "variable": "tmin",
+   "ghcn_source_flag": "S",
+   "days": 148,
+   "period": [
+    "2019-07-01",
+    "2025-08-23"
+   ],
+   "mean_diff_synop_minus_ghcn": 0.0,
+   "mean_abs_diff": 0.0,
+   "share_equal_within_0.1": 1.0,
+   "sum_ghcn": 1787.7,
+   "sum_synop": 1787.7
+  }
+ ],
+ "stations": [
+  {
+   "id": "RSM00028696",
+   "wmo": "28696",
+   "name": "Калачинск",
+   "name_ghcn": "KALACINSK, RS",
+   "file": "28696-kalachinsk.csv",
+   "lat": 55.033,
+   "lon": 74.583,
+   "elevation_m": 107.0,
+   "coords_source": "NOAA GHCN-Daily",
+   "distance_km": 48.4,
+   "period": {
+    "file": [
+     "1981-01-01",
+     "2018-06-29"
+    ],
+    "ghcn_daily_full": [
+     "1936-01-01",
+     "2018-06-29"
+    ],
+    "synop": null
+   },
+   "synop_files_periods": [],
+   "synop_reports_parsed": 0,
+   "synop_day_end_utc_hour": null,
+   "rows": 13224,
+   "missing_share_jun_jul_2026": {
+    "prcp": 1.0,
+    "tmax": 1.0
+   },
+   "jun_jul_2026": null,
+   "norm_1991_2020_mm": {
+    "jun": {
+     "mean": 38.6,
+     "years_used": 7
+    },
+    "jul": {
+     "mean": 83.2,
+     "years_used": 7
+    },
+    "jj": {
+     "mean": 121.8,
+     "years_used": 7
+    }
+   },
+   "note": "Сводки SYNOP на ogimet.com за 2026 год отсутствуют (пустой ответ на запрос июня–июля 2026 года); ряд GHCN-Daily заканчивается 2018-06-29."
+  },
+  {
+   "id": "RSM00029605",
+   "wmo": "29605",
+   "name": "Татарск",
+   "name_ghcn": "TATARSK, RS",
+   "file": "29605-tatarsk.csv",
+   "lat": 55.2,
+   "lon": 75.97,
+   "elevation_m": 110.0,
+   "coords_source": "NOAA GHCN-Daily",
+   "distance_km": 69.7,
+   "period": {
+    "file": [
+     "1981-01-01",
+     "2026-12-15"
+    ],
+    "ghcn_daily_full": [
+     "1899-09-01",
+     "2025-08-24"
+    ],
+    "synop": [
+     "2019-06-01",
+     "2026-12-15"
+    ]
+   },
+   "synop_files_periods": [
+    "201906_201907",
+    "202006_202007",
+    "202106_202107",
+    "202206_202207",
+    "202306_202307",
+    "202406_202407",
+    "202506_202507",
+    "202512_202602",
+    "202603_202605",
+    "202606_202607",
+    "202608_202609",
+    "202610_202612"
+   ],
+   "synop_reports_parsed": 6456,
+   "synop_day_end_utc_hour": 12,
+   "rows": 16670,
+   "missing_share_jun_jul_2026": {
+    "prcp": 0.016,
+    "tmax": 0.0
+   },
+   "jun_jul_2026": {
+    "prcp_sum_mm": 105.7,
+    "prcp_days": 60,
+    "jun_mm": 49.0,
+    "jul_mm": 56.7,
+    "days_prcp_ge_5mm": 5,
+    "tmax_max_c": 33.1,
+    "days_tmax_ge_30": 14
+   },
+   "norm_1991_2020_mm": {
+    "jun": {
+     "mean": 48.6,
+     "years_used": 30
+    },
+    "jul": {
+     "mean": 66.7,
+     "years_used": 30
+    },
+    "jj": {
+     "mean": 115.3,
+     "years_used": 30
+    }
+   }
+  },
+  {
+   "id": "RSM00028799",
+   "wmo": "28799",
+   "name": "Черлак",
+   "name_ghcn": "CERLAK, RS",
+   "file": "28799-cherlak.csv",
+   "lat": 54.167,
+   "lon": 74.8,
+   "elevation_m": 115.0,
+   "coords_source": "NOAA GHCN-Daily",
+   "distance_km": 71.1,
+   "period": {
+    "file": [
+     "1981-01-01",
+     "2026-09-30"
+    ],
+    "ghcn_daily_full": [
+     "1936-06-01",
+     "2025-08-18"
+    ],
+    "synop": [
+     "2019-06-01",
+     "2026-09-30"
+    ]
+   },
+   "synop_files_periods": [
+    "201906_201907",
+    "202006_202007",
+    "202106_202107",
+    "202206_202207",
+    "202306_202307",
+    "202406_202407",
+    "202506_202507",
+    "202603_202605",
+    "202606_202607",
+    "202608_202609"
+   ],
+   "synop_reports_parsed": 5125,
+   "synop_day_end_utc_hour": 15,
+   "rows": 15051,
+   "missing_share_jun_jul_2026": {
+    "prcp": 0.0,
+    "tmax": 0.0
+   },
+   "jun_jul_2026": {
+    "prcp_sum_mm": 122.7,
+    "prcp_days": 61,
+    "jun_mm": 16.1,
+    "jul_mm": 106.6,
+    "days_prcp_ge_5mm": 5,
+    "tmax_max_c": 33.3,
+    "days_tmax_ge_30": 25
+   },
+   "norm_1991_2020_mm": {
+    "jun": {
+     "mean": 49.3,
+     "years_used": 7
+    },
+    "jul": {
+     "mean": 71.6,
+     "years_used": 6
+    },
+    "jj": {
+     "mean": 123.0,
+     "years_used": 6
+    }
+   }
+  },
+  {
+   "id": "RSM00029602",
+   "wmo": "29602",
+   "name": "Чаны",
+   "name_ghcn": "CHANY, RS",
+   "file": "29602-chany.csv",
+   "lat": 55.283,
+   "lon": 76.6,
+   "elevation_m": 111.0,
+   "coords_source": "NOAA GHCN-Daily",
+   "distance_km": 107.1,
+   "period": {
+    "file": [
+     "1981-01-01",
+     "2026-09-30"
+    ],
+    "ghcn_daily_full": [
+     "1955-07-09",
+     "2025-08-24"
+    ],
+    "synop": [
+     "2019-06-01",
+     "2026-09-30"
+    ]
+   },
+   "synop_files_periods": [
+    "201906_201907",
+    "202006_202007",
+    "202106_202107",
+    "202206_202207",
+    "202306_202307",
+    "202406_202407",
+    "202506_202507",
+    "202603_202605",
+    "202606_202607",
+    "202608_202609"
+   ],
+   "synop_reports_parsed": 5129,
+   "synop_day_end_utc_hour": 12,
+   "rows": 16205,
+   "missing_share_jun_jul_2026": {
+    "prcp": 0.0,
+    "tmax": 0.0
+   },
+   "jun_jul_2026": {
+    "prcp_sum_mm": 82.3,
+    "prcp_days": 61,
+    "jun_mm": 30.3,
+    "jul_mm": 52.0,
+    "days_prcp_ge_5mm": 5,
+    "tmax_max_c": 32.5,
+    "days_tmax_ge_30": 15
+   },
+   "norm_1991_2020_mm": {
+    "jun": {
+     "mean": 47.6,
+     "years_used": 11
+    },
+    "jul": {
+     "mean": 69.6,
+     "years_used": 11
+    },
+    "jj": {
+     "mean": 115.2,
+     "years_used": 11
+    }
+   }
+  },
+  {
+   "id": "RSM00028698",
+   "wmo": "28698",
+   "name": "Омск",
+   "name_ghcn": "OMSK, RS",
+   "file": "28698-omsk.csv",
+   "lat": 55.0167,
+   "lon": 73.3831,
+   "elevation_m": 121.0,
+   "coords_source": "NOAA GHCN-Daily",
+   "distance_km": 118.3,
+   "period": {
+    "file": [
+     "1981-01-01",
+     "2026-12-15"
+    ],
+    "ghcn_daily_full": [
+     "1916-01-01",
+     "2025-08-24"
+    ],
+    "synop": [
+     "2019-06-01",
+     "2026-12-15"
+    ]
+   },
+   "synop_files_periods": [
+    "201906_201907",
+    "202006_202007",
+    "202106_202107",
+    "202206_202207",
+    "202306_202307",
+    "202406_202407",
+    "202506_202508",
+    "202509_202511",
+    "202512_202602",
+    "202603_202605",
+    "202606_202607",
+    "202608_202609",
+    "202610_202612"
+   ],
+   "synop_reports_parsed": 7430,
+   "synop_day_end_utc_hour": 15,
+   "rows": 16771,
+   "missing_share_jun_jul_2026": {
+    "prcp": 0.0,
+    "tmax": 0.0
+   },
+   "jun_jul_2026": {
+    "prcp_sum_mm": 136.9,
+    "prcp_days": 61,
+    "jun_mm": 55.0,
+    "jul_mm": 81.9,
+    "days_prcp_ge_5mm": 10,
+    "tmax_max_c": 33.3,
+    "days_tmax_ge_30": 13
+   },
+   "norm_1991_2020_mm": {
+    "jun": {
+     "mean": 55.2,
+     "years_used": 30
+    },
+    "jul": {
+     "mean": 64.8,
+     "years_used": 30
+    },
+    "jj": {
+     "mean": 120.0,
+     "years_used": 30
+    }
+   }
+  },
+  {
+   "id": "RSM00029706",
+   "wmo": "29706",
+   "name": "Купино",
+   "name_ghcn": "KUPINO, RS",
+   "file": "29706-kupino.csv",
+   "lat": 54.367,
+   "lon": 77.283,
+   "elevation_m": 115.0,
+   "coords_source": "NOAA GHCN-Daily",
+   "distance_km": 142.6,
+   "period": {
+    "file": [
+     "1981-01-01",
+     "2026-07-31"
+    ],
+    "ghcn_daily_full": [
+     "1936-01-01",
+     "2025-08-24"
+    ],
+    "synop": [
+     "2026-06-01",
+     "2026-07-31"
+    ]
+   },
+   "synop_files_periods": [
+    "202606_202607"
+   ],
+   "synop_reports_parsed": 488,
+   "synop_day_end_utc_hour": 12,
+   "rows": 15922,
+   "missing_share_jun_jul_2026": {
+    "prcp": 0.0,
+    "tmax": 0.0
+   },
+   "jun_jul_2026": {
+    "prcp_sum_mm": 80.2,
+    "prcp_days": 61,
+    "jun_mm": 20.6,
+    "jul_mm": 59.6,
+    "days_prcp_ge_5mm": 7,
+    "tmax_max_c": 32.5,
+    "days_tmax_ge_30": 25
+   },
+   "norm_1991_2020_mm": {
+    "jun": {
+     "mean": 43.0,
+     "years_used": 12
+    },
+    "jul": {
+     "mean": 58.2,
+     "years_used": 11
+    },
+    "jj": {
+     "mean": 98.5,
+     "years_used": 12
+    }
+   }
+  },
+  {
+   "id": "RSM00028797",
+   "wmo": "28797",
+   "name": "Одесское",
+   "name_ghcn": "ODESSKOE, RS",
+   "file": "28797-odesskoe.csv",
+   "lat": 54.2,
+   "lon": 72.967,
+   "elevation_m": 125.0,
+   "coords_source": "NOAA GHCN-Daily",
+   "distance_km": 156.3,
+   "period": {
+    "file": [
+     "1981-01-01",
+     "2026-07-31"
+    ],
+    "ghcn_daily_full": [
+     "1937-10-08",
+     "2025-04-01"
+    ],
+    "synop": [
+     "2026-06-01",
+     "2026-07-31"
+    ]
+   },
+   "synop_files_periods": [
+    "202606_202607"
+   ],
+   "synop_reports_parsed": 488,
+   "synop_day_end_utc_hour": 15,
+   "rows": 14555,
+   "missing_share_jun_jul_2026": {
+    "prcp": 0.0,
+    "tmax": 0.0
+   },
+   "jun_jul_2026": {
+    "prcp_sum_mm": 133.1,
+    "prcp_days": 61,
+    "jun_mm": 32.6,
+    "jul_mm": 100.5,
+    "days_prcp_ge_5mm": 8,
+    "tmax_max_c": 34.5,
+    "days_tmax_ge_30": 21
+   },
+   "norm_1991_2020_mm": {
+    "jun": {
+     "mean": 33.9,
+     "years_used": 6
+    },
+    "jul": {
+     "mean": 64.2,
+     "years_used": 6
+    },
+    "jj": {
+     "mean": 98.2,
+     "years_used": 6
+    }
+   }
+  }
+ ]
+}
