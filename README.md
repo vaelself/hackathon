@@ -4,7 +4,7 @@
 
 **Оконешниковский район Омской области** · Почвенная засуха 2026 года
 
-[Карточка события (PDF)](output/pdf/okoneshnikovo-2026.pdf) · [Снимки и источники](docs/evidence.md) · [Схема и правила](docs/contract.md) · [Результаты пяти сценариев](docs/results.md)
+[Карточка события (PDF)](output/pdf/okoneshnikovo-2026.pdf) · [Презентация](output/presentation/pole55.pptx) ([PDF](output/pdf/pole55-slides.pdf)) · [Снимки и источники](docs/evidence.md) · [Схема и правила](docs/contract.md) · [Результаты пяти сценариев](docs/results.md)
 
 Открытых данных для выплаты конкретному хозяйству недостаточно. Демо дополняет их учебными сведениями о поле, договоре и ущербе. В [заявке 03](data/scenarios/03.json) границы зоны ЧС также заданы учебным актом.
 
