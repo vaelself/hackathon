@@ -37,8 +37,13 @@ main() {
     chmod 600 .env
   fi
 
-  if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
-    ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
+  # Статус читается целиком, без конвейера: при pipefail «ufw status | grep -q» может вернуть ошибку
+  # даже при совпадении, и порты остались бы закрытыми.
+  if command -v ufw >/dev/null 2>&1; then
+    firewall=$(ufw status 2>/dev/null || true)
+    case "$firewall" in
+      *"Status: active"*) ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; echo "Брандмауэр: открыты порты 80 и 443" ;;
+    esac
   fi
 
   echo "== Сборка и запуск"
