@@ -1,0 +1,140 @@
+{
+  "case": 24,
+  "as_of": "2026-12-16",
+  "region": "Омская область",
+  "district": "Оконешниковский район",
+  "hazard": "Почвенная засуха",
+  "hazard_start_district": "2026-06-18",
+  "hazard_verified_through": "2026-07-31",
+  "emergency_order_date": "2026-08-04",
+  "cancellation_order_date": "2026-09-24",
+  "farm_event_date": null,
+  "insured_field": null,
+  "insurance_policy": null,
+  "field_loss": null,
+  "assessment": "NOT_ENOUGH_DATA",
+  "aoi": "ndvi/area.geojson",
+  "representative_dates": [
+    "2025-06-27",
+    "2026-06-27",
+    "2025-08-06",
+    "2026-08-06"
+  ],
+  "season": "ndvi/season.csv",
+  "evidence": [
+    {
+      "condition": "U1",
+      "issuer": "Губернатор Омской области, и. о. Р. Р. Мингазов",
+      "type": "Распоряжение № 108-р, пп. 1–4",
+      "url": "http://publication.pravo.gov.ru/document/5500202608040002",
+      "date": "2026-08-04",
+      "territory": "Омская область",
+      "status": "verified",
+      "verified_fact": "Введена ЧС регионального характера. Зона охватывает используемые в сельхозпроизводстве земли сельхозназначения области.",
+      "missing": "Принадлежность конкретного поля к зоне",
+      "local_file": "sources/5500202608040002.pdf"
+    },
+    {
+      "condition": "U1",
+      "issuer": "ГУ МЧС России по Омской области",
+      "type": "Ведомственное сообщение со ссылкой на тот же акт",
+      "url": "https://55.mchs.gov.ru/deyatelnost/press-centr/operativnaya-informaciya/5805841",
+      "date": "2026-08-05",
+      "territory": "Омская область",
+      "status": "verified",
+      "verified_fact": "Подтверждение введения ЧС, публикация 18:54. Вторично по отношению к распоряжению.",
+      "missing": "Не подтверждает границы поля",
+      "local_file": "sources/mchs.txt"
+    },
+    {
+      "condition": "U1",
+      "issuer": "Губернатор Омской области, и. о. Д. В. Ушаков",
+      "type": "Распоряжение № 151-р",
+      "url": "http://publication.pravo.gov.ru/document/5500202609250014",
+      "date": "2026-09-24",
+      "territory": "Омская область",
+      "status": "verified",
+      "verified_fact": "Отмена режима и уровня реагирования. Опубликовано 25.09.2026.",
+      "missing": null,
+      "local_file": "sources/5500202609250014.pdf"
+    },
+    {
+      "condition": "U2",
+      "issuer": "Национальный союз агростраховщиков",
+      "type": "Стандартные правила, протокол № 7, пп. 4.2, 4.2.1 и 8.6.3.1",
+      "url": "https://www.naai.ru/upload/iblock/4a6/4a64370f7e0a28782624b8bfd9dffd81.pdf",
+      "date": "2021-09-24",
+      "territory": "РФ",
+      "status": "unverified",
+      "verified_fact": "Проверен текст правил. Договор конкретного хозяйства не представлен.",
+      "missing": "Полис, сроки, риски, премия, культура, контур, страховая сумма",
+      "local_file": "sources/nsa-2021-09-24.pdf"
+    },
+    {
+      "condition": "U3",
+      "issuer": "ФГБУ «Обь-Иртышское УГМС»",
+      "type": "Агрометеорологические наблюдения",
+      "url": "http://www.omsk-meteo.ru/index.php/ru/novosti/arkhivnye-novosti/118-novosti/arkhiv/3469-temperatura-vozdukha-v-iyule-byla-vyshe-normy",
+      "date": "2026-08-03",
+      "territory": "Оконешниковский район",
+      "status": "unverified",
+      "verified_fact": "Почвенная засуха в районе с 18 июня и весь июль.",
+      "missing": "Нет измерения ущерба на конкретном поле",
+      "local_file": "sources/ugms.txt"
+    },
+    {
+      "condition": "U3",
+      "issuer": "Copernicus / ESA",
+      "type": "Sentinel-2 L2A, спутниковая съёмка",
+      "url": "https://stac.dataspace.copernicus.eu/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250627T061629_N0511_R034_T43UEA_20250627T073220",
+      "date": "2025-06-27",
+      "territory": "Оконешниковский район, окно 77,76 га",
+      "status": "unverified",
+      "verified_fact": "Проверено наблюдение NDVI. Сведения 2025 года служат только для сравнения.",
+      "missing": "Нет подтверждённой гибели посевов хозяйства",
+      "local_file": "ndvi/2025-06-27.png"
+    },
+    {
+      "condition": "U3",
+      "issuer": "Copernicus / ESA",
+      "type": "Sentinel-2 L2A, спутниковая съёмка",
+      "url": "https://stac.dataspace.copernicus.eu/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20260627T061631_N0512_R034_T43UEA_20260627T095953",
+      "date": "2026-06-27",
+      "territory": "Оконешниковский район, окно 77,76 га",
+      "status": "unverified",
+      "verified_fact": "Проверено наблюдение NDVI в окне анализа.",
+      "missing": "Нет подтверждённой гибели посевов хозяйства",
+      "local_file": "ndvi/2026-06-27.png"
+    },
+    {
+      "condition": "U3",
+      "issuer": "Copernicus / ESA",
+      "type": "Sentinel-2 L2A, спутниковая съёмка",
+      "url": "https://stac.dataspace.copernicus.eu/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20250806T061629_N0511_R034_T43UEA_20250806T083133",
+      "date": "2025-08-06",
+      "territory": "Оконешниковский район, окно 77,76 га",
+      "status": "unverified",
+      "verified_fact": "Проверено наблюдение NDVI. Сведения 2025 года служат только для сравнения.",
+      "missing": "Нет подтверждённой гибели посевов хозяйства",
+      "local_file": "ndvi/2025-08-06.png"
+    },
+    {
+      "condition": "U3",
+      "issuer": "Copernicus / ESA",
+      "type": "Sentinel-2 L2A, спутниковая съёмка",
+      "url": "https://stac.dataspace.copernicus.eu/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20260806T061631_N0512_R034_T43UEA_20260806T094309",
+      "date": "2026-08-06",
+      "territory": "Оконешниковский район, окно 77,76 га",
+      "status": "unverified",
+      "verified_fact": "Проверено наблюдение NDVI в окне анализа.",
+      "missing": "Нет подтверждённой гибели посевов хозяйства",
+      "local_file": "ndvi/2026-08-06.png"
+    }
+  ],
+  "conditions_for_payment": {
+    "U1": "unverified",
+    "U2": "unverified",
+    "U3": "unverified"
+  },
+  "comment": "Уровень проверки относится к указанному факту. До привязки к хозяйству даже проверенный акт не закрывает U1 целиком. Входов для выплаты нет."
+}
