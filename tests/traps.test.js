@@ -363,3 +363,11 @@ test('Одно поле получает аванс один раз за сез�
   again.event.id = record(again, 'FIELD').eventId = 'NEW-EVENT'
   assert.equal(review.submit(again).log.at(-1).rule, 'DOUBLE_CLAIM')
 })
+
+test('Номер акта узнаётся и без пробела после знака номера', () => {
+  for (const origin of ['акт №108-р', 'Распоряжение №108-р от 04.08.2026', '# 108-р']) {
+    const input = own()
+    record(input, 'ACT').origin = record(input, 'MCHS').origin = origin
+    stopped(input, expected.own)
+  }
+})

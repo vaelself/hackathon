@@ -396,6 +396,9 @@ summary { cursor: pointer; font-weight: 600; }
   .stamp { justify-self: start; }
   .ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pay-grid { grid-template-columns: 1fr; }
+  .card { padding: 14px; }
+  .log { display: block; overflow-x: auto; }
+  .trap-grid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

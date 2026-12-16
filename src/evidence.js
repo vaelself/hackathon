@@ -9,10 +9,10 @@ export function isDate(value) {
 
 export const day = iso => iso.split('-').reverse().join('.')
 
-// Сравнение названий без учёта регистра, лишних пробелов, «ё» и вида символов.
+// Сравнение названий без учёта регистра, лишних пробелов, «ё», знака номера и вида символов.
 // Применяется там, где опечатка в заявке могла бы скрыть отрицательный вывод.
 export const norm = value => isText(value)
-  ? value.normalize('NFKC').trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ')
+  ? value.replace(/[№#]/g, ' ').normalize('NFKC').trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ')
   : ''
 export const same = (a, b) => norm(a) !== '' && norm(a) === norm(b)
 const code = value => norm(value).replace(/[\s-]+/g, '_')
