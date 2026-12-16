@@ -7,7 +7,7 @@ import { createVM, runTx } from '@ethereumjs/vm'
 import { Common, Hardfork, Mainnet } from '@ethereumjs/common'
 import { createLegacyTx } from '@ethereumjs/tx'
 import { bytesToHex, createAccount, createAddressFromPrivateKey, hexToBytes } from '@ethereumjs/util'
-import { isText } from '../src/evidence.js'
+import { isText, norm } from '../src/evidence.js'
 
 export const file = 'Pole55.sol'
 export const settings = { optimizer: { enabled: true, runs: 200 }, viaIR: false, evmVersion: 'prague' }
@@ -15,12 +15,13 @@ export const sizeLimit = 24576
 
 const ZERO = '0x' + '0'.repeat(64)
 const OTHER = '0x' + '0'.repeat(63) + '1' // значение есть, но это не строка
+const ANY = '0x' + 'f'.repeat(64) // «*», все районы региона
 const MAX_U64 = 2n ** 64n - 1n
 
 // Имена полей входа в порядке битов gaps, начиная с восьмого.
 export const fields = ['policy.id', 'policy.fieldId', 'policy.region', 'policy.district', 'policy.program',
   'policy.crop', 'policy.start', 'policy.end', 'policy.issuedAt', 'policy.risks', 'policy.agriculturalUse',
-  'policy.areaHa', 'policy.sumKopecks', 'policy.advanceShare', 'event.id', 'event.risk', 'event.date', 'evidence']
+  'policy.areaHa', 'policy.sumKopecks', 'policy.advanceShare', 'event.id', 'event.risk', 'event.date', 'evidence', 'asOf']
 
 export function compile() {
   const source = readFileSync(new URL(file, import.meta.url), 'utf8')
@@ -57,14 +58,29 @@ export function embed(name, lines) {
   writeFileSync(path, text.slice(0, from + open.length) + '\n' + lines.join('\n') + '\n' + text.slice(to))
 }
 
-// ── Перевод заявки. Сравнения остаются в контракте, здесь только кодирование.
+// ── Перевод заявки. Сравнения и поиск по тексту остаются в контракте. Здесь кодирование
+// и нормализация: NFKC, регистр, «ё» и пробелы в EVM не привести, их приводит norm из ядра.
 
+const code = value => norm(value).replace(/[\s-]+/g, '_')
+const hash = value => value === '' ? ZERO : id(value)
 const exact = value => isText(value) ? id(value) : ZERO
 const trimmed = value => isText(value) ? id(value.trim()) : ZERO
 const lowered = value => isText(value) ? id(value.trim().toLowerCase()) : ZERO
+const named = value => hash(norm(value))
+const coded = value => hash(code(value))
 const raw = value => typeof value === 'string' ? id(value) : ZERO
-const list = value => Array.isArray(value) ? value.map(exact) : []
+const names = value => Array.isArray(value) ? value.map(named) : []
+const districts = value => Array.isArray(value) ? value.map(name => name === '*' ? ANY : named(name)) : []
 export const date = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? Number(value.replaceAll('-', '')) : 0
+// Необязательная дата: 0 — поля нет, 1 — значение есть, но это не дата.
+const optionalDate = value => value === undefined ? 0 : date(value) || 1
+
+// Дата съёмки из имени сцены Sentinel в ссылке или названии продукта. Шаблон тот же, что в ядре.
+function shotAt(record) {
+  if (!isText(record.url)) return 0
+  const stamp = /(?<!\d)(20\d{2})(0[1-9]|1[0-2])([0-2]\d|3[01])T\d{6}/.exec(record.url + ' ' + String(record.product ?? ''))
+  return stamp ? Number(stamp[1] + stamp[2] + stamp[3]) : 0
+}
 
 // Площадь в квадратных метрах. Меньше метра не различаем.
 export function areaM2(hectares) {
@@ -84,21 +100,22 @@ function encodeRecord(record) {
   const r = record ?? {}
   return [
     exact(r.id),
-    { U1: 1, U2: 2, U3: 3 }[r.condition] ?? 0,
-    r.status === 'verified',
+    ['u1', 'u2', 'u3'].indexOf(code(r.condition)) + 1,
+    norm(r.status) === 'verified',
     lowered(r.issuer),
-    exact(r.method), trimmed(r.method), lowered(r.method),
-    exact(r.origin), trimmed(r.origin),
-    exact(r.url),
+    coded(r.method), lowered(r.method),
+    norm(r.origin),
+    norm(r.url),
     date(r.date),
-    exact(r.region),
-    list(r.districts),
-    raw(r.landUse),
-    exact(r.finding),
+    named(r.region),
+    districts(r.districts),
+    coded(r.landUse),
+    coded(r.finding),
     raw(r.policyId),
     raw(r.fieldId),
     r.eventId === undefined ? ZERO : typeof r.eventId === 'string' ? id(r.eventId) : OTHER,
-    date(r.revokedAt),
+    optionalDate(r.observedAt),
+    shotAt(r),
   ]
 }
 
@@ -108,37 +125,44 @@ export function encodeInput(input) {
   const event = input?.event ?? {}
   return [
     [
-      exact(policy.id), exact(policy.fieldId), exact(policy.region), exact(policy.district),
-      exact(policy.program), exact(policy.crop), list(policy.risks),
+      exact(policy.id), trimmed(policy.id), exact(policy.fieldId), trimmed(policy.fieldId),
+      named(policy.region), named(policy.district), named(policy.program), exact(policy.crop), names(policy.risks),
       date(policy.issuedAt), date(policy.start), date(policy.end),
       policy.agriculturalUse === true ? 2 : policy.agriculturalUse === false ? 1 : 0,
       areaM2(policy.areaHa),
       Number.isSafeInteger(policy.sumKopecks) && policy.sumKopecks >= 0 ? BigInt(policy.sumKopecks) : 0n,
       shareBp(policy.advanceShare),
     ],
-    [exact(event.id), exact(event.risk), date(event.date)],
+    [exact(event.id), trimmed(event.id), norm(event.risk), date(event.date)],
     // Если evidence не список, передаём одну пустую запись: контракт ответит INPUT.
     Array.isArray(input?.evidence) ? input.evidence.map(encodeRecord) : [encodeRecord({})],
-    date(input?.asOf),
+    optionalDate(input?.asOf),
   ]
 }
 
+// Ключи заявки для claimOf: идентификаторы полиса и события без крайних пробелов.
+export const claimArgs = input => [trimmed(input.policy.id), trimmed(input.event.id)]
+
 // Вызовы владельца, которыми справочник из src/reference.js переносится в контракт.
+// Порядок актов и наблюдений сохраняется: ядро берёт первую подходящую запись.
 export function referenceCalls(reference) {
-  const calls = []
-  for (const [origin, act] of Object.entries(reference.acts)) {
-    calls.push(['setAct', [id(origin), date(act.date), exact(act.region), list(act.districts),
-      raw(act.landUse), date(act.revokedAt)]])
-  }
+  const calls = [['setAsOf', [date(reference.asOf)]]]
   const seen = new Set()
+  for (const [key, act] of Object.entries(reference.acts)) {
+    if (seen.has('act ' + norm(key))) continue
+    seen.add('act ' + norm(key))
+    calls.push(['setAct', [[norm(key), (act.aliases ?? []).map(norm), isText(act.url) ? norm(act.url) : '',
+      date(act.date), named(act.region), districts(act.districts), coded(act.landUse),
+      date(act.revokedAt), date(act.phenomenaFrom)]]])
+  }
   for (const hazard of reference.hazards) {
-    const key = JSON.stringify([hazard.region, hazard.district, hazard.risk])
-    if (seen.has(key)) continue
-    seen.add(key)
-    calls.push(['setHazard', [id(hazard.region), id(hazard.district), id(hazard.risk), date(hazard.from)]])
+    calls.push(['addHazard', [[named(hazard.region), named(hazard.district),
+      hazard.riskIncludes ?? norm(hazard.risk), date(hazard.from)]]])
   }
   for (const [territory, entry] of Object.entries(reference.sownAreaHa)) {
-    calls.push(['setSownArea', [id(territory), areaM2(entry.value)]])
+    if (norm(territory) === '' || seen.has('area ' + norm(territory))) continue
+    seen.add('area ' + norm(territory))
+    calls.push(['setSownArea', [named(territory), areaM2(entry.value)]])
   }
   for (const method of reference.damageMethods) calls.push(['setDamageMethod', [id(method), true]])
   return calls

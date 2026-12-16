@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-// Поле 55 · аванс по агрострахованию при ЧС. Правила те же, что в src/contract.js и src/evidence.js.
-// Учебный контракт: настоящие деньги не переводятся, баланс кошелька — число в копейках.
-// Строки приходят как keccak256 от текста, даты — как число ГГГГММДД. Ноль означает «не заполнено».
+// Поле 55 · аванс по агрострахованию при ЧС. Правила те же, что в src/contract.js, src/evidence.js
+// и src/wallet.js. Учебный контракт: настоящие деньги не переводятся, баланс кошелька — число в копейках.
+// Названия приходят как keccak256 от нормализованного текста, даты — как число ГГГГММДД.
+// Ноль означает «не заполнено». Номер акта, ссылка и риск приходят текстом: по ним идёт поиск.
 contract Pole55 {
     enum Decision { NOT_ENOUGH_DATA, NO_PAY, MANUAL_REVIEW, PAY_ADVANCE }
     enum State { POLICY_ACTIVE, EVENT_REPORTED, CHECKING, ADVANCE_PAID, REJECTED, WAITING_DATA, MANUAL_REVIEW }
-    // Номер правила совпадает с приоритетом в таблице решений.
+    // Номер правила совпадает с приоритетом в таблице решений. DOUBLE_CLAIM ставит кошелёк.
     enum Rule {
-        NONE, INPUT, COVERAGE, ACT_CONFLICT, ZONE, PERIOD, HAZARD, AREA,
-        FIELD_CONFLICT, NO_DAMAGE, EVIDENCE_MISSING, SOURCES_MISSING, ALL_CONFIRMED
+        NONE, INPUT, COVERAGE, ACT_CONFLICT, ZONE, PERIOD, HAZARD, AREA, FIELD_CONFLICT,
+        NO_DAMAGE, EVIDENCE_MISSING, SOURCES_MISSING, DOUBT, ALL_CONFIRMED, DOUBLE_CLAIM
     }
     // Итог проверки одного документа. NOTICE — промежуточный: сообщение ждёт сверки с актом.
     enum Check { UNVERIFIED, EXCLUDED, NOTICE, OUTSIDE_ZONE, OUTSIDE_PERIOD, NOT_COVERED, NO_DAMAGE, ACCEPTED }
@@ -18,8 +19,10 @@ contract Pole55 {
     enum Cond { NOT_CHECKED, MISSING, CONFIRMED, NEGATIVE, CONFLICT }
 
     struct Policy {
-        bytes32 id;
+        bytes32 id; // как в заявке, для сверки с документами
+        bytes32 idKey; // без крайних пробелов, для ключа заявки
         bytes32 fieldId;
+        bytes32 fieldKey;
         bytes32 region;
         bytes32 district;
         bytes32 program;
@@ -36,7 +39,8 @@ contract Pole55 {
 
     struct Event {
         bytes32 id;
-        bytes32 risk;
+        bytes32 idKey;
+        string risk; // нормализованный текст
         uint32 date;
     }
 
@@ -45,12 +49,10 @@ contract Pole55 {
         uint8 condition; // 1, 2, 3 = U1, U2, U3
         bool verified;
         bytes32 issuer; // без крайних пробелов, в нижнем регистре
-        bytes32 method; // как в заявке
-        bytes32 methodTrim; // без крайних пробелов
+        bytes32 method; // код метода
         bytes32 methodKey; // без крайних пробелов, в нижнем регистре
-        bytes32 origin; // как в заявке
-        bytes32 originKey; // без крайних пробелов
-        bytes32 url;
+        string origin; // нормализованный текст
+        string url; // нормализованный текст
         uint32 date;
         bytes32 region;
         bytes32[] districts;
@@ -59,7 +61,8 @@ contract Pole55 {
         bytes32 policyId;
         bytes32 fieldId;
         bytes32 eventId;
-        uint32 revokedAt;
+        uint32 observedAt; // день съёмки или осмотра, 0 — не указан
+        uint32 shotAt; // дата из имени сцены в ссылке, 0 — нет
     }
 
     struct Result {
@@ -82,21 +85,44 @@ contract Pole55 {
         uint64 balanceKopecks;
     }
 
-    // Акт, сверенный с официальной публикацией. Реквизиты берутся отсюда, а не из заявки.
+    // Акт, сверенный с официальной публикацией. Реквизиты, зона и срок берутся отсюда, а не из заявки.
     struct Act {
-        bool exists;
+        string key; // номер опубликования
+        string[] aliases; // другие записи того же акта, например номер распоряжения
+        string url;
         uint32 date;
-        uint32 revokedAt; // 0 — режим не отменён
         bytes32 region;
-        bytes32 landUse;
         bytes32[] districts;
+        bytes32 landUse;
+        uint32 revokedAt; // 0 — режим не отменён
+        uint32 phenomenaFrom; // начало опасных явлений по преамбуле, 0 — не указано
+    }
+
+    // Наблюдение гидрометслужбы по району за сезон.
+    struct Hazard {
+        bytes32 region;
+        bytes32 district;
+        string risk; // корень названия риска
+        uint32 from;
+    }
+
+    struct Pack {
+        uint32 asOf;
+        Act[] acts;
+        bytes32[] origin;
+        bytes32[] url;
+        uint256[] act; // для принятого акта — номер записи справочника + 1
     }
 
     struct Flags {
         bool notCovered;
         bool noDamage;
-        Check outside; // первое исключение из зоны или периода, UNVERIFIED — нет
+        bool zone;
+        bool period;
+        bool stray; // проверенный документ, который не удалось учесть
+        bool registry; // запись о полисе внесена не в день оформления
         uint32 missing;
+        uint32 phenomenaFrom;
     }
 
     struct Graph {
@@ -115,24 +141,27 @@ contract Pole55 {
     bytes32 constant DAMAGE = keccak256("damage");
     bytes32 constant NO_DAMAGE = keccak256("no_damage");
     bytes32 constant AGRICULTURAL = keccak256("agricultural_production");
-    bytes32 constant ANY_DISTRICT = keccak256("*");
-    bytes32 constant PROGRAM = keccak256(unicode"ЧС");
+    bytes32 constant PROGRAM = keccak256(unicode"чс");
 
+    bytes32 public constant ANY_DISTRICT = bytes32(type(uint256).max); // «*», все районы региона
     uint64 public constant MAX_KOPECKS = 9007199254740991; // 2^53 − 1, предел целых в JS-версии
     uint256 public constant MAX_EVIDENCE = 64;
     // Биты gaps. 0–2 — условия U1–U3, 3 — независимые источники, с 8-го — поля входа.
     uint32 public constant GAP_SOURCES = 8;
     uint32 constant FIELD = 256;
+    uint256 constant NOWHERE = type(uint256).max;
 
     address public immutable owner;
     uint64 public balanceKopecks;
+    uint32 public asOfLimit; // дата среза справочника, позже неё заявки не рассматриваются
 
-    mapping(bytes32 => Act) private acts; // ключ — номер опубликования
-    mapping(bytes32 => uint32) public hazardFrom; // регион, район, риск → начало явления
+    Act[] public acts;
+    Hazard[] public hazards;
     mapping(bytes32 => uint64) public sownAreaM2; // район или регион → посевная площадь
     mapping(bytes32 => bool) public damageMethod; // чем можно подтвердить ущерб на поле
     mapping(bytes32 => Result) private results; // ключ — полис и событие
     mapping(bytes32 => State[]) private history;
+    mapping(bytes32 => bytes32) public fieldClaim; // поле и сезон → заявка, дошедшая до выплаты или человека
 
     event ReferenceChanged(bytes32 indexed kind, bytes32 indexed key);
     event StateChanged(bytes32 indexed claim, State state);
@@ -140,6 +169,7 @@ contract Pole55 {
     event Decided(bytes32 indexed claim, bytes32 indexed policyId, bytes32 indexed eventId, uint32 asOf, Result result);
     event Credited(bytes32 indexed claim, uint64 amountKopecks, uint64 balanceKopecks);
     event Duplicate(bytes32 indexed claim, State state);
+    event DoubleClaim(bytes32 indexed claim, bytes32 indexed earlier);
 
     modifier onlyOwner() {
         require(msg.sender == owner, "owner");
@@ -152,23 +182,35 @@ contract Pole55 {
 
     // ── Справочник. Правила ниже не меняются, когда меняются акты и статистика.
 
-    function setAct(bytes32 origin, uint32 date, bytes32 region, bytes32[] calldata districts,
-        bytes32 landUse, uint32 revokedAt) external onlyOwner
-    {
-        acts[origin] = Act(true, date, revokedAt, region, landUse, districts);
-        emit ReferenceChanged("act", origin);
+    function setAsOf(uint32 date) external onlyOwner {
+        asOfLimit = date;
+        emit ReferenceChanged("asOf", bytes32(uint256(date)));
     }
 
-    function removeAct(bytes32 origin) external onlyOwner {
-        delete acts[origin];
-        emit ReferenceChanged("act", origin);
+    // Добавляет акт или заменяет запись с тем же номером опубликования.
+    function setAct(Act calldata act) external onlyOwner {
+        bytes32 key = keccak256(bytes(act.key));
+        uint256 i;
+        while (i < acts.length && keccak256(bytes(acts[i].key)) != key) i++;
+        if (i == acts.length) acts.push();
+        acts[i] = act;
+        emit ReferenceChanged("act", key);
     }
 
-    // from = 0 удаляет запись.
-    function setHazard(bytes32 region, bytes32 district, bytes32 risk, uint32 from) external onlyOwner {
-        bytes32 key = hazardKey(region, district, risk);
-        hazardFrom[key] = from;
-        emit ReferenceChanged("hazard", key);
+    function removeActs() external onlyOwner {
+        delete acts;
+        emit ReferenceChanged("act", 0);
+    }
+
+    // Записи просматриваются в порядке добавления.
+    function addHazard(Hazard calldata hazard) external onlyOwner {
+        hazards.push(hazard);
+        emit ReferenceChanged("hazard", hazard.district);
+    }
+
+    function removeHazards() external onlyOwner {
+        delete hazards;
+        emit ReferenceChanged("hazard", 0);
     }
 
     // areaM2 = 0 удаляет запись. Запись района имеет приоритет над записью региона.
@@ -182,31 +224,22 @@ contract Pole55 {
         emit ReferenceChanged("damageMethod", method);
     }
 
-    function actOf(bytes32 origin) external view returns (Act memory) {
-        return acts[origin];
+    function claimKey(bytes32 policyKey, bytes32 eventKey) public pure returns (bytes32) {
+        return keccak256(abi.encode(policyKey, eventKey));
     }
 
-    function hazardKey(bytes32 region, bytes32 district, bytes32 risk) public pure returns (bytes32) {
-        return keccak256(abi.encode(region, district, risk));
-    }
-
-    function claimKey(bytes32 policyId, bytes32 eventId) public pure returns (bytes32) {
-        return keccak256(abi.encode(policyId, eventId));
-    }
-
-    function claimOf(bytes32 policyId, bytes32 eventId) external view returns (Result memory, State[] memory) {
-        bytes32 key = claimKey(policyId, eventId);
+    function claimOf(bytes32 policyKey, bytes32 eventKey) external view returns (Result memory, State[] memory) {
+        bytes32 key = claimKey(policyKey, eventKey);
         return (results[key], history[key]);
     }
 
     // ── Кошелёк. Один баланс на контракт, заявка определяется полисом и событием.
 
-    // asOf — дата рассмотрения. Время блока не используется, чтобы прогон повторялся.
     function submit(Policy memory policy, Event memory incident, Evidence[] memory evidence, uint32 asOf)
         external onlyOwner returns (Receipt memory receipt)
     {
-        bytes32 key = claimKey(policy.id, incident.id);
-        bool keyed = policy.id != 0 && incident.id != 0;
+        bytes32 key = claimKey(policy.idKey, incident.idKey);
+        bool keyed = policy.idKey != 0 && incident.idKey != 0;
         State[] storage path = history[key];
         if (keyed && path.length != 0 && results[key].state != State.WAITING_DATA) {
             // Заявка завершена. Повторное начисление исключено.
@@ -220,6 +253,7 @@ contract Pole55 {
 
         Check[] memory checks;
         (receipt.result, checks) = evaluate(policy, incident, evidence, asOf);
+        _oncePerSeason(receipt.result, key, keyed, keccak256(abi.encode(policy.fieldKey, incident.date / 10000)));
         receipt.creditedKopecks = receipt.result.amountKopecks;
         require(balanceKopecks + receipt.creditedKopecks <= MAX_KOPECKS, "balance");
         balanceKopecks += receipt.creditedKopecks;
@@ -248,6 +282,22 @@ contract Pole55 {
         if (receipt.creditedKopecks != 0) emit Credited(key, receipt.creditedKopecks, balanceKopecks);
     }
 
+    // Одно поле получает аванс один раз за сезон. Новый номер события или второй полис
+    // на то же поле не открывают вторую выплату: такую заявку разбирает человек.
+    function _oncePerSeason(Result memory result, bytes32 key, bool keyed, bytes32 season) private {
+        bytes32 earlier = result.decision == Decision.PAY_ADVANCE ? fieldClaim[season] : bytes32(0);
+        if (earlier != 0 && earlier != key) {
+            result.decision = Decision.MANUAL_REVIEW;
+            result.state = State.MANUAL_REVIEW;
+            result.rule = Rule.DOUBLE_CLAIM;
+            result.amountKopecks = 0;
+            emit DoubleClaim(key, earlier);
+        }
+        if (keyed && earlier == 0 && (result.state == State.ADVANCE_PAID || result.state == State.MANUAL_REVIEW)) {
+            fieldClaim[season] = key;
+        }
+    }
+
     function _move(bytes32 key, State[] storage path, State next) private {
         path.push(next);
         emit StateChanged(key, next);
@@ -255,20 +305,25 @@ contract Pole55 {
 
     // ── Решение. Чистый расчёт без изменения баланса.
 
+    // asOf — дата рассмотрения, 0 — взять дату среза. Позже среза проверку перенести нельзя.
+    // Время блока не используется, чтобы прогон повторялся.
     function evaluate(Policy memory policy, Event memory incident, Evidence[] memory evidence, uint32 asOf)
         public view returns (Result memory result, Check[] memory checks)
     {
-        require(_isDate(asOf), "asOf");
         require(evidence.length <= MAX_EVIDENCE, "evidence");
-        uint32 fields = _invalidFields(policy, incident, evidence, asOf);
+        Pack memory pack;
+        pack.asOf = asOf != 0 && _isDate(asOf) && asOf <= asOfLimit ? asOf : asOfLimit;
+        uint32 fields = _invalidFields(policy, incident, evidence, pack.asOf);
+        if (asOf != 0 && asOf != pack.asOf) fields |= FIELD << 18;
         if (fields != 0) {
             result.gaps = fields;
             _decide(result, Decision.NOT_ENOUGH_DATA, Rule.INPUT, 0);
             return (result, checks);
         }
-        checks = _checkEvidence(policy, incident, evidence, asOf);
-        Flags memory flags = _summarize(result, evidence, checks);
-        (result.independent, result.sources) = _independent(evidence, checks);
+        pack.acts = acts;
+        checks = _checkEvidence(pack, policy, incident, evidence);
+        Flags memory flags = _summarize(result, pack, policy, evidence, checks);
+        (result.independent, result.sources) = _independent(pack, evidence, checks);
         _apply(result, flags, policy, incident);
     }
 
@@ -277,15 +332,11 @@ contract Pole55 {
         private view
     {
         if (flags.notCovered) return _decide(result, Decision.NO_PAY, Rule.COVERAGE, 0);
-        if (flags.outside != Check.UNVERIFIED) {
+        if (flags.zone || flags.period) {
             if (result.accepted[0] != 0) return _decide(result, Decision.MANUAL_REVIEW, Rule.ACT_CONFLICT, 0);
-            return _decide(result, Decision.NO_PAY,
-                flags.outside == Check.OUTSIDE_ZONE ? Rule.ZONE : Rule.PERIOD, 0);
+            return _decide(result, Decision.NO_PAY, flags.zone ? Rule.ZONE : Rule.PERIOD, 0);
         }
-        uint32 from = hazardFrom[hazardKey(policy.region, policy.district, incident.risk)];
-        if (from != 0 && (policy.issuedAt > from || incident.date < from)) {
-            return _decide(result, Decision.MANUAL_REVIEW, Rule.HAZARD, 0);
-        }
+        if (_hazard(flags, policy, incident)) return _decide(result, Decision.MANUAL_REVIEW, Rule.HAZARD, 0);
         uint64 limit = sownAreaM2[policy.district];
         if (limit == 0) limit = sownAreaM2[policy.region];
         if (limit != 0 && policy.areaM2 > limit) return _decide(result, Decision.MANUAL_REVIEW, Rule.AREA, 0);
@@ -301,7 +352,22 @@ contract Pole55 {
             result.gaps = GAP_SOURCES;
             return _decide(result, Decision.NOT_ENOUGH_DATA, Rule.SOURCES_MISSING, 0);
         }
+        // Последняя проверка перед выплатой: проверенные документы, которые контракт не смог учесть.
+        if (flags.stray || flags.registry) return _decide(result, Decision.MANUAL_REVIEW, Rule.DOUBT, 0);
         _decide(result, Decision.PAY_ADVANCE, Rule.ALL_CONFIRMED, policy.sumKopecks);
+    }
+
+    // Наблюдение по району за сезон события. Риск сверяется по корню слова.
+    // Для района без записи ориентир — начало явлений по преамбуле принятого акта.
+    function _hazard(Flags memory flags, Policy memory policy, Event memory incident) private view returns (bool) {
+        Hazard[] memory list = hazards;
+        for (uint256 i = 0; i < list.length; i++) {
+            if (list[i].region != policy.region || list[i].district != policy.district ||
+                list[i].from / 10000 != incident.date / 10000 ||
+                _find(bytes(incident.risk), bytes(list[i].risk), 0) == NOWHERE) continue;
+            return policy.issuedAt > list[i].from || incident.date < list[i].from;
+        }
+        return flags.phenomenaFrom != 0 && policy.issuedAt >= flags.phenomenaFrom;
     }
 
     function _decide(Result memory result, Decision decision, Rule rule, uint64 sumKopecks) private pure {
@@ -320,7 +386,7 @@ contract Pole55 {
         }
     }
 
-    // Биты идут в порядке полей JS-версии: policy.id … event.date, evidence.
+    // Биты идут в порядке полей JS-версии: policy.id … event.date, evidence, asOf.
     function _invalidFields(Policy memory policy, Event memory incident, Evidence[] memory evidence, uint32 asOf)
         private pure returns (uint32 fields)
     {
@@ -339,7 +405,7 @@ contract Pole55 {
         if (policy.sumKopecks < 2 || policy.sumKopecks > MAX_KOPECKS) fields |= FIELD << 12;
         if (policy.advanceShareBp != 3000) fields |= FIELD << 13;
         if (incident.id == 0) fields |= FIELD << 14;
-        if (incident.risk == 0) fields |= FIELD << 15;
+        if (bytes(incident.risk).length == 0) fields |= FIELD << 15;
         if (!_isDate(incident.date) || incident.date > asOf) fields |= FIELD << 16;
         for (uint256 i = 0; i < evidence.length; i++) {
             bool bad = evidence[i].id == 0;
@@ -353,108 +419,177 @@ contract Pole55 {
 
     // ── Проверка документов.
 
-    function _checkEvidence(Policy memory policy, Event memory incident, Evidence[] memory evidence, uint32 asOf)
+    function _checkEvidence(Pack memory pack, Policy memory policy, Event memory incident, Evidence[] memory evidence)
         private view returns (Check[] memory checks)
     {
         uint256 n = evidence.length;
         checks = new Check[](n);
+        pack.origin = new bytes32[](n);
+        pack.url = new bytes32[](n);
+        pack.act = new uint256[](n);
+        for (uint256 i = 0; i < n; i++) {
+            pack.origin[i] = keccak256(bytes(evidence[i].origin));
+            pack.url[i] = keccak256(bytes(evidence[i].url));
+        }
         uint32 introduced;
         for (uint256 i = 0; i < n; i++) {
-            checks[i] = _checkRecord(evidence[i], policy, incident, evidence, asOf);
-            if (checks[i] == Check.ACCEPTED && evidence[i].condition == 1 &&
-                (introduced == 0 || evidence[i].date < introduced)) introduced = evidence[i].date;
+            (checks[i], pack.act[i]) = _checkRecord(pack, policy, incident, evidence, i);
+            if (pack.act[i] == 0) continue;
+            uint32 date = pack.acts[pack.act[i] - 1].date;
+            if (introduced == 0 || date < introduced) introduced = date;
         }
-        // Режим ЧС уже введён к моменту оформления полиса. Риск известен, покрытия нет.
-        if (introduced != 0 && policy.issuedAt >= introduced) {
+        // Покрытие началось, когда режим ЧС уже был введён. Риск известен, покрытия нет.
+        if (introduced != 0 && (policy.issuedAt >= introduced || policy.start >= introduced)) {
             for (uint256 i = 0; i < n; i++) {
                 if (evidence[i].condition == 2 && checks[i] == Check.ACCEPTED) checks[i] = Check.NOT_COVERED;
             }
         }
-        // Сообщение засчитывается только вместе с принятым актом того же первоисточника.
+        // Сообщение засчитывается только вместе с принятым актом, на который оно ссылается.
         for (uint256 i = 0; i < n; i++) {
             if (checks[i] != Check.NOTICE) continue;
+            uint256 cited = _findAct(pack.acts, bytes(evidence[i].origin));
             bool backed;
             for (uint256 j = 0; j < n && !backed; j++) {
-                backed = checks[j] == Check.ACCEPTED && evidence[j].condition == 1 &&
-                    evidence[j].method == LEGAL_ACT && evidence[j].origin == evidence[i].origin;
+                backed = pack.act[j] != 0 && (pack.act[j] == cited || pack.origin[j] == pack.origin[i]);
             }
-            checks[i] = backed && evidence[i].region == policy.region &&
-                _covers(evidence[i].districts, policy.district) ? Check.ACCEPTED : Check.EXCLUDED;
+            checks[i] = backed && _inZone(evidence[i].region, evidence[i].districts, policy)
+                ? Check.ACCEPTED : Check.EXCLUDED;
         }
     }
 
-    function _checkRecord(Evidence memory record, Policy memory policy, Event memory incident,
-        Evidence[] memory evidence, uint32 asOf) private view returns (Check)
+    function _checkRecord(Pack memory pack, Policy memory policy, Event memory incident,
+        Evidence[] memory evidence, uint256 i) private view returns (Check, uint256)
     {
-        if (!record.verified) return Check.UNVERIFIED;
-        if (record.issuer == 0 || record.method == 0 || record.origin == 0 || record.url == 0 ||
-            record.region == 0 || record.finding == 0) return Check.EXCLUDED;
-        if (!_isDate(record.date) || !_isList(record.districts)) return Check.EXCLUDED;
-        if (record.date > asOf) return Check.EXCLUDED;
-        // Реквизиты известного акта берём из официальной публикации, а не из заявки.
-        Act storage act = acts[record.originKey];
-        bool known = record.condition == 1 && record.method == LEGAL_ACT && act.exists;
-        if (known && (act.date != record.date || act.region != record.region)) return Check.EXCLUDED;
-        if (record.eventId != 0 && record.eventId != incident.id) return Check.EXCLUDED;
-        bytes32[] memory zone = record.districts;
-        if (known) zone = act.districts;
-        bool local = record.region == policy.region && _covers(zone, policy.district);
+        Evidence memory record = evidence[i];
+        if (!record.verified) return (Check.UNVERIFIED, 0);
+        if (record.issuer == 0 || record.method == 0 || bytes(record.origin).length == 0 ||
+            bytes(record.url).length == 0 || record.region == 0 || record.finding == 0) return (Check.EXCLUDED, 0);
+        if (!_isDate(record.date) || !_isList(record.districts)) return (Check.EXCLUDED, 0);
+        if (record.date > pack.asOf) return (Check.EXCLUDED, 0);
+        if (record.eventId != 0 && record.eventId != incident.id) return (Check.EXCLUDED, 0);
         bool sameSeason = record.date / 10000 == incident.date / 10000;
+        if (record.condition == 1) return _checkAct(pack, policy, incident, record, sameSeason);
+        if (!_inZone(record.region, record.districts, policy)) return (Check.EXCLUDED, 0);
+        if (record.condition == 2) return (_checkPolicy(policy, incident, record), 0);
+        if (record.condition == 3) return (_checkDamage(pack, policy, incident, evidence, i, sameSeason), 0);
+        return (Check.EXCLUDED, 0);
+    }
 
-        if (record.condition == 1) {
-            if (!sameSeason || record.finding != EMERGENCY ||
-                (known ? act.landUse : record.landUse) != AGRICULTURAL) return Check.EXCLUDED;
-            if (record.method == OFFICIAL_NOTICE) return Check.NOTICE;
-            if (record.method != LEGAL_ACT) return Check.EXCLUDED;
-            if (!local || policy.agriculturalUse != 2) return Check.OUTSIDE_ZONE;
-            uint32 revokedAt = known ? act.revokedAt : record.revokedAt;
-            if (_isDate(revokedAt) && incident.date > revokedAt) return Check.OUTSIDE_PERIOD;
-            return Check.ACCEPTED;
+    // U1. Положительно принимается только акт из справочника.
+    function _checkAct(Pack memory pack, Policy memory policy, Event memory incident,
+        Evidence memory record, bool sameSeason) private pure returns (Check, uint256 found)
+    {
+        bool legal = record.method == LEGAL_ACT;
+        if (legal) found = _findAct(pack.acts, bytes(record.origin));
+        bool cited = _citesAct(pack.acts, record.url);
+        // Номер публикации не совпадает со ссылкой на акт.
+        if (legal && found == 0 && cited) return (Check.EXCLUDED, 0);
+        bytes32 region = record.region;
+        bytes32[] memory districts = record.districts;
+        bytes32 landUse = record.landUse;
+        uint32 revokedAt;
+        if (found != 0) {
+            Act memory act = pack.acts[found - 1];
+            if (bytes(act.url).length != 0 && !cited) return (Check.EXCLUDED, 0);
+            if (act.date != record.date || act.region != record.region) return (Check.EXCLUDED, 0);
+            (region, districts, landUse, revokedAt) = (act.region, act.districts, act.landUse, act.revokedAt);
         }
-        if (!local) return Check.EXCLUDED;
-        if (record.condition == 2) {
-            if (record.finding != POLICY_RECORD || record.policyId != policy.id) return Check.EXCLUDED;
-            if (policy.issuedAt > incident.date) return Check.NOT_COVERED;
-            if (incident.date < policy.start || incident.date > policy.end) return Check.NOT_COVERED;
-            if (policy.program != PROGRAM) return Check.NOT_COVERED;
-            if (!_has(policy.risks, incident.risk)) return Check.NOT_COVERED;
-            return Check.ACCEPTED;
+        if (!sameSeason || record.finding != EMERGENCY || landUse != AGRICULTURAL) return (Check.EXCLUDED, 0);
+        if (record.method == OFFICIAL_NOTICE) return (Check.NOTICE, 0);
+        if (!legal) return (Check.EXCLUDED, 0);
+        if (!_inZone(region, districts, policy)) return (Check.OUTSIDE_ZONE, 0);
+        // Акта нет в справочнике. Его нужно сверить с первоисточником.
+        if (found == 0) return (Check.EXCLUDED, 0);
+        if (policy.agriculturalUse != 2) return (Check.OUTSIDE_ZONE, 0);
+        if (_isDate(revokedAt) && incident.date > revokedAt) return (Check.OUTSIDE_PERIOD, 0);
+        return (Check.ACCEPTED, found);
+    }
+
+    // U2. Запись о полисе и покрытие на дату события.
+    function _checkPolicy(Policy memory policy, Event memory incident, Evidence memory record)
+        private pure returns (Check)
+    {
+        if (record.finding != POLICY_RECORD || record.policyId != policy.id) return Check.EXCLUDED;
+        if (policy.issuedAt > incident.date) return Check.NOT_COVERED;
+        if (incident.date < policy.start || incident.date > policy.end) return Check.NOT_COVERED;
+        if (policy.program != PROGRAM) return Check.NOT_COVERED;
+        if (!_has(policy.risks, keccak256(bytes(incident.risk)))) return Check.NOT_COVERED;
+        return Check.ACCEPTED;
+    }
+
+    // U3. Заключение по полю и событию.
+    function _checkDamage(Pack memory pack, Policy memory policy, Event memory incident,
+        Evidence[] memory evidence, uint256 i, bool sameSeason) private view returns (Check)
+    {
+        Evidence memory record = evidence[i];
+        if (record.fieldId != policy.fieldId || record.eventId != incident.id) return Check.EXCLUDED;
+        // Пересказ акта о ЧС не подтверждает ущерб на конкретном поле.
+        for (uint256 j = 0; j < evidence.length; j++) {
+            if (evidence[j].condition == 1 && (pack.origin[j] == pack.origin[i] || pack.url[j] == pack.url[i])) {
+                return Check.EXCLUDED;
+            }
         }
-        if (record.condition == 3) {
-            if (record.fieldId != policy.fieldId || record.eventId != incident.id) return Check.EXCLUDED;
-            // Пересказ акта о ЧС не подтверждает ущерб на конкретном поле.
-            if (_isActOrigin(record.originKey, evidence)) return Check.EXCLUDED;
-            if (!damageMethod[record.methodTrim]) return Check.EXCLUDED;
-            if (!sameSeason || record.date < incident.date) return Check.EXCLUDED;
-            if (record.finding == NO_DAMAGE) return Check.NO_DAMAGE;
-            if (record.finding == DAMAGE) return Check.ACCEPTED;
-        }
+        if (_findAct(pack.acts, bytes(record.origin)) != 0 || _citesAct(pack.acts, record.url)) return Check.EXCLUDED;
+        if (!damageMethod[record.method]) return Check.EXCLUDED;
+        if (!sameSeason || record.date < incident.date) return Check.EXCLUDED;
+        uint32 seen = record.observedAt;
+        if (seen != 0 && (!_isDate(seen) || seen < incident.date || seen > record.date ||
+            seen / 10000 != incident.date / 10000)) return Check.EXCLUDED;
+        // В имени сцены Sentinel зашита дата съёмки. Она должна попадать в тот же период.
+        seen = record.shotAt;
+        if (seen != 0 && (seen < incident.date || seen / 10000 != incident.date / 10000)) return Check.EXCLUDED;
+        if (record.finding == NO_DAMAGE) return Check.NO_DAMAGE;
+        if (record.finding == DAMAGE) return Check.ACCEPTED;
         return Check.EXCLUDED;
     }
 
-    // Первоисточник акта: запись справочника или любой документ U1 из заявки.
-    function _isActOrigin(bytes32 originKey, Evidence[] memory evidence) private view returns (bool) {
-        if (acts[originKey].exists) return true;
-        for (uint256 i = 0; i < evidence.length; i++) {
-            if (evidence[i].condition == 1 && evidence[i].originKey == originKey) return true;
+    function _inZone(bytes32 region, bytes32[] memory districts, Policy memory policy) private pure returns (bool) {
+        return region == policy.region && (_has(districts, ANY_DISTRICT) || _has(districts, policy.district));
+    }
+
+    // Ищет акт по номеру опубликования или по номеру самого акта. Возвращает номер записи + 1.
+    function _findAct(Act[] memory list, bytes memory origin) private pure returns (uint256) {
+        for (uint256 i = 0; i < list.length; i++) {
+            if (_find(origin, bytes(list[i].key), 0) != NOWHERE) return i + 1;
+            for (uint256 j = 0; j < list[i].aliases.length; j++) {
+                if (_hasWord(origin, bytes(list[i].aliases[j]))) return i + 1;
+            }
+        }
+        return 0;
+    }
+
+    // Ссылка ведёт на публикацию одного из известных актов.
+    function _citesAct(Act[] memory list, string memory url) private pure returns (bool) {
+        bytes32 whole = keccak256(bytes(url));
+        for (uint256 i = 0; i < list.length; i++) {
+            if (_find(bytes(url), bytes(list[i].key), 0) != NOWHERE) return true;
+            if (bytes(url).length != 0 && keccak256(bytes(list[i].url)) == whole) return true;
         }
         return false;
     }
 
-    function _summarize(Result memory result, Evidence[] memory evidence, Check[] memory checks)
-        private pure returns (Flags memory flags)
+    function _summarize(Result memory result, Pack memory pack, Policy memory policy,
+        Evidence[] memory evidence, Check[] memory checks) private pure returns (Flags memory flags)
     {
         uint256 negative;
         for (uint256 i = 0; i < checks.length; i++) {
             Check check = checks[i];
             uint256 condition = evidence[i].condition;
+            if (flags.phenomenaFrom == 0 && pack.act[i] != 0) {
+                flags.phenomenaFrom = pack.acts[pack.act[i] - 1].phenomenaFrom;
+            }
             if (check == Check.ACCEPTED) {
                 result.accepted[condition - 1]++;
+                if (condition == 2 && evidence[i].date != policy.issuedAt) flags.registry = true;
+            } else if (check == Check.EXCLUDED) {
+                bytes32 finding = evidence[i].finding;
+                if (finding != EMERGENCY && finding != POLICY_RECORD && finding != DAMAGE) flags.stray = true;
             } else if (check >= Check.OUTSIDE_ZONE) {
                 negative |= 1 << condition;
                 if (check == Check.NOT_COVERED) flags.notCovered = true;
                 else if (check == Check.NO_DAMAGE) flags.noDamage = true;
-                else if (flags.outside == Check.UNVERIFIED) flags.outside = check;
+                else if (check == Check.OUTSIDE_ZONE) flags.zone = true;
+                else flags.period = true;
             }
         }
         for (uint256 k = 0; k < 3; k++) {
@@ -478,19 +613,19 @@ contract Pole55 {
 
     // Автор и метод первоисточника. Если документы ссылаются на один акт, его реквизиты
     // имеют приоритет. Спорное авторство для обоснования независимости не используем.
-    function _primary(Evidence[] memory evidence, Check[] memory checks, uint256 from)
+    function _primary(Pack memory pack, Evidence[] memory evidence, Check[] memory checks, uint256 from)
         private pure returns (bool agreed, uint256 first)
     {
-        bytes32 origin = evidence[from].originKey;
         bool hasAct;
         for (uint256 i = from; i < evidence.length && !hasAct; i++) {
-            hasAct = evidence[i].condition == 1 && evidence[i].originKey == origin && _isSource(evidence[i], checks[i]);
+            hasAct = evidence[i].condition == 1 && pack.origin[i] == pack.origin[from] &&
+                _isSource(evidence[i], checks[i]);
         }
-        first = type(uint256).max;
+        first = NOWHERE;
         for (uint256 i = from; i < evidence.length; i++) {
-            if (evidence[i].originKey != origin || !_isSource(evidence[i], checks[i])) continue;
+            if (pack.origin[i] != pack.origin[from] || !_isSource(evidence[i], checks[i])) continue;
             if (hasAct && evidence[i].condition != 1) continue;
-            if (first == type(uint256).max) first = i;
+            if (first == NOWHERE) first = i;
             else if (evidence[i].issuer != evidence[first].issuer ||
                 evidence[i].methodKey != evidence[first].methodKey) return (false, first);
         }
@@ -499,7 +634,7 @@ contract Pole55 {
 
     // Максимальное паросочетание организаций и методов, чтобы не зависеть
     // от первого попавшегося сочетания при выборе независимых подтверждений.
-    function _independent(Evidence[] memory evidence, Check[] memory checks)
+    function _independent(Pack memory pack, Evidence[] memory evidence, Check[] memory checks)
         private pure returns (uint8 count, uint64 sources)
     {
         uint256 n = evidence.length;
@@ -511,10 +646,10 @@ contract Pole55 {
             if (!_isSource(evidence[i], checks[i])) continue;
             bool repeated;
             for (uint256 j = 0; j < i && !repeated; j++) {
-                repeated = evidence[j].originKey == evidence[i].originKey && _isSource(evidence[j], checks[j]);
+                repeated = pack.origin[j] == pack.origin[i] && _isSource(evidence[j], checks[j]);
             }
             if (repeated) continue;
-            (bool agreed, uint256 first) = _primary(evidence, checks, i);
+            (bool agreed, uint256 first) = _primary(pack, evidence, checks, i);
             if (!agreed) continue;
             graph.doc[graph.n] = first;
             graph.issuer[graph.n] = evidence[first].issuer;
@@ -554,6 +689,46 @@ contract Pole55 {
         while (list[i] != value) i++;
     }
 
+    // ── Поиск по тексту. Строки уже нормализованы и записаны в UTF-8.
+
+    // Позиция первого вхождения needle в text не раньше from или NOWHERE.
+    function _find(bytes memory text, bytes memory needle, uint256 from) private pure returns (uint256) {
+        uint256 size = needle.length;
+        bytes32 wanted = keccak256(needle);
+        for (uint256 at = from; at + size <= text.length; at++) {
+            bytes32 piece;
+            assembly ("memory-safe") {
+                piece := keccak256(add(add(text, 32), at), size)
+            }
+            if (piece == wanted) return at;
+        }
+        return NOWHERE;
+    }
+
+    // Вхождение целым словом: вплотную нет цифры, латинской или русской буквы.
+    function _hasWord(bytes memory text, bytes memory word) private pure returns (bool) {
+        uint256 at = _find(text, word, 0);
+        while (at != NOWHERE) {
+            uint256 end = at + word.length;
+            bool left = at > 0 && (_isPlain(text[at - 1]) || (at > 1 && _isRussian(text[at - 2], text[at - 1])));
+            bool right = end < text.length &&
+                (_isPlain(text[end]) || (end + 1 < text.length && _isRussian(text[end], text[end + 1])));
+            if (!left && !right) return true;
+            at = _find(text, word, at + 1);
+        }
+        return false;
+    }
+
+    // Цифра или a–z.
+    function _isPlain(bytes1 char) private pure returns (bool) {
+        return (char >= 0x30 && char <= 0x39) || (char >= 0x61 && char <= 0x7a);
+    }
+
+    // а–я в UTF-8: d0 b0–bf и d1 80–8f.
+    function _isRussian(bytes1 lead, bytes1 tail) private pure returns (bool) {
+        return (lead == 0xd0 && tail >= 0xb0) || (lead == 0xd1 && tail <= 0x8f);
+    }
+
     // ── Мелкие проверки.
 
     function _isDate(uint32 value) private pure returns (bool) {
@@ -576,9 +751,5 @@ contract Pole55 {
             if (list[i] == value) return true;
         }
         return false;
-    }
-
-    function _covers(bytes32[] memory districts, bytes32 district) private pure returns (bool) {
-        return _has(districts, ANY_DISTRICT) || _has(districts, district);
     }
 }

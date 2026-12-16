@@ -2,15 +2,14 @@
 // собранные строки обратно, выполняет их в EVM и сверяет ответ с JS-ядром.
 // Проверенный блок записывает в README.md.
 import { readFileSync } from 'node:fs'
-import { id } from 'ethers'
 import { createContract } from '../src/wallet.js'
 import { reference } from '../src/reference.js'
-import { compile, createChain, embed, encodeInput, readResult, referenceCalls } from './lib.mjs'
+import { claimArgs, compile, createChain, embed, encodeInput, readResult, referenceCalls } from './lib.mjs'
 
-const AS_OF = '2026-12-16'
+const AS_OF = reference.asOf
 const input = { ...JSON.parse(readFileSync(new URL('../data/scenarios/01.json', import.meta.url), 'utf8')), asOf: AS_OF }
 
-// Remix принимает аргументы через запятую: числа и true/false как есть, bytes32 в кавычках,
+// Remix принимает аргументы через запятую: числа и true/false как есть, bytes32 и текст в кавычках,
 // структуры и массивы в квадратных скобках.
 const plain = value => typeof value === 'bigint' ? Number(value) : Array.isArray(value) ? value.map(plain) : value
 const line = args => args.map(value => JSON.stringify(plain(value))).join(',')
@@ -18,11 +17,11 @@ const parse = text => JSON.parse('[' + text + ']')
 
 const steps = referenceCalls(reference).map(([name, args]) => ({ name, text: line(args) }))
 const [policy, incident, evidence, asOf] = encodeInput(input).map(value => line([value]))
-const claim = line([id(input.policy.id), id(input.event.id)])
+const claim = line(claimArgs(input))
 
 const out = []
 const block = text => out.push('```', text, '```', '')
-out.push('**Справочник.** Семь вызовов от имени владельца, по одной строке на вызов.', '')
+out.push('**Справочник.** Вызовов от имени владельца — ' + steps.length + ', по одной строке на вызов.', '')
 for (const step of steps) {
   out.push('`' + step.name + '`', '')
   block(step.text)
@@ -32,7 +31,7 @@ for (const [name, text] of [['policy', policy], ['incident', incident], ['eviden
   out.push('`' + name + '`', '')
   block(text)
 }
-out.push('**Заявка в хранилище.** Аргументы `claimOf`: `policyId`, `eventId`.', '')
+out.push('**Заявка в хранилище.** Аргументы `claimOf`: `policyKey`, `eventKey`.', '')
 block(claim)
 
 // ── Проверка: выполняем именно напечатанные строки.
