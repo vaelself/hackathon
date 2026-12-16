@@ -171,7 +171,7 @@ test('Цифровой рубль: целевые покупки с партие
   assert.deepEqual(report.byCategory, { 'Семена': 18000000, 'Топливо': 12000000 })
   assert.equal(report.advanceKopecks, 60000000)
   assert.equal(report.remainderKopecks, 30000000)
-  assert.equal(report.subsidyKopecks, 4000000)
+  assert.equal(report.subsidyKopecks, 4800000)
   assert.equal(report.refusals.length, 7)
   assert.equal(report.purchases[0].batch.id, 'SEED-2026-000184')
   assert.deepEqual(report.chain, { ok: true, brokenAt: null, checked: 7 })
@@ -319,4 +319,19 @@ test('Мониторинг: сравнение двух сезонов пока�
   const result = monitor(datasets, 2026)
   assert.equal(result.verdict, 'mixed')
   assert.deepEqual(result.votes.map(vote => vote.says), ['yes', 'partly', 'no', 'partly'])
+})
+
+test('Документы описывают то, что есть в коде: маршруты, продукты, пункты правил, число таблиц', () => {
+  const api = read('../docs/api.md')
+  for (const [method, route] of routes) assert.ok(api.includes('`' + method + ' ' + route + '`'), method + ' ' + route)
+  const text = read('../docs/products.md')
+  for (const product of products) assert.ok(text.includes(product.title), product.title)
+  for (const rule of nsaRules) assert.ok(text.includes(rule.clause.replace(' и ', ', ')), rule.clause)
+  const architecture = read('../docs/architecture.md')
+  assert.ok(architecture.includes(Object.keys(schema).length + ' таблиц'))
+  assert.ok(architecture.includes(routes.length + ' маршрут'))
+  assert.ok(architecture.includes(rules.length + ' правил'))
+  const solidity = JSON.parse(read('../solidity/results.json')).summary
+  assert.equal(solidity.inputs, solidity.matched)
+  assert.ok(architecture.includes('сверка ' + solidity.inputs + ' входов'))
 })

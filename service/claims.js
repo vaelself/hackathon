@@ -16,6 +16,9 @@ import { targetRules } from '../src/target-wallet.js'
 // Продукт «аванс после выезда эксперта»: те же правила контракта, но три независимых источника.
 export const product = { ...reference, minIndependentSources: 3 }
 
+// Доля премии, которую платит бюджет за малое хозяйство по программе страхования на случай ЧС.
+export const subsidyShare = 0.6
+
 // Шаги заявки по порядку. Каждый шаг — запрос к своим источникам и одна галочка.
 export const steps = [
   { id: 'notice', title: 'Заявление принято', sources: ['insurer'] },
@@ -44,12 +47,14 @@ export function createService(datasets, snapshot) {
     store.insert('farms', { id: 'FARM-01', name: 'КФХ «Учебное»', region: policy.region, district: policy.district, simulated: true })
     store.insert('fields', { id: policy.fieldId, farm_id: 'FARM-01', source_id: 'land', cadastral: 'учебный участок без кадастрового номера',
       crop: policy.crop, area_ha: policy.areaHa, region: policy.region, district: policy.district })
-    // Учебная премия 4 % страховой суммы. Половину возмещает бюджет: поддержка по закону № 260-ФЗ.
+    // Учебная премия 4 % страховой суммы. По программе страхования на случай ЧС бюджет платит
+    // 60 % премии за малые и средние хозяйства и 50 % за остальных (поддержка по закону № 260-ФЗ).
     const premium = Math.round(policy.sumKopecks * 0.04)
+    const subsidy = Math.round(premium * subsidyShare)
     store.insert('policies', { id: policy.id, farm_id: 'FARM-01', field_id: policy.fieldId, source_id: 'insurer',
       insurer: 'Страховщик (учебный)', program: policy.program, risk: policy.risks[0], issued_at: policy.issuedAt,
       start_date: policy.start, end_date: policy.end, sum_kopecks: policy.sumKopecks, advance_share: policy.advanceShare,
-      premium_kopecks: premium, subsidy_kopecks: premium / 2 })
+      premium_kopecks: premium, subsidy_kopecks: subsidy })
     for (const [id, owner, kind] of [['W-CBR', 'Банк России, эмиссия', 'emission'], ['W-BUDGET', 'Бюджет, Минсельхоз России', 'budget'],
       ['W-INSURER', 'Страховщик (учебный)', 'insurer'], ['W-FARM', 'КФХ «Учебное», обычный кошелёк', 'farm'],
       ['W-FARM-TARGET', 'КФХ «Учебное», целевой кошелёк аванса', 'target']]) {
@@ -68,9 +73,9 @@ export function createService(datasets, snapshot) {
     }
     // Деньги до события: резерв страховщика, оплата премии фермером и субсидия из бюджета.
     ledger.transfer({ from: 'W-CBR', to: 'W-INSURER', amountKopecks: policy.sumKopecks, purpose: 'Учебный резерв страховщика', at: policy.issuedAt })
-    ledger.transfer({ from: 'W-CBR', to: 'W-FARM', amountKopecks: premium / 2, purpose: 'Учебный остаток хозяйства', at: policy.issuedAt })
-    ledger.transfer({ from: 'W-FARM', to: 'W-INSURER', amountKopecks: premium / 2, purpose: 'Страховая премия, доля хозяйства · ' + policy.id, at: policy.issuedAt })
-    ledger.transfer({ from: 'W-BUDGET', to: 'W-INSURER', amountKopecks: premium / 2, purpose: 'Субсидия на уплату страховой премии · ' + policy.id, at: policy.issuedAt })
+    ledger.transfer({ from: 'W-CBR', to: 'W-FARM', amountKopecks: premium - subsidy, purpose: 'Учебный остаток хозяйства', at: policy.issuedAt })
+    ledger.transfer({ from: 'W-FARM', to: 'W-INSURER', amountKopecks: premium - subsidy, purpose: 'Страховая премия, доля хозяйства · ' + policy.id, at: policy.issuedAt })
+    ledger.transfer({ from: 'W-BUDGET', to: 'W-INSURER', amountKopecks: subsidy, purpose: 'Субсидия на уплату страховой премии · ' + policy.id, at: policy.issuedAt })
   }
 
   const check = (claimId, step, result, note, at) => store.insert('checks', { id: store.nextId('checks', 'CH'), claim_id: claimId,
@@ -128,7 +133,7 @@ export function createService(datasets, snapshot) {
         sumKopecks: policy.sum_kopecks, start: policy.start_date, end: policy.end_date, areaHa: field.area_ha,
         status: 'verified', finding: 'policy_record', simulated: true })
       check(claimId, 'policy', 'ok', 'Полис ' + policy.id + ' действует ' + dayOf(policy.start_date) + ' — ' + dayOf(policy.end_date) +
-        '. Половина премии оплачена субсидией, поэтому аванс идёт на целевой кошелёк', policy.issued_at)
+        '. Бюджет оплатил ' + Math.round(policy.subsidy_kopecks / policy.premium_kopecks * 100) + ' % премии, поэтому аванс идёт на целевой кошелёк', policy.issued_at)
     }
     if (step === 'monitoring') {
       const result = monitor(datasets, Number(claim.event_date.slice(0, 4)))

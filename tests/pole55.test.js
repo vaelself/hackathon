@@ -19,7 +19,11 @@ test('Файл для показа автономен: нет внешних с�
   assert.ok(!/<script[^>]+src=/i.test(page))
   assert.ok(!/<link[^>]+href=/i.test(page))
   assert.ok(!/url\(\s*['"]?(https?:|\/\/|fonts\/)/i.test(page))
-  assert.ok(!/\bfetch\(|XMLHttpRequest|import\(/.test(page))
+  assert.ok(!/XMLHttpRequest|import\(/.test(page))
+  // Запросы возможны только к собственному серверу сервиса и только когда страница открыта по HTTP.
+  const fetches = page.match(/\bfetch\([^,)]*/g) ?? []
+  assert.deepEqual(fetches, ["fetch('api/health'", 'fetch(path.replace(/^\\//'])
+  assert.match(page, /location\.protocol === 'http:' \|\| location\.protocol === 'https:'/)
 })
 
 test('Интерфейс считает NDVI по тем же каналам и получает медианы из реестра сцен', () => {
