@@ -33,6 +33,13 @@ const renamed = (input, policyId, fieldId = input.policy.fieldId) => {
   input.policy.fieldId = doc(input, 'FIELD').fieldId = fieldId
   return input
 }
+// Реестр и заключение повторяют заявку: условия договора в записи U2, дата события в записи U3.
+const fit = input => {
+  const { sumKopecks, start, end, areaHa } = input.policy
+  if (doc(input, 'POLICY')) Object.assign(doc(input, 'POLICY'), { sumKopecks, start, end, areaHa })
+  if (doc(input, 'FIELD')) doc(input, 'FIELD').damageDate = input.event.date
+  return input
+}
 // Та же заявка с другим номером события.
 const another = (input, eventId) => {
   input.event.id = doc(input, 'FIELD').eventId = eventId
@@ -80,7 +87,7 @@ chain('два полиса на разные поля в одном кошель
   { label: 'второй полис, другое поле', input: renamed(scenario('01'), 'DEMO-55-002', 'DEMO-FIELD-02'), want: { ...paid, balanceKopecks: '120000000' } },
   { label: 'повтор первого', input: scenario('01'), want: { ...replay, balanceKopecks: '120000000' } },
 ])
-const huge = name => renamed(edit(input => { input.policy.sumKopecks = MAX_SAFE }), name, 'FIELD-' + name)
+const huge = name => renamed(fit(edit(input => { input.policy.sumKopecks = MAX_SAFE })), name, 'FIELD-' + name)
 chain('переполнение кошелька', [
   { label: 'аванс 1 из трёх', input: huge('BIG-1'), want: { rule: 'ALL_CONFIRMED', balanceKopecks: '2702159776422297' } },
   { label: 'аванс 2 из трёх', input: huge('BIG-2'), want: { rule: 'ALL_CONFIRMED', balanceKopecks: '5404319552844594' } },
@@ -130,17 +137,17 @@ edge('asOf равен дате заключения 06.08.2026', base(), 'ALL_CO
 edge('asOf на день раньше заключения', base(), 'EVIDENCE_MISSING', { asOf: '2026-08-05' })
 edge('asOf равен дате события 10.07.2026', base(), 'EVIDENCE_MISSING', { asOf: '2026-07-10' })
 edge('asOf на день раньше события', base(), 'INPUT', { asOf: '2026-07-09' })
-edge('событие в последний день полиса', vary({ policy: { end: '2026-07-10' } }), 'ALL_CONFIRMED')
+edge('событие в последний день полиса', fit(vary({ policy: { end: '2026-07-10' } })), 'ALL_CONFIRMED')
 edge('полис истёк накануне события', vary({ policy: { end: '2026-07-09' } }), 'COVERAGE')
-edge('событие в первый день полиса', vary({ policy: { start: '2026-07-10' } }), 'ALL_CONFIRMED')
+edge('событие в первый день полиса', fit(vary({ policy: { start: '2026-07-10' } })), 'ALL_CONFIRMED')
 edge('полис начинается на следующий день после события', vary({ policy: { start: '2026-07-11' } }), 'COVERAGE')
 edge('полис оформлен в день начала засухи 18.06.2026',
   vary({ policy: { issuedAt: '2026-06-18' }, evidence: { POLICY: { date: '2026-06-18' } } }), 'ALL_CONFIRMED')
 edge('полис оформлен на следующий день после начала засухи', vary({ policy: { issuedAt: '2026-06-19' } }), 'HAZARD')
-edge('событие в день начала засухи', vary({ event: { date: '2026-06-18' } }), 'ALL_CONFIRMED')
+edge('событие в день начала засухи', fit(vary({ event: { date: '2026-06-18' } })), 'ALL_CONFIRMED')
 edge('событие накануне начала засухи', vary({ event: { date: '2026-06-17' } }), 'HAZARD')
 edge('событие в день отмены режима 24.09.2026',
-  vary({ event: { date: '2026-09-24' }, evidence: { FIELD: { date: '2026-09-25' } } }), 'ALL_CONFIRMED')
+  fit(vary({ event: { date: '2026-09-24' }, evidence: { FIELD: { date: '2026-09-25' } } })), 'ALL_CONFIRMED')
 edge('событие на следующий день после отмены режима',
   vary({ event: { date: '2026-09-25' }, evidence: { FIELD: { date: '2026-09-26' } } }), 'PERIOD')
 edge('полис оформлен в день введения ЧС 04.08.2026', late('2026-08-04'), 'COVERAGE')
@@ -161,13 +168,27 @@ const districtLimit = value => ref => {
   ref.sownAreaHa['Оконешниковский район'] = { value, year: 2026 }
   return () => delete ref.sownAreaHa['Оконешниковский район']
 }
-edge('площадь ровно на пределе региона', vary({ policy: { areaHa: regionLimit } }), 'ALL_CONFIRMED')
-edge('площадь на 1 га больше предела', vary({ policy: { areaHa: regionLimit + 1 } }), 'AREA')
-edge('площадь на 1 м² больше предела', vary({ policy: { areaHa: regionLimit + 0.0001 } }), 'AREA')
+// Район без записи о территории и без записи УГМС: действует только посевная площадь региона.
+const elsewhere = (areaHa, district = 'Черлакский район') => fit(edit(input => {
+  Object.assign(input.policy, { district, areaHa })
+  for (const record of input.evidence) if (record.districts[0] !== '*') record.districts = [district]
+}))
+edge('площадь ровно на пределе региона', elsewhere(regionLimit), 'ALL_CONFIRMED')
+edge('площадь на 1 га больше предела', elsewhere(regionLimit + 1), 'AREA')
+edge('площадь на 1 м² больше предела', elsewhere(regionLimit + 0.0001), 'AREA')
+// Вся территория района: поле не может быть больше.
+const territory = reference.districtAreaHa['Оконешниковский район'].value
+edge('площадь ровно на границе территории района', fit(vary({ policy: { areaHa: territory } })), 'ALL_CONFIRMED')
+edge('площадь на 1 га больше территории района', fit(vary({ policy: { areaHa: territory + 1 } })), 'AREA')
+edge('район в другом написании, площадь больше территории',
+  fit(vary({ policy: { district: ' оконешниковский  РАЙОН', areaHa: territory + 1 } })), 'AREA')
+edge('район без записи о территории, та же площадь', elsewhere(territory + 1), 'ALL_CONFIRMED')
 edge('предел района 79 га при поле 80 га', base(), 'AREA', { tune: districtLimit(79) })
 edge('предел района 80 га при поле 80 га', base(), 'ALL_CONFIRMED', { tune: districtLimit(80) })
-edge('запись района важнее записи региона', vary({ policy: { areaHa: regionLimit + 1 } }), 'ALL_CONFIRMED',
-  { tune: districtLimit(3000000) })
+edge('запись района важнее записи региона', elsewhere(regionLimit + 1), 'ALL_CONFIRMED', { tune: ref => {
+  ref.sownAreaHa['Черлакский район'] = { value: 3000000, year: 2026 }
+  return () => delete ref.sownAreaHa['Черлакский район']
+} })
 
 // Акты и зона.
 const otherZone = { condition: 'U1', issuer: 'Учебный орган власти', method: 'legal_act', origin: 'DEMO-ACT-03',
@@ -217,7 +238,7 @@ edge('паросочетание требует перестановки', edit(
 }), 'ALL_CONFIRMED')
 
 // Сумма и аванс.
-const sum = sumKopecks => vary({ policy: { sumKopecks } })
+const sum = sumKopecks => fit(vary({ policy: { sumKopecks } }))
 edge('полкопейки округляются вверх · 123456785', sum(123456785), { rule: 'ALL_CONFIRMED', amountKopecks: '37037036' })
 edge('наименьшая сумма 2 копейки', sum(2), { rule: 'ALL_CONFIRMED', amountKopecks: '1' })
 edge('сумма 1 копейка не даёт аванса', sum(1), 'INPUT')
@@ -256,6 +277,7 @@ for (const [name, origin, rule] of [
   ['108-ра — буква вплотную справа', '108-ра', 'EVIDENCE_MISSING'],
   ['приказ108-р — буква вплотную слева', 'приказ108-р', 'EVIDENCE_MISSING'],
   ['№108-р без пробела — знак номера считается разделителем', 'акт №108-р', 'ALL_CONFIRMED'],
+  ['#108-р — решётка вместо знака номера', 'акт #108-р', 'ALL_CONFIRMED'],
   ['акт № 108-Р. — знаки вокруг и заглавная', 'акт № 108-Р.', 'ALL_CONFIRMED'],
   ['2108-р и 108-р — второе вхождение подходит', '2108-р и 108-р', 'ALL_CONFIRMED'],
 ]) edge('псевдоним акта · ' + name, vary({ evidence: { ACT: { origin } } }), rule)
@@ -290,7 +312,7 @@ edge('заключение со ссылкой на файл публикаци�
 edge('заключение со ссылкой сообщения МЧС', edit(input => { doc(input, 'FIELD').url = doc(input, 'MCHS').url.toUpperCase() }), 'EVIDENCE_MISSING')
 
 // Покрытие началось после введения режима ЧС.
-const startsAt = start => vary({ policy: { start }, event: { date: '2026-08-10' }, evidence: { FIELD: { date: '2026-08-12' } } })
+const startsAt = start => fit(vary({ policy: { start }, event: { date: '2026-08-10' }, evidence: { FIELD: { date: '2026-08-12' } } }))
 edge('покрытие начинается 05.08, после введения ЧС', startsAt('2026-08-05'), 'COVERAGE')
 edge('покрытие начинается в день введения ЧС', startsAt('2026-08-04'), 'COVERAGE')
 edge('покрытие начинается накануне введения ЧС', startsAt('2026-08-03'), 'ALL_CONFIRMED')
@@ -304,7 +326,7 @@ edge('район строчными с двойным пробелом', bought(
 edge('риск записан одним словом «Засуха»', bought('Оконешниковский район', 'Засуха'), 'HAZARD')
 edge('риск записан как «засуха почвенная»', bought('Оконешниковский район', 'засуха почвенная'), 'HAZARD')
 edge('другой риск, событие раньше начала засухи',
-  vary({ policy: { risks: ['Суховей'] }, event: { risk: 'Суховей', date: '2026-06-17' } }), 'ALL_CONFIRMED')
+  fit(vary({ policy: { risks: ['Суховей'] }, event: { risk: 'Суховей', date: '2026-06-17' } })), 'ALL_CONFIRMED')
 edge('программа и риск в другом написании',
   vary({ policy: { program: 'ЧС ', region: 'Омская  область', risks: ['почвенная засуха'] } }), 'ALL_CONFIRMED')
 edge('программа «Чс» с полноширинным пробелом, риск через «ё»',
@@ -329,11 +351,11 @@ edge('сезон 2027 года, запись УГМС за 2026 год не пр
 })(), 'ALL_CONFIRMED', { tune: season2027, asOf: '2027-12-01' })
 
 // Район без записи УГМС: ориентир — начало явлений по преамбуле акта, 01.06.2026.
-const cherlak = day => edit(input => {
+const cherlak = day => fit(edit(input => {
   Object.assign(input.policy, { district: 'Черлакский район', issuedAt: day, start: day })
   doc(input, 'POLICY').date = day
   for (const record of input.evidence) if (record.districts[0] !== '*') record.districts = ['Черлакский район']
-})
+}))
 edge('район без записи УГМС, полис от 01.07', cherlak('2026-07-01'), 'HAZARD')
 edge('район без записи УГМС, полис от 01.06', cherlak('2026-06-01'), 'HAZARD')
 edge('район без записи УГМС, полис от 31.05', cherlak('2026-05-31'), 'ALL_CONFIRMED')
@@ -389,6 +411,98 @@ for (const district of ['constructor', '__proto__', 'toString']) {
     for (const record of input.evidence) if (record.districts[0] !== '*') record.districts = [district]
   }), 'AREA')
 }
+
+// ── Третий круг: срок уведомления, условия договора по реестру, территория района, порог источников, уровень ЧС.
+
+// Письменное уведомление — три рабочих дня после дня, когда страхователь узнал о событии.
+const told = (knownAt, reportedAt, input = base()) => {
+  Object.assign(input.event, { knownAt, reportedAt })
+  return input
+}
+// 10.07.2026 — пятница, срок истекает в среду 15.07.
+edge('уведомление в последний день срока', told('2026-07-10', '2026-07-15'), 'ALL_CONFIRMED')
+edge('уведомление на день позже срока', told('2026-07-10', '2026-07-16'), 'NOTICE')
+edge('уведомление в день события', told('2026-07-10', '2026-07-10'), 'ALL_CONFIRMED')
+edge('уведомление датировано раньше, чем узнал', told('2026-07-10', '2026-07-09'), 'ALL_CONFIRMED')
+// 10.06.2026 — среда, 12.06 — праздник, затем выходные: срок истекает во вторник 16.06.
+const june = () => fit(vary({ event: { date: '2026-06-10' } }))
+const inCherlak = input => {
+  input.policy.district = 'Черлакский район'
+  for (const record of input.evidence) if (record.districts[0] !== '*') record.districts = ['Черлакский район']
+  return input
+}
+edge('срок через праздник 12 июня, уведомление 16.06', told('2026-06-10', '2026-06-16', inCherlak(june())), 'ALL_CONFIRMED')
+edge('срок через праздник 12 июня, уведомление 17.06', told('2026-06-10', '2026-06-17', inCherlak(june())), 'NOTICE')
+edge('дата уведомления не в формате', told('2026-07-10', '10.07.2026'), 'INPUT')
+edge('дата «узнал» словом', told('вчера', '2026-07-15'), 'INPUT')
+edge('дата уведомления 30 февраля', told('2026-02-27', '2026-02-30'), 'INPUT')
+edge('дата уведомления позже дня рассмотрения', told('2026-07-10', '2026-12-17'), 'INPUT')
+edge('задано только knownAt', told('2026-07-10', undefined), 'ALL_CONFIRMED')
+edge('задано только reportedAt, спустя месяц', told(undefined, '2026-08-10'), 'ALL_CONFIRMED')
+edge('опоздание с уведомлением при нехватке источников',
+  told('2026-07-10', '2026-07-16', vary({ evidence: { POLICY: { issuer: one }, ACT: { issuer: one }, FIELD: { issuer: one } } })), 'SOURCES_MISSING')
+edge('опоздание с уведомлением и запись реестра от 05.08',
+  told('2026-07-10', '2026-07-16', vary({ evidence: { POLICY: { date: '2026-08-05' } } })), 'NOTICE')
+const noticeDays = days => ref => {
+  const before = ref.noticeWorkingDays
+  ref.noticeWorkingDays = days
+  return () => { ref.noticeWorkingDays = before }
+}
+edge('срок пять рабочих дней, уведомление 17.07', told('2026-07-10', '2026-07-17'), 'ALL_CONFIRMED', { tune: noticeDays(5) })
+edge('срок пять рабочих дней, уведомление 20.07', told('2026-07-10', '2026-07-20'), 'NOTICE', { tune: noticeDays(5) })
+
+// Условия договора подтверждает реестр: заявка расходится с прежней записью.
+edge('страховая сумма в заявке в 100 раз больше, чем в реестре', vary({ policy: { sumKopecks: 20000000000 } }), 'DOUBT')
+edge('начало страхования в заявке раньше, чем в реестре', vary({ policy: { start: '2026-04-29' } }), 'DOUBT')
+edge('окончание страхования в заявке позже, чем в реестре', vary({ policy: { end: '2026-10-31' } }), 'DOUBT')
+edge('площадь в заявке больше, чем в реестре', vary({ policy: { areaHa: 81 } }), 'DOUBT')
+edge('площадь в заявке на 0,5 га больше, чем в реестре', vary({ policy: { areaHa: 80.5 } }), 'DOUBT')
+edge('запись реестра без условий договора', edit(input => {
+  for (const key of ['sumKopecks', 'start', 'end', 'areaHa']) delete doc(input, 'POLICY')[key]
+}), 'DOUBT')
+for (const key of ['sumKopecks', 'start', 'end', 'areaHa']) {
+  edge('запись реестра без поля ' + key, edit(input => { delete doc(input, 'POLICY')[key] }), 'DOUBT')
+}
+edge('сумма в реестре строкой', vary({ evidence: { POLICY: { sumKopecks: '200000000' } } }), 'DOUBT')
+edge('вторая запись реестра с другой суммой', edit(input => input.evidence.push(
+  { ...doc(input, 'POLICY'), id: 'POLICY2', sumKopecks: 100000000 })), 'DOUBT')
+
+// Дату события устанавливает обследование.
+const moved = () => edit(input => { Object.assign(input, scenario('02')); input.event.date = '2026-06-30' })
+edge('сценарий 02, событие сдвинуто на 30.06 при прежнем заключении', moved(), 'DOUBT')
+edge('сценарий 02, событие 30.06 и заключение с той же датой', fit(moved()), 'ALL_CONFIRMED')
+edge('заключение без даты события', edit(input => { delete doc(input, 'FIELD').damageDate }), 'DOUBT')
+edge('заключение с другой датой события', vary({ evidence: { FIELD: { damageDate: '2026-07-11' } } }), 'DOUBT')
+
+// Порог независимых источников задаёт справочник.
+const threshold = count => ref => {
+  const before = ref.minIndependentSources
+  ref.minIndependentSources = count
+  return () => { ref.minIndependentSources = before }
+}
+const twoSources = () => edit(input => { doc(input, 'POLICY').issuer = doc(input, 'ACT').issuer })
+edge('порог 3, независимых источников три', base(), 'ALL_CONFIRMED', { tune: threshold(3) })
+edge('порог 3, независимых источников два', twoSources(), 'SOURCES_MISSING', { tune: threshold(3) })
+edge('порог 2, независимых источников два', twoSources(), 'ALL_CONFIRMED')
+edge('порог 1, все источники с одним issuer',
+  vary({ evidence: { ACT: { issuer: one }, MCHS: { issuer: one }, POLICY: { issuer: one }, FIELD: { issuer: one } } }),
+  'ALL_CONFIRMED', { tune: threshold(1) })
+edge('порог 4, независимых источников три', base(), 'SOURCES_MISSING', { tune: threshold(4) })
+
+// Уровень режима ЧС из справочника. Муниципальные и локальные режимы не покрываются.
+const level = value => ref => {
+  const act = ref.acts['5500202608040002']
+  const before = act.level
+  if (value === undefined) delete act.level
+  else act.level = value
+  return () => { act.level = before }
+}
+edge('акт уровня municipal', base(), 'EVIDENCE_MISSING', { tune: level('municipal') })
+edge('акт уровня local, событие после отмены', own(), 'EVIDENCE_MISSING', { tune: level('local') })
+edge('акт уровня federal', base(), 'ALL_CONFIRMED', { tune: level('federal') })
+edge('акт уровня interregional', base(), 'ALL_CONFIRMED', { tune: level('interregional') })
+edge('уровень акта в другом регистре', base(), 'EVIDENCE_MISSING', { tune: level('Regional') })
+edge('уровень акта не указан', base(), 'ALL_CONFIRMED', { tune: level(undefined) })
 
 // ── Ответы в общем виде.
 
@@ -500,7 +614,7 @@ for (const item of cases) {
     } catch (error) {
       js = { error: error instanceof RangeError ? 'переполнение кошелька' : error.name + ' · ' + error.message }
     }
-    const args = encodeInput(input)
+    const args = encodeInput(input, reference)
     const preview = await contract.call('evaluate', args)
     const sent = await contract.send('submit', args)
     let sol

@@ -7,7 +7,8 @@ import { createVM, runTx } from '@ethereumjs/vm'
 import { Common, Hardfork, Mainnet } from '@ethereumjs/common'
 import { createLegacyTx } from '@ethereumjs/tx'
 import { bytesToHex, createAccount, createAddressFromPrivateKey, hexToBytes } from '@ethereumjs/util'
-import { isText, norm } from '../src/evidence.js'
+import { isDate, isText, norm } from '../src/evidence.js'
+import { addWorkingDays } from '../src/calendar.js'
 
 export const file = 'Pole55.sol'
 export const settings = { optimizer: { enabled: true, runs: 200 }, viaIR: false, evmVersion: 'prague' }
@@ -21,7 +22,8 @@ const MAX_U64 = 2n ** 64n - 1n
 // Имена полей входа в порядке битов gaps, начиная с восьмого.
 export const fields = ['policy.id', 'policy.fieldId', 'policy.region', 'policy.district', 'policy.program',
   'policy.crop', 'policy.start', 'policy.end', 'policy.issuedAt', 'policy.risks', 'policy.agriculturalUse',
-  'policy.areaHa', 'policy.sumKopecks', 'policy.advanceShare', 'event.id', 'event.risk', 'event.date', 'evidence', 'asOf']
+  'policy.areaHa', 'policy.sumKopecks', 'policy.advanceShare', 'event.id', 'event.risk', 'event.date',
+  'event.knownAt', 'event.reportedAt', 'evidence', 'asOf']
 
 export function compile() {
   const source = readFileSync(new URL(file, import.meta.url), 'utf8')
@@ -89,6 +91,8 @@ export function areaM2(hectares) {
   return value >= 2 ** 64 ? MAX_U64 : BigInt(Math.max(1, Math.round(value)))
 }
 
+const kopecks = value => Number.isSafeInteger(value) && value >= 0 ? BigInt(value) : 0n
+
 function shareBp(share) {
   if (share === 0.30) return 3000
   if (typeof share !== 'number' || !(share >= 0 && share <= 6)) return 0
@@ -116,11 +120,19 @@ function encodeRecord(record) {
     r.eventId === undefined ? ZERO : typeof r.eventId === 'string' ? id(r.eventId) : OTHER,
     optionalDate(r.observedAt),
     shotAt(r),
+    kopecks(r.sumKopecks), date(r.start), date(r.end), areaM2(r.areaHa), date(r.damageDate),
   ]
 }
 
+// Последний день срока письменного уведомления. Рабочие дни считает календарь ядра:
+// в контракте праздников нет, он сравнивает дату уведомления с готовым сроком.
+function noticeDeadline(event, reference) {
+  if (event.knownAt === undefined || event.reportedAt === undefined || !isDate(event.knownAt)) return 0
+  return date(addWorkingDays(event.knownAt, reference.noticeWorkingDays ?? 3))
+}
+
 // Возвращает аргументы submit и evaluate: policy, incident, evidence, asOf.
-export function encodeInput(input) {
+export function encodeInput(input, reference) {
   const policy = input?.policy ?? {}
   const event = input?.event ?? {}
   return [
@@ -130,10 +142,11 @@ export function encodeInput(input) {
       date(policy.issuedAt), date(policy.start), date(policy.end),
       policy.agriculturalUse === true ? 2 : policy.agriculturalUse === false ? 1 : 0,
       areaM2(policy.areaHa),
-      Number.isSafeInteger(policy.sumKopecks) && policy.sumKopecks >= 0 ? BigInt(policy.sumKopecks) : 0n,
+      kopecks(policy.sumKopecks),
       shareBp(policy.advanceShare),
     ],
-    [exact(event.id), trimmed(event.id), norm(event.risk), date(event.date)],
+    [exact(event.id), trimmed(event.id), norm(event.risk), date(event.date),
+      optionalDate(event.knownAt), optionalDate(event.reportedAt), noticeDeadline(event, reference)],
     // Если evidence не список, передаём одну пустую запись: контракт ответит INPUT.
     Array.isArray(input?.evidence) ? input.evidence.map(encodeRecord) : [encodeRecord({})],
     optionalDate(input?.asOf),
@@ -146,18 +159,24 @@ export const claimArgs = input => [trimmed(input.policy.id), trimmed(input.event
 // Вызовы владельца, которыми справочник из src/reference.js переносится в контракт.
 // Порядок актов и наблюдений сохраняется: ядро берёт первую подходящую запись.
 export function referenceCalls(reference) {
-  const calls = [['setAsOf', [date(reference.asOf)]]]
+  const calls = [['setAsOf', [date(reference.asOf)]], ['setMinSources', [reference.minIndependentSources ?? 2]]]
   const seen = new Set()
   for (const [key, act] of Object.entries(reference.acts)) {
     if (seen.has('act ' + norm(key))) continue
     seen.add('act ' + norm(key))
     calls.push(['setAct', [[norm(key), (act.aliases ?? []).map(norm), isText(act.url) ? norm(act.url) : '',
       date(act.date), named(act.region), districts(act.districts), coded(act.landUse),
-      date(act.revokedAt), date(act.phenomenaFrom)]]])
+      date(act.revokedAt), date(act.phenomenaFrom),
+      !act.level ? ZERO : typeof act.level === 'string' ? id(act.level) : OTHER]]])
   }
   for (const hazard of reference.hazards) {
     calls.push(['addHazard', [[named(hazard.region), named(hazard.district),
       hazard.riskIncludes ?? norm(hazard.risk), date(hazard.from)]]])
+  }
+  for (const [district, entry] of Object.entries(reference.districtAreaHa ?? {})) {
+    if (norm(district) === '' || seen.has('district ' + norm(district))) continue
+    seen.add('district ' + norm(district))
+    calls.push(['setDistrictArea', [named(district), areaM2(entry.value)]])
   }
   for (const [territory, entry] of Object.entries(reference.sownAreaHa)) {
     if (norm(territory) === '' || seen.has('area ' + norm(territory))) continue

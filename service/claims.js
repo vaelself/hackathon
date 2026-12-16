@@ -1,0 +1,247 @@
+import { createStore } from './store.js'
+import { schema } from './schema.js'
+import { sources, traceability } from './connectors.js'
+import { createLedger } from './ledger.js'
+import { crossCheck } from './weather.js'
+import { nsaRules } from './nsa.js'
+import { hazardHistory, emergencyHistory } from './hazards.js'
+import { sha256 } from './sha256.js'
+import { createContract } from '../src/wallet.js'
+import { reference } from '../src/reference.js'
+import { addWorkingDays } from '../src/calendar.js'
+import { targetRules } from '../src/target-wallet.js'
+
+// Продукт «аванс после выезда эксперта»: те же правила контракта, но три независимых источника.
+export const product = { ...reference, minIndependentSources: 3 }
+
+// Шаги заявки по порядку. Каждый шаг — запрос к своим источникам и одна галочка.
+export const steps = [
+  { id: 'notice', title: 'Заявление принято', sources: ['insurer'] },
+  { id: 'acts', title: 'Режим ЧС подтверждён', sources: ['acts', 'mchs'] },
+  { id: 'policy', title: 'Полис подтверждён', sources: ['insurer', 'subsidy', 'land'] },
+  { id: 'monitoring', title: 'Мониторинг показал сигнал', sources: ['satellite', 'weather', 'hydromet'] },
+  { id: 'survey', title: 'Эксперт обследовал поле', sources: ['survey'] },
+]
+
+const dayOf = iso => iso.split('-').reverse().join('.')
+
+// datasets — выгрузки источников: карточка события, погода, сцены, акты, учебный полис.
+export function createService(datasets, snapshot) {
+  const store = createStore(schema, snapshot)
+  const ledger = createLedger(store, { categories: targetRules.categories })
+  const contract = createContract({ reference: product })
+  const act = Object.entries(reference.acts)[0]
+
+  if (!snapshot) seed()
+  // После перезапуска память контракта восстанавливается из базы: заявки подаются заново в прежнем порядке.
+  else for (const claim of store.all('claims')) contract.submit(packageOf(claim.id))
+
+  function seed() {
+    for (const source of sources) store.insert('sources', source)
+    const { policy } = datasets.scenario
+    store.insert('farms', { id: 'FARM-01', name: 'КФХ «Учебное»', region: policy.region, district: policy.district, simulated: true })
+    store.insert('fields', { id: policy.fieldId, farm_id: 'FARM-01', source_id: 'land', cadastral: 'учебный участок без кадастрового номера',
+      crop: policy.crop, area_ha: policy.areaHa, region: policy.region, district: policy.district })
+    // Учебная премия 4 % страховой суммы. Половину возмещает бюджет: поддержка по закону № 260-ФЗ.
+    const premium = Math.round(policy.sumKopecks * 0.04)
+    store.insert('policies', { id: policy.id, farm_id: 'FARM-01', field_id: policy.fieldId, source_id: 'insurer',
+      insurer: 'Страховщик (учебный)', program: policy.program, risk: policy.risks[0], issued_at: policy.issuedAt,
+      start_date: policy.start, end_date: policy.end, sum_kopecks: policy.sumKopecks, advance_share: policy.advanceShare,
+      premium_kopecks: premium, subsidy_kopecks: premium / 2 })
+    for (const [id, owner, kind] of [['W-CBR', 'Банк России, эмиссия', 'emission'], ['W-BUDGET', 'Бюджет, Минсельхоз России', 'budget'],
+      ['W-INSURER', 'Страховщик (учебный)', 'insurer'], ['W-FARM', 'КФХ «Учебное», обычный кошелёк', 'farm'],
+      ['W-FARM-TARGET', 'КФХ «Учебное», целевой кошелёк аванса', 'target']]) {
+      store.insert('wallets', { id, owner, kind, balance_kopecks: 0 })
+    }
+    for (const seller of targetRules.sellers) {
+      store.insert('wallets', { id: 'W-' + seller.id, owner: seller.name, kind: 'seller', balance_kopecks: 0 })
+      store.insert('sellers', { id: seller.id, name: seller.name, wallet_id: 'W-' + seller.id, categories: seller.categories, simulated: true })
+    }
+    for (const [id, source, seller, category, productName] of [
+      ['SEED-2026-000184', 'fgis-seeds', 'DEMO-SELLER-01', 'Семена', 'Семена яровой пшеницы, учебная партия'],
+      ['SEED-2026-000185', 'fgis-seeds', 'DEMO-SELLER-01', 'Семена', 'Семена ячменя, учебная партия'],
+      ['SAT-2026-004417', 'fgis-saturn', 'DEMO-SELLER-02', 'Удобрения', 'Аммиачная селитра, учебная партия'],
+      ['SAT-2026-004902', 'fgis-saturn', 'DEMO-SELLER-02', 'Средства защиты растений', 'Гербицид, учебная партия']]) {
+      store.insert('batches', { id, source_id: source, seller_id: seller, category, product: productName, used_by_transfer: null })
+    }
+    // Деньги до события: резерв страховщика, оплата премии фермером и субсидия из бюджета.
+    ledger.transfer({ from: 'W-CBR', to: 'W-INSURER', amountKopecks: policy.sumKopecks, purpose: 'Учебный резерв страховщика', at: policy.issuedAt })
+    ledger.transfer({ from: 'W-CBR', to: 'W-FARM', amountKopecks: premium / 2, purpose: 'Учебный остаток хозяйства', at: policy.issuedAt })
+    ledger.transfer({ from: 'W-FARM', to: 'W-INSURER', amountKopecks: premium / 2, purpose: 'Страховая премия, доля хозяйства · ' + policy.id, at: policy.issuedAt })
+    ledger.transfer({ from: 'W-BUDGET', to: 'W-INSURER', amountKopecks: premium / 2, purpose: 'Субсидия на уплату страховой премии · ' + policy.id, at: policy.issuedAt })
+  }
+
+  const check = (claimId, step, result, note, at) => store.insert('checks', { id: store.nextId('checks', 'CH'), claim_id: claimId,
+    step, source_ids: steps.find(item => item.id === step).sources, result, note, at })
+
+  function document(claimId, sourceId, record) {
+    return store.insert('documents', { id: claimId + ':' + record.id, claim_id: claimId, source_id: sourceId, condition: record.condition,
+      external_id: record.origin, issuer: record.issuer, method: record.method, doc_date: record.date, status: record.status,
+      finding: record.finding, url: record.url, simulated: record.simulated, payload: record,
+      payload_hash: sha256(JSON.stringify(record)) })
+  }
+
+  // Заявление фермера. Срок письменного уведомления проверяет контракт, здесь он показан заранее.
+  function openClaim({ policyId = datasets.scenario.policy.id, eventDate = datasets.scenario.event.date,
+    knownAt = eventDate, reportedAt = '2026-07-13' } = {}) {
+    const policy = store.get('policies', policyId)
+    if (!policy) throw new Error('Полис ' + policyId + ' не найден в реестре страховщика')
+    const id = store.nextId('claims', 'CL')
+    store.insert('claims', { id, policy_id: policyId, event_id: 'EVENT-' + id, event_date: eventDate, risk: policy.risk,
+      known_at: knownAt, reported_at: reportedAt, status: 'OPEN', opened_at: reportedAt })
+    const deadline = addWorkingDays(knownAt, reference.noticeWorkingDays)
+    check(id, 'notice', reportedAt <= deadline ? 'ok' : 'late',
+      'Письменное уведомление ' + dayOf(reportedAt) + ', срок по п. 8.6.3.1 до ' + dayOf(deadline), reportedAt)
+    return dossier(id)
+  }
+
+  function runStep(claimId, step, options = {}) {
+    const claim = store.get('claims', claimId)
+    if (!claim) throw new Error('Заявка ' + claimId + ' не найдена')
+    const order = steps.map(item => item.id)
+    const done = store.find('checks', row => row.claim_id === claimId).map(row => row.step)
+    if (!order.includes(step) || step === 'notice') throw new Error('Неизвестный шаг ' + step)
+    if (done.includes(step)) throw new Error('Шаг «' + step + '» уже выполнен')
+    const before = order.slice(0, order.indexOf(step)).find(item => !done.includes(item))
+    if (before) throw new Error('Сначала выполните шаг «' + before + '»')
+    const policy = store.get('policies', claim.policy_id)
+    const field = store.get('fields', policy.field_id)
+    const place = { region: field.region, districts: [field.district] }
+
+    if (step === 'acts') {
+      const [origin, entry] = act
+      document(claimId, 'acts', { id: 'ACT', condition: 'U1', issuer: 'Губернатор Омской области', method: 'legal_act', origin,
+        url: entry.url, date: entry.date, region: entry.region, districts: entry.districts, landUse: entry.landUse,
+        status: 'verified', finding: 'emergency', simulated: false })
+      document(claimId, 'mchs', { id: 'MCHS', condition: 'U1', issuer: 'ГУ МЧС России по Омской области', method: 'official_notice', origin,
+        url: 'https://55.mchs.gov.ru/deyatelnost/press-centr/operativnaya-informaciya/5805841', date: '2026-08-05',
+        region: entry.region, districts: entry.districts, landUse: entry.landUse, status: 'verified', finding: 'emergency', simulated: false })
+      const history = datasets.acts.items.filter(item => item.name.startsWith('О введении режима')).length
+      check(claimId, 'acts', 'ok', 'Распоряжение № ' + entry.number + ' от ' + dayOf(entry.date) + ', отменено ' + dayOf(entry.revokedAt) +
+        '. В реестре портала ' + history + ' распоряжений о введении режима ЧС с 2015 года', entry.date)
+    }
+    if (step === 'policy') {
+      document(claimId, 'insurer', { id: 'POLICY', condition: 'U2', issuer: policy.insurer, method: 'policy_register',
+        origin: 'REGISTRY-' + policy.id, url: 'urn:demo:policy:' + policy.id, date: policy.issued_at, ...place, policyId: policy.id,
+        sumKopecks: policy.sum_kopecks, start: policy.start_date, end: policy.end_date, areaHa: field.area_ha,
+        status: 'verified', finding: 'policy_record', simulated: true })
+      check(claimId, 'policy', 'ok', 'Полис ' + policy.id + ' действует ' + dayOf(policy.start_date) + ' — ' + dayOf(policy.end_date) +
+        '. Половина премии оплачена субсидией, поэтому аванс идёт на целевой кошелёк', policy.issued_at)
+    }
+    if (step === 'monitoring') {
+      const year = claim.event_date.slice(0, 4)
+      const pair = y => datasets.scenes.filter(scene => scene.date.startsWith(String(y))).sort((a, b) => a.date.localeCompare(b.date))
+      const [june, august] = pair(year)
+      const [lastJune, lastAugust] = pair(year - 1)
+      const change = august.median - june.median
+      const lastChange = lastAugust.median - lastJune.median
+      // Сигнал спутника: индекс упал больше чем на 0,10 и динамика хуже прошлого сезона больше чем на 0,15.
+      const signal = change < -0.1 && change - lastChange < -0.15
+      const weather = crossCheck(datasets.weather, Number(year))
+      const fmt = value => (value > 0 ? '+' : '−') + Math.abs(value).toFixed(3).replace('.', ',')
+      document(claimId, 'satellite', { id: 'MONITOR', condition: 'U3', issuer: 'Служба агромониторинга страховщика (учебная)',
+        method: 'satellite_assessment', origin: 'MONITOR-' + claimId, url: august.stac, date: august.date, observedAt: august.date, ...place,
+        fieldId: field.id, eventId: claim.event_id, damageDate: claim.event_date,
+        status: 'unverified', finding: signal ? 'damage' : 'no_damage', simulated: true })
+      check(claimId, 'monitoring', signal ? 'signal' : 'no_signal',
+        'Sentinel-2: медиана NDVI ' + fmt(change) + ' с ' + dayOf(june.date) + ' по ' + dayOf(august.date) + ', годом раньше ' + fmt(lastChange) +
+        '. NASA POWER за июнь–июль: осадки ' + weather.precipitationShare + ' % среднего за ' +
+        weather.baselineYears.join('–') + ', жарче 25 °C было дней: ' + weather.season.hotDays + ' при прежнем максимуме ' +
+        weather.hotDaysMaxBefore + '. УГМС: почвенная засуха в районе с ' +
+        dayOf(datasets.card.hazard_start_district) + '. Данные расходятся, ущерб на поле подтверждает только выезд', august.date)
+    }
+    if (step === 'survey') {
+      const finding = options.finding === 'no_damage' ? 'no_damage' : 'damage'
+      const date = options.date ?? '2026-08-12'
+      document(claimId, 'survey', { id: 'SURVEY', condition: 'U3', issuer: 'Комиссия по обследованию посевов (учебная)', method: 'field_survey',
+        origin: 'SURVEY-' + claimId, url: 'urn:demo:survey:' + claimId, date, ...place, fieldId: field.id, eventId: claim.event_id,
+        damageDate: claim.event_date, status: 'verified', finding, simulated: true })
+      check(claimId, 'survey', finding === 'damage' ? 'ok' : 'no_damage',
+        finding === 'damage' ? 'Акт обследования от ' + dayOf(date) + ': гибель посевов подтверждена' : 'Акт обследования от ' + dayOf(date) + ': ущерб не выявлен', date)
+    }
+    decide(claimId, step)
+    return dossier(claimId)
+  }
+
+  // Собирает пакет в формате контракта из записей базы.
+  function packageOf(claimId) {
+    const claim = store.get('claims', claimId)
+    const policy = store.get('policies', claim.policy_id)
+    const field = store.get('fields', policy.field_id)
+    return {
+      policy: { id: policy.id, fieldId: field.id, region: field.region, district: field.district, agriculturalUse: true, crop: field.crop,
+        areaHa: field.area_ha, program: policy.program, risks: [policy.risk], issuedAt: policy.issued_at, start: policy.start_date,
+        end: policy.end_date, sumKopecks: policy.sum_kopecks, advanceShare: policy.advance_share },
+      event: { id: claim.event_id, date: claim.event_date, risk: claim.risk, knownAt: claim.known_at, reportedAt: claim.reported_at },
+      evidence: store.find('documents', row => row.claim_id === claimId).map(row => row.payload),
+    }
+  }
+
+  function decide(claimId, step) {
+    const claim = store.get('claims', claimId)
+    const paid = store.find('transfers', row => row.claim_id === claimId && row.to_wallet === 'W-FARM-TARGET').length > 0
+    const receipt = contract.submit(packageOf(claimId))
+    const at = store.find('checks', row => row.claim_id === claimId).at(-1).at
+    store.insert('decisions', { id: store.nextId('decisions', 'DC'), claim_id: claimId, after_step: step, decision: receipt.decision,
+      state: receipt.state, rule: receipt.log.at(-1).rule, amount_kopecks: receipt.amountKopecks,
+      independent_count: receipt.independentCount, reasons: receipt.reasons, missing: receipt.missing, at })
+    store.update('claims', claimId, { status: receipt.state })
+    // Аванс уходит цифровыми рублями на целевой кошелёк. База — источник истины: второй перевод по заявке невозможен.
+    if (receipt.decision === 'PAY_ADVANCE' && !paid) {
+      ledger.transfer({ from: 'W-INSURER', to: 'W-FARM-TARGET', amountKopecks: receipt.amountKopecks, claimId, at,
+        purpose: 'Аванс 30 % по заявке ' + claimId + ', полис ' + claim.policy_id + '. Целевой: восстановление производства' })
+    }
+    return receipt
+  }
+
+  function spend(claimId, payment) {
+    const result = ledger.spend({ walletId: 'W-FARM-TARGET', claimId, at: payment.at ?? '2026-08-20', ...payment })
+    return { ...result, wallet: store.get('wallets', 'W-FARM-TARGET') }
+  }
+
+  function dossier(claimId) {
+    const claim = store.get('claims', claimId)
+    if (!claim) throw new Error('Заявка ' + claimId + ' не найдена')
+    const policy = store.get('policies', claim.policy_id)
+    const checks = store.find('checks', row => row.claim_id === claimId)
+    const done = checks.map(row => row.step)
+    return {
+      claim, policy, farm: store.get('farms', policy.farm_id), field: store.get('fields', policy.field_id),
+      steps: steps.map(step => ({ ...step, check: checks.find(row => row.step === step.id) ?? null })),
+      nextStep: steps.find(step => !done.includes(step.id))?.id ?? null,
+      documents: store.find('documents', row => row.claim_id === claimId),
+      decisions: store.find('decisions', row => row.claim_id === claimId),
+      transfers: store.find('transfers', row => row.claim_id === claimId),
+      requiredSources: product.minIndependentSources,
+    }
+  }
+
+  // Что видит государство: на что ушёл аванс, какие партии куплены, сколько осталось.
+  function stateReport() {
+    const policies = store.all('policies')
+    const target = store.get('wallets', 'W-FARM-TARGET')
+    const advances = store.find('transfers', row => row.to_wallet === 'W-FARM-TARGET')
+    const purchases = store.find('transfers', row => row.from_wallet === 'W-FARM-TARGET')
+    const byCategory = {}
+    for (const row of purchases) byCategory[row.category] = (byCategory[row.category] ?? 0) + row.amount_kopecks
+    return {
+      subsidyKopecks: policies.reduce((sum, row) => sum + row.subsidy_kopecks, 0),
+      advanceKopecks: advances.reduce((sum, row) => sum + row.amount_kopecks, 0),
+      spentKopecks: purchases.reduce((sum, row) => sum + row.amount_kopecks, 0),
+      remainderKopecks: target.balance_kopecks, byCategory,
+      purchases: purchases.map(row => ({ transfer: row.id, at: row.at, category: row.category, amountKopecks: row.amount_kopecks,
+        seller: store.find('sellers', seller => seller.wallet_id === row.to_wallet)[0]?.name,
+        batch: row.batch_id ? store.get('batches', row.batch_id) : null, system: traceability[row.category] })),
+      refusals: store.all('refusals'), chain: ledger.verify(),
+    }
+  }
+
+  return {
+    store, ledger, openClaim, runStep, spend, dossier, stateReport, packageOf,
+    claims: () => store.all('claims'), sources: () => store.all('sources'), rules: () => nsaRules,
+    wallets: () => store.all('wallets'), transfers: () => store.all('transfers'), batches: () => store.all('batches'),
+    sellers: () => store.all('sellers'), weather: year => crossCheck(datasets.weather, year),
+    emergencyActs: () => ({ ...datasets.acts, years: emergencyHistory(datasets.acts) }),
+    hazards: () => hazardHistory(datasets.weather), snapshot: () => store.snapshot(),
+  }
+}

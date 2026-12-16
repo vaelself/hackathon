@@ -9,3 +9,4 @@ data/traps/incoming/*.json
 /tmp/
 .venv/
 __pycache__/
+var/

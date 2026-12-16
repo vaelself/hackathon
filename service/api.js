@@ -1,0 +1,48 @@
+// Маршруты сервиса. Один и тот же обработчик работает на сервере и внутри автономной страницы.
+export const routes = [
+  ['GET', '/api/health', 'Состояние сервиса'],
+  ['GET', '/api/sources', 'Источники данных и режим каждого: настоящие данные или учебные записи'],
+  ['GET', '/api/rules/nsa', 'Пункты правил НСА и проверки, которые их исполняют'],
+  ['GET', '/api/registry/acts', 'Распоряжения о режимах ЧС с портала правовой информации и счёт по годам'],
+  ['GET', '/api/weather/:year', 'Сверка сезона с погодой по ряду NASA POWER'],
+  ['GET', '/api/hazards', 'Опасные явления по годам, найденные в суточном ряду погоды'],
+  ['GET', '/api/claims', 'Список заявок'],
+  ['POST', '/api/claims', 'Принять заявление: policyId, eventDate, knownAt, reportedAt'],
+  ['GET', '/api/claims/:id', 'Досье заявки: шаги, документы, решения, переводы'],
+  ['POST', '/api/claims/:id/steps/:step', 'Выполнить шаг: acts, policy, monitoring, survey'],
+  ['GET', '/api/claims/:id/package', 'Пакет заявки в формате контракта'],
+  ['POST', '/api/claims/:id/spend', 'Покупка с целевого кошелька: sellerId, category, amountKopecks, batchId'],
+  ['GET', '/api/wallets', 'Кошельки цифрового рубля'],
+  ['GET', '/api/ledger', 'Переводы и сверка цепочки хэшей'],
+  ['GET', '/api/traceability', 'Продавцы и партии в системах прослеживаемости'],
+  ['GET', '/api/report/state', 'Отчёт для государства: субсидия, аванс, покупки по категориям, остаток'],
+]
+
+export function handle(service, method, path, body = {}) {
+  const parts = path.split('?')[0].split('/').filter(Boolean)
+  const is = (verb, ...pattern) => method === verb && parts.length === pattern.length &&
+    pattern.every((part, index) => part.startsWith(':') || part === parts[index])
+  try {
+    if (is('GET', 'api', 'health')) return ok({ status: 'ok', claims: service.claims().length, transfers: service.transfers().length })
+    if (is('GET', 'api', 'sources')) return ok(service.sources())
+    if (is('GET', 'api', 'rules', 'nsa')) return ok(service.rules())
+    if (is('GET', 'api', 'registry', 'acts')) return ok(service.emergencyActs())
+    if (is('GET', 'api', 'hazards')) return ok(service.hazards())
+    if (is('GET', 'api', 'weather', ':year')) return ok(service.weather(Number(parts[2])))
+    if (is('GET', 'api', 'claims')) return ok(service.claims())
+    if (is('POST', 'api', 'claims')) return ok(service.openClaim(body), 201)
+    if (is('GET', 'api', 'claims', ':id')) return ok(service.dossier(parts[2]))
+    if (is('POST', 'api', 'claims', ':id', 'steps', ':step')) return ok(service.runStep(parts[2], parts[4], body))
+    if (is('GET', 'api', 'claims', ':id', 'package')) return ok(service.packageOf(parts[2]))
+    if (is('POST', 'api', 'claims', ':id', 'spend')) return ok(service.spend(parts[2], body))
+    if (is('GET', 'api', 'wallets')) return ok(service.wallets())
+    if (is('GET', 'api', 'ledger')) return ok({ transfers: service.transfers(), chain: service.ledger.verify() })
+    if (is('GET', 'api', 'traceability')) return ok({ sellers: service.sellers(), batches: service.batches() })
+    if (is('GET', 'api', 'report', 'state')) return ok(service.stateReport())
+    return { status: 404, body: { error: 'Нет такого маршрута: ' + method + ' ' + path } }
+  } catch (error) {
+    return { status: 400, body: { error: error.message } }
+  }
+}
+
+const ok = (body, status = 200) => ({ status, body })

@@ -16,7 +16,7 @@ const line = args => args.map(value => JSON.stringify(plain(value))).join(',')
 const parse = text => JSON.parse('[' + text + ']')
 
 const steps = referenceCalls(reference).map(([name, args]) => ({ name, text: line(args) }))
-const [policy, incident, evidence, asOf] = encodeInput(input).map(value => line([value]))
+const [policy, incident, evidence, asOf] = encodeInput(input, reference).map(value => line([value]))
 const claim = line(claimArgs(input))
 
 const out = []

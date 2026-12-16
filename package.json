@@ -15,7 +15,8 @@
     "demo": "node scripts/demo.js",
     "scenario": "node scripts/scenario.js",
     "trap": "node scripts/trap.js",
-    "build:pole55": "node scripts/build-pole55.js"
+    "build:pole55": "node scripts/build-pole55.js",
+    "api": "node server/index.js"
   },
   "devDependencies": {
     "playwright-core": "1.62.1"

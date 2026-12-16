@@ -11,7 +11,7 @@ contract Pole55 {
     // Номер правила совпадает с приоритетом в таблице решений. DOUBLE_CLAIM ставит кошелёк.
     enum Rule {
         NONE, INPUT, COVERAGE, ACT_CONFLICT, ZONE, PERIOD, HAZARD, AREA, FIELD_CONFLICT,
-        NO_DAMAGE, EVIDENCE_MISSING, SOURCES_MISSING, DOUBT, ALL_CONFIRMED, DOUBLE_CLAIM
+        NO_DAMAGE, EVIDENCE_MISSING, SOURCES_MISSING, NOTICE, DOUBT, ALL_CONFIRMED, DOUBLE_CLAIM
     }
     // Итог проверки одного документа. NOTICE — промежуточный: сообщение ждёт сверки с актом.
     enum Check { UNVERIFIED, EXCLUDED, NOTICE, OUTSIDE_ZONE, OUTSIDE_PERIOD, NOT_COVERED, NO_DAMAGE, ACCEPTED }
@@ -42,6 +42,10 @@ contract Pole55 {
         bytes32 idKey;
         string risk; // нормализованный текст
         uint32 date;
+        // Срок письменного уведомления. Даты необязательны: 0 — не указана.
+        uint32 knownAt; // когда страхователь узнал о событии
+        uint32 reportedAt; // когда сообщил страховщику
+        uint32 noticeDeadline; // последний день срока в рабочих днях от knownAt
     }
 
     struct Evidence {
@@ -63,6 +67,12 @@ contract Pole55 {
         bytes32 eventId;
         uint32 observedAt; // день съёмки или осмотра, 0 — не указан
         uint32 shotAt; // дата из имени сцены в ссылке, 0 — нет
+        // Условия договора по записи реестра (U2) и дата события по заключению (U3).
+        uint64 sumKopecks;
+        uint32 start;
+        uint32 end;
+        uint64 areaM2;
+        uint32 damageDate;
     }
 
     struct Result {
@@ -96,6 +106,7 @@ contract Pole55 {
         bytes32 landUse;
         uint32 revokedAt; // 0 — режим не отменён
         uint32 phenomenaFrom; // начало опасных явлений по преамбуле, 0 — не указано
+        bytes32 level; // уровень режима ЧС, 0 — не указан
     }
 
     // Наблюдение гидрометслужбы по району за сезон.
@@ -119,8 +130,7 @@ contract Pole55 {
         bool noDamage;
         bool zone;
         bool period;
-        bool stray; // проверенный документ, который не удалось учесть
-        bool registry; // запись о полисе внесена не в день оформления
+        bool doubt; // проверенный документ не учтён либо реестр или заключение расходятся с заявкой
         uint32 missing;
         uint32 phenomenaFrom;
     }
@@ -142,22 +152,27 @@ contract Pole55 {
     bytes32 constant NO_DAMAGE = keccak256("no_damage");
     bytes32 constant AGRICULTURAL = keccak256("agricultural_production");
     bytes32 constant PROGRAM = keccak256(unicode"чс");
+    bytes32 constant REGIONAL = keccak256("regional");
+    bytes32 constant INTERREGIONAL = keccak256("interregional");
+    bytes32 constant FEDERAL = keccak256("federal");
 
-    bytes32 public constant ANY_DISTRICT = bytes32(type(uint256).max); // «*», все районы региона
-    uint64 public constant MAX_KOPECKS = 9007199254740991; // 2^53 − 1, предел целых в JS-версии
-    uint256 public constant MAX_EVIDENCE = 64;
+    bytes32 constant ANY_DISTRICT = bytes32(type(uint256).max); // «*», все районы региона
+    uint64 constant MAX_KOPECKS = 9007199254740991; // 2^53 − 1, предел целых в JS-версии
+    uint256 constant MAX_EVIDENCE = 64;
     // Биты gaps. 0–2 — условия U1–U3, 3 — независимые источники, с 8-го — поля входа.
-    uint32 public constant GAP_SOURCES = 8;
+    uint32 constant GAP_SOURCES = 8;
     uint32 constant FIELD = 256;
     uint256 constant NOWHERE = type(uint256).max;
 
     address public immutable owner;
     uint64 public balanceKopecks;
     uint32 public asOfLimit; // дата среза справочника, позже неё заявки не рассматриваются
+    uint8 public minSources = 2; // сколько независимых источников нужно для выплаты
 
     Act[] public acts;
-    Hazard[] public hazards;
+    Hazard[] private hazards;
     mapping(bytes32 => uint64) public sownAreaM2; // район или регион → посевная площадь
+    mapping(bytes32 => uint64) public districtAreaM2; // район → вся территория
     mapping(bytes32 => bool) public damageMethod; // чем можно подтвердить ущерб на поле
     mapping(bytes32 => Result) private results; // ключ — полис и событие
     mapping(bytes32 => State[]) private history;
@@ -185,6 +200,11 @@ contract Pole55 {
     function setAsOf(uint32 date) external onlyOwner {
         asOfLimit = date;
         emit ReferenceChanged("asOf", bytes32(uint256(date)));
+    }
+
+    function setMinSources(uint8 count) external onlyOwner {
+        minSources = count;
+        emit ReferenceChanged("minSources", bytes32(uint256(count)));
     }
 
     // Добавляет акт или заменяет запись с тем же номером опубликования.
@@ -217,6 +237,12 @@ contract Pole55 {
     function setSownArea(bytes32 territory, uint64 areaM2) external onlyOwner {
         sownAreaM2[territory] = areaM2;
         emit ReferenceChanged("sownArea", territory);
+    }
+
+    // areaM2 = 0 удаляет запись. Поле не может быть больше района.
+    function setDistrictArea(bytes32 district, uint64 areaM2) external onlyOwner {
+        districtAreaM2[district] = areaM2;
+        emit ReferenceChanged("districtArea", district);
     }
 
     function setDamageMethod(bytes32 method, bool allowed) external onlyOwner {
@@ -314,7 +340,7 @@ contract Pole55 {
         Pack memory pack;
         pack.asOf = asOf != 0 && _isDate(asOf) && asOf <= asOfLimit ? asOf : asOfLimit;
         uint32 fields = _invalidFields(policy, incident, evidence, pack.asOf);
-        if (asOf != 0 && asOf != pack.asOf) fields |= FIELD << 18;
+        if (asOf != 0 && asOf != pack.asOf) fields |= FIELD << 20;
         if (fields != 0) {
             result.gaps = fields;
             _decide(result, Decision.NOT_ENOUGH_DATA, Rule.INPUT, 0);
@@ -322,7 +348,7 @@ contract Pole55 {
         }
         pack.acts = acts;
         checks = _checkEvidence(pack, policy, incident, evidence);
-        Flags memory flags = _summarize(result, pack, policy, evidence, checks);
+        Flags memory flags = _summarize(result, pack, policy, incident, evidence, checks);
         (result.independent, result.sources) = _independent(pack, evidence, checks);
         _apply(result, flags, policy, incident);
     }
@@ -337,7 +363,10 @@ contract Pole55 {
             return _decide(result, Decision.NO_PAY, flags.zone ? Rule.ZONE : Rule.PERIOD, 0);
         }
         if (_hazard(flags, policy, incident)) return _decide(result, Decision.MANUAL_REVIEW, Rule.HAZARD, 0);
-        uint64 limit = sownAreaM2[policy.district];
+        // Сначала вся территория района, затем посевная площадь района или региона.
+        uint64 limit = districtAreaM2[policy.district];
+        if (limit != 0 && policy.areaM2 > limit) return _decide(result, Decision.MANUAL_REVIEW, Rule.AREA, 0);
+        limit = sownAreaM2[policy.district];
         if (limit == 0) limit = sownAreaM2[policy.region];
         if (limit != 0 && policy.areaM2 > limit) return _decide(result, Decision.MANUAL_REVIEW, Rule.AREA, 0);
         if (flags.noDamage) {
@@ -348,12 +377,16 @@ contract Pole55 {
             result.gaps = flags.missing;
             return _decide(result, Decision.NOT_ENOUGH_DATA, Rule.EVIDENCE_MISSING, 0);
         }
-        if (result.independent < 2) {
+        if (result.independent < minSources) {
             result.gaps = GAP_SOURCES;
             return _decide(result, Decision.NOT_ENOUGH_DATA, Rule.SOURCES_MISSING, 0);
         }
-        // Последняя проверка перед выплатой: проверенные документы, которые контракт не смог учесть.
-        if (flags.stray || flags.registry) return _decide(result, Decision.MANUAL_REVIEW, Rule.DOUBT, 0);
+        // Опоздание с письменным уведомлением не отказ, а вопрос к человеку.
+        if (incident.knownAt != 0 && incident.reportedAt != 0 && incident.reportedAt > incident.noticeDeadline) {
+            return _decide(result, Decision.MANUAL_REVIEW, Rule.NOTICE, 0);
+        }
+        // Последняя проверка перед выплатой: документы, которые контракт не смог учесть или сверить с заявкой.
+        if (flags.doubt) return _decide(result, Decision.MANUAL_REVIEW, Rule.DOUBT, 0);
         _decide(result, Decision.PAY_ADVANCE, Rule.ALL_CONFIRMED, policy.sumKopecks);
     }
 
@@ -386,7 +419,7 @@ contract Pole55 {
         }
     }
 
-    // Биты идут в порядке полей JS-версии: policy.id … event.date, evidence, asOf.
+    // Биты идут в порядке полей JS-версии: policy.id … event.date, event.knownAt, event.reportedAt, evidence, asOf.
     function _invalidFields(Policy memory policy, Event memory incident, Evidence[] memory evidence, uint32 asOf)
         private pure returns (uint32 fields)
     {
@@ -407,11 +440,13 @@ contract Pole55 {
         if (incident.id == 0) fields |= FIELD << 14;
         if (bytes(incident.risk).length == 0) fields |= FIELD << 15;
         if (!_isDate(incident.date) || incident.date > asOf) fields |= FIELD << 16;
+        if (incident.knownAt != 0 && (!_isDate(incident.knownAt) || incident.knownAt > asOf)) fields |= FIELD << 17;
+        if (incident.reportedAt != 0 && (!_isDate(incident.reportedAt) || incident.reportedAt > asOf)) fields |= FIELD << 18;
         for (uint256 i = 0; i < evidence.length; i++) {
             bool bad = evidence[i].id == 0;
             for (uint256 j = 0; j < i && !bad; j++) bad = evidence[j].id == evidence[i].id;
             if (bad) {
-                fields |= FIELD << 17;
+                fields |= FIELD << 19;
                 break;
             }
         }
@@ -492,6 +527,10 @@ contract Pole55 {
             Act memory act = pack.acts[found - 1];
             if (bytes(act.url).length != 0 && !cited) return (Check.EXCLUDED, 0);
             if (act.date != record.date || act.region != record.region) return (Check.EXCLUDED, 0);
+            // Локальные и муниципальные режимы ЧС не покрываются.
+            if (act.level != 0 && act.level != REGIONAL && act.level != INTERREGIONAL && act.level != FEDERAL) {
+                return (Check.EXCLUDED, 0);
+            }
             (region, districts, landUse, revokedAt) = (act.region, act.districts, act.landUse, act.revokedAt);
         }
         if (!sameSeason || record.finding != EMERGENCY || landUse != AGRICULTURAL) return (Check.EXCLUDED, 0);
@@ -568,7 +607,16 @@ contract Pole55 {
         return false;
     }
 
-    function _summarize(Result memory result, Pack memory pack, Policy memory policy,
+    // Условия договора подтверждает реестр страховщика, дату события — обследование, а не заявка.
+    function _agrees(Evidence memory record, Policy memory policy, Event memory incident) private pure returns (bool) {
+        if (record.condition == 2) {
+            return record.date == policy.issuedAt && record.sumKopecks == policy.sumKopecks &&
+                record.start == policy.start && record.end == policy.end && record.areaM2 == policy.areaM2;
+        }
+        return record.condition != 3 || record.damageDate == incident.date;
+    }
+
+    function _summarize(Result memory result, Pack memory pack, Policy memory policy, Event memory incident,
         Evidence[] memory evidence, Check[] memory checks) private pure returns (Flags memory flags)
     {
         uint256 negative;
@@ -580,10 +628,10 @@ contract Pole55 {
             }
             if (check == Check.ACCEPTED) {
                 result.accepted[condition - 1]++;
-                if (condition == 2 && evidence[i].date != policy.issuedAt) flags.registry = true;
+                if (!_agrees(evidence[i], policy, incident)) flags.doubt = true;
             } else if (check == Check.EXCLUDED) {
                 bytes32 finding = evidence[i].finding;
-                if (finding != EMERGENCY && finding != POLICY_RECORD && finding != DAMAGE) flags.stray = true;
+                if (finding != EMERGENCY && finding != POLICY_RECORD && finding != DAMAGE) flags.doubt = true;
             } else if (check >= Check.OUTSIDE_ZONE) {
                 negative |= 1 << condition;
                 if (check == Check.NOT_COVERED) flags.notCovered = true;

@@ -2,17 +2,17 @@
 
 Файл собран командой `npm run check`. Каждая строка — одна подача заявки в `submit` из [src/wallet.js](../src/wallet.js) и в `submit` контракта [Pole55.sol](Pole55.sol), развёрнутого в EVM внутри процесса. Дата рассмотрения `asOf` — 2026-12-16, если в названии входа не указана другая.
 
-**Сверка: входов 184, совпало 184, расхождений 0.**
+**Сверка: входов 232, совпало 232, расхождений 0.**
 
 | Параметр | Значение |
 | --- | --- |
 | Компилятор | solc 0.8.30+commit.73712a01.Emscripten.clang |
 | Настройки | optimizer включён, runs 200, viaIR выключен, evmVersion prague |
 | EVM | @ethereumjs/vm, hardfork prague |
-| Размер байткода | 23 263 из 24 576 байт |
-| Газ `submit` для сценария 01 | 409 615 |
-| Газ развёртывания | 5 081 226 |
-| Газ загрузки справочника | 731 438 |
+| Размер байткода | 24 247 из 24 576 байт |
+| Газ `submit` для сценария 01 | 421 253 |
+| Газ развёртывания | 5 315 905 |
+| Газ загрузки справочника | 808 170 |
 
 В ячейках: решение · состояние · правило · аванс / начисление / баланс в копейках. В столбце «Совпало» учтены также признак повтора, число и состав независимых источников, число принятых документов и итог по U1–U3, перечень недостающего, история состояний, итог проверки каждого документа. Полные ответы обеих версий лежат в [results.json](results.json).
 
@@ -92,113 +92,161 @@
 | 72 | Граница · площадь ровно на пределе региона | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
 | 73 | Граница · площадь на 1 га больше предела | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | да |
 | 74 | Граница · площадь на 1 м² больше предела | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | да |
-| 75 | Граница · предел района 79 га при поле 80 га | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | да |
-| 76 | Граница · предел района 80 га при поле 80 га | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 77 | Граница · запись района важнее записи региона | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 78 | Граница · два акта с разной зоной | MANUAL_REVIEW · MANUAL_REVIEW · ACT_CONFLICT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · ACT_CONFLICT · 0 / 0 / 0 | да |
-| 79 | Граница · земля не используется в сельхозпроизводстве | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | да |
-| 80 | Граница · у известного акта подменена дата | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 81 | Граница · у известного акта подменена зона | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 82 | Граница · сообщение МЧС без акта | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 83 | Граница · метод акта с пробелом и дефисом | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 84 | Граница · номер акта с пробелами по краям | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 85 | Граница · учебный акт прошлого сезона | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 86 | Граница · заключения damage и no_damage противоречат друг другу | MANUAL_REVIEW · MANUAL_REVIEW · FIELD_CONFLICT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · FIELD_CONFLICT · 0 / 0 / 0 | да |
-| 87 | Граница · заключение по другому событию | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 88 | Граница · заключение по другому полю | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 89 | Граница · метод заключения в другом регистре | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 90 | Граница · метод заключения вне списка | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 91 | Граница · заключение комиссии вместо снимка | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 92 | Граница · заключение ссылается на номер акта с пробелами | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 93 | Граница · лишний документ с неизвестным условием U4 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 94 | Граница · ущерба нет и акта нет | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 95 | Граница · все источники с одним issuer | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | да |
-| 96 | Граница · issuer отличается только регистром и пробелами | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | да |
-| 97 | Граница · спорное авторство первоисточника не засчитано | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | да |
-| 98 | Граница · у акта приоритет в группе с общим origin | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 99 | Граница · паросочетание требует перестановки | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 100 | Граница · полкопейки округляются вверх · 123456785 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 37037036 / 37037036 / 37037036 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 37037036 / 37037036 / 37037036 | да |
-| 101 | Граница · наименьшая сумма 2 копейки | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 1 / 1 / 1 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 1 / 1 / 1 | да |
-| 102 | Граница · сумма 1 копейка не даёт аванса | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
-| 103 | Граница · наибольшая сумма 2^53 − 1 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 2702159776422297 / 2702159776422297 / 2702159776422297 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 2702159776422297 / 2702159776422297 / 2702159776422297 | да |
-| 104 | Граница · сумма 2^53 вне точности | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
-| 105 | Граница · дробная сумма | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
-| 106 | Граница · пустой объект | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
-| 107 | Граница · пустой список документов | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 108 | Граница · evidence не список | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
-| 109 | Граница · повтор идентификатора документа | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
-| 110 | Граница · доля аванса 0,25 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
-| 111 | Граница · agriculturalUse строкой | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
-| 112 | Граница · полис другой программы | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | да |
-| 113 | Граница · риск не покрыт полисом | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | да |
-| 114 | Граница · акт записан иначе · номер распоряжения 108-р | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | да |
-| 115 | Граница · акт записан иначе · полный текст распоряжения | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | да |
-| 116 | Граница · акт записан иначе · номер опубликования с ведущим нулём | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | да |
-| 117 | Граница · акт записан иначе · номер опубликования полноширинными цифрами | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | да |
-| 118 | Граница · акт записан иначе · ссылка на публикацию вместо номера | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | да |
-| 119 | Граница · псевдоним акта · 1108-р — другой номер | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 120 | Граница · псевдоним акта · 108-ра — буква вплотную справа | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 121 | Граница · псевдоним акта · приказ108-р — буква вплотную слева | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 122 | Граница · псевдоним акта · №108-р без пробела — знак номера считается разделителем | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 123 | Граница · псевдоним акта · акт № 108-Р. — знаки вокруг и заглавная | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 124 | Граница · псевдоним акта · 2108-р и 108-р — второе вхождение подходит | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 125 | Граница · неизвестный акт, записан как омский | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 126 | Граница · неизвестный акт другого региона | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | да |
-| 127 | Граница · хозяйство в другом регионе | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | да |
-| 128 | Граница · лишний неизвестный акт не мешает выплате | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 129 | Граница · ссылка известного акта при чужом номере | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 130 | Граница · ссылка известного акта при чужом номере и чужой зоне | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 131 | Граница · номер известного акта при чужой ссылке | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 132 | Граница · ссылка на файл публикации с номером акта | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 133 | Граница · дата отмены из заявки не читается | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | да |
-| 134 | Граница · акт отменён, а второй акт вне зоны — отказ по зоне | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | да |
-| 135 | Граница · заключение с номером распоряжения вместо origin | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 136 | Граница · заключение со ссылкой акта из пакета | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 137 | Граница · заключение со ссылкой на файл публикации | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 138 | Граница · заключение со ссылкой сообщения МЧС | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 139 | Граница · покрытие начинается 05.08, после введения ЧС | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | да |
-| 140 | Граница · покрытие начинается в день введения ЧС | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | да |
-| 141 | Граница · покрытие начинается накануне введения ЧС | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 142 | Граница · полис оформлен в день введения ЧС, покрытие с 01.05 | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | да |
-| 143 | Граница · район с пробелом в конце | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | да |
-| 144 | Граница · район строчными с двойным пробелом | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | да |
-| 145 | Граница · риск записан одним словом «Засуха» | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | да |
-| 146 | Граница · риск записан как «засуха почвенная» | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | да |
-| 147 | Граница · другой риск, событие раньше начала засухи | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 148 | Граница · программа и риск в другом написании | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 149 | Граница · программа «Чс» с полноширинным пробелом, риск через «ё» | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 150 | Граница · сезон 2027 года, запись УГМС за 2026 год не применяется · asOf "2027-12-01" | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 151 | Граница · район без записи УГМС, полис от 01.07 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | да |
-| 152 | Граница · район без записи УГМС, полис от 01.06 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | да |
-| 153 | Граница · район без записи УГМС, полис от 31.05 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 154 | Граница · no_damage без eventId | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
-| 155 | Граница · no_damage без fieldId | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
-| 156 | Граница · no_damage с методом вне списка | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
-| 157 | Граница · no_damage без eventId, вывод «No-Damage » | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
-| 158 | Граница · no_damage с условием «u3» | MANUAL_REVIEW · MANUAL_REVIEW · FIELD_CONFLICT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · FIELD_CONFLICT · 0 / 0 / 0 | да |
-| 159 | Граница · no_damage с выводом «No damage» | MANUAL_REVIEW · MANUAL_REVIEW · FIELD_CONFLICT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · FIELD_CONFLICT · 0 / 0 / 0 | да |
-| 160 | Граница · no_damage со статусом «Verified» | MANUAL_REVIEW · MANUAL_REVIEW · FIELD_CONFLICT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · FIELD_CONFLICT · 0 / 0 / 0 | да |
-| 161 | Граница · no_damage без проверки не мешает выплате | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 162 | Граница · запись реестра policy_terminated | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
-| 163 | Граница · сообщение no_emergency | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
-| 164 | Граница · чужая запись реестра policy_record не вызывает сомнений | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 165 | Граница · запись реестра датирована 05.08 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
-| 166 | Граница · observedAt прошлого года | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 167 | Граница · observedAt в день события | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 168 | Граница · observedAt накануне события | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 169 | Граница · observedAt позже даты заключения | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 170 | Граница · observedAt 32 июля | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 171 | Граница · observedAt не дата | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 172 | Граница · сцена 2025 года в ссылке | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 173 | Граница · сцена 2025 года в поле product | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 174 | Граница · сцена этого года до события | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 175 | Граница · сцена и observedAt 06.08.2026 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 176 | Граница · asOf на день позже среза · asOf "2026-12-17" | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
-| 177 | Граница · asOf несуществующей датой · asOf "2026-02-29" | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
-| 178 | Граница · asOf числом · asOf 2026 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
-| 179 | Граница · asOf словом · asOf "завтра" | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
-| 180 | Граница · asOf не передан — берётся срез · asOf не передан | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 181 | Граница · asOf не передан, заключение датировано будущим · asOf не передан | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 182 | Граница · район «constructor» при площади 5 млн га | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | да |
-| 183 | Граница · район «__proto__» при площади 5 млн га | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | да |
-| 184 | Граница · район «toString» при площади 5 млн га | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | да |
+| 75 | Граница · площадь ровно на границе территории района | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 76 | Граница · площадь на 1 га больше территории района | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | да |
+| 77 | Граница · район в другом написании, площадь больше территории | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | да |
+| 78 | Граница · район без записи о территории, та же площадь | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 79 | Граница · предел района 79 га при поле 80 га | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | да |
+| 80 | Граница · предел района 80 га при поле 80 га | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 81 | Граница · запись района важнее записи региона | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 82 | Граница · два акта с разной зоной | MANUAL_REVIEW · MANUAL_REVIEW · ACT_CONFLICT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · ACT_CONFLICT · 0 / 0 / 0 | да |
+| 83 | Граница · земля не используется в сельхозпроизводстве | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | да |
+| 84 | Граница · у известного акта подменена дата | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 85 | Граница · у известного акта подменена зона | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 86 | Граница · сообщение МЧС без акта | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 87 | Граница · метод акта с пробелом и дефисом | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 88 | Граница · номер акта с пробелами по краям | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 89 | Граница · учебный акт прошлого сезона | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 90 | Граница · заключения damage и no_damage противоречат друг другу | MANUAL_REVIEW · MANUAL_REVIEW · FIELD_CONFLICT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · FIELD_CONFLICT · 0 / 0 / 0 | да |
+| 91 | Граница · заключение по другому событию | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 92 | Граница · заключение по другому полю | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 93 | Граница · метод заключения в другом регистре | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 94 | Граница · метод заключения вне списка | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 95 | Граница · заключение комиссии вместо снимка | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 96 | Граница · заключение ссылается на номер акта с пробелами | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 97 | Граница · лишний документ с неизвестным условием U4 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 98 | Граница · ущерба нет и акта нет | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 99 | Граница · все источники с одним issuer | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | да |
+| 100 | Граница · issuer отличается только регистром и пробелами | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | да |
+| 101 | Граница · спорное авторство первоисточника не засчитано | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | да |
+| 102 | Граница · у акта приоритет в группе с общим origin | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 103 | Граница · паросочетание требует перестановки | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 104 | Граница · полкопейки округляются вверх · 123456785 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 37037036 / 37037036 / 37037036 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 37037036 / 37037036 / 37037036 | да |
+| 105 | Граница · наименьшая сумма 2 копейки | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 1 / 1 / 1 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 1 / 1 / 1 | да |
+| 106 | Граница · сумма 1 копейка не даёт аванса | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
+| 107 | Граница · наибольшая сумма 2^53 − 1 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 2702159776422297 / 2702159776422297 / 2702159776422297 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 2702159776422297 / 2702159776422297 / 2702159776422297 | да |
+| 108 | Граница · сумма 2^53 вне точности | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
+| 109 | Граница · дробная сумма | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
+| 110 | Граница · пустой объект | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
+| 111 | Граница · пустой список документов | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 112 | Граница · evidence не список | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
+| 113 | Граница · повтор идентификатора документа | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
+| 114 | Граница · доля аванса 0,25 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
+| 115 | Граница · agriculturalUse строкой | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
+| 116 | Граница · полис другой программы | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | да |
+| 117 | Граница · риск не покрыт полисом | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | да |
+| 118 | Граница · акт записан иначе · номер распоряжения 108-р | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | да |
+| 119 | Граница · акт записан иначе · полный текст распоряжения | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | да |
+| 120 | Граница · акт записан иначе · номер опубликования с ведущим нулём | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | да |
+| 121 | Граница · акт записан иначе · номер опубликования полноширинными цифрами | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | да |
+| 122 | Граница · акт записан иначе · ссылка на публикацию вместо номера | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | да |
+| 123 | Граница · псевдоним акта · 1108-р — другой номер | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 124 | Граница · псевдоним акта · 108-ра — буква вплотную справа | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 125 | Граница · псевдоним акта · приказ108-р — буква вплотную слева | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 126 | Граница · псевдоним акта · №108-р без пробела — знак номера считается разделителем | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 127 | Граница · псевдоним акта · #108-р — решётка вместо знака номера | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 128 | Граница · псевдоним акта · акт № 108-Р. — знаки вокруг и заглавная | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 129 | Граница · псевдоним акта · 2108-р и 108-р — второе вхождение подходит | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 130 | Граница · неизвестный акт, записан как омский | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 131 | Граница · неизвестный акт другого региона | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | да |
+| 132 | Граница · хозяйство в другом регионе | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | да |
+| 133 | Граница · лишний неизвестный акт не мешает выплате | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 134 | Граница · ссылка известного акта при чужом номере | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 135 | Граница · ссылка известного акта при чужом номере и чужой зоне | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 136 | Граница · номер известного акта при чужой ссылке | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 137 | Граница · ссылка на файл публикации с номером акта | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 138 | Граница · дата отмены из заявки не читается | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | да |
+| 139 | Граница · акт отменён, а второй акт вне зоны — отказ по зоне | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | да |
+| 140 | Граница · заключение с номером распоряжения вместо origin | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 141 | Граница · заключение со ссылкой акта из пакета | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 142 | Граница · заключение со ссылкой на файл публикации | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 143 | Граница · заключение со ссылкой сообщения МЧС | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 144 | Граница · покрытие начинается 05.08, после введения ЧС | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | да |
+| 145 | Граница · покрытие начинается в день введения ЧС | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | да |
+| 146 | Граница · покрытие начинается накануне введения ЧС | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 147 | Граница · полис оформлен в день введения ЧС, покрытие с 01.05 | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | NO_PAY · REJECTED · COVERAGE · 0 / 0 / 0 | да |
+| 148 | Граница · район с пробелом в конце | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | да |
+| 149 | Граница · район строчными с двойным пробелом | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | да |
+| 150 | Граница · риск записан одним словом «Засуха» | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | да |
+| 151 | Граница · риск записан как «засуха почвенная» | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | да |
+| 152 | Граница · другой риск, событие раньше начала засухи | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 153 | Граница · программа и риск в другом написании | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 154 | Граница · программа «Чс» с полноширинным пробелом, риск через «ё» | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 155 | Граница · сезон 2027 года, запись УГМС за 2026 год не применяется · asOf "2027-12-01" | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 156 | Граница · район без записи УГМС, полис от 01.07 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | да |
+| 157 | Граница · район без записи УГМС, полис от 01.06 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | да |
+| 158 | Граница · район без записи УГМС, полис от 31.05 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 159 | Граница · no_damage без eventId | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 160 | Граница · no_damage без fieldId | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 161 | Граница · no_damage с методом вне списка | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 162 | Граница · no_damage без eventId, вывод «No-Damage » | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 163 | Граница · no_damage с условием «u3» | MANUAL_REVIEW · MANUAL_REVIEW · FIELD_CONFLICT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · FIELD_CONFLICT · 0 / 0 / 0 | да |
+| 164 | Граница · no_damage с выводом «No damage» | MANUAL_REVIEW · MANUAL_REVIEW · FIELD_CONFLICT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · FIELD_CONFLICT · 0 / 0 / 0 | да |
+| 165 | Граница · no_damage со статусом «Verified» | MANUAL_REVIEW · MANUAL_REVIEW · FIELD_CONFLICT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · FIELD_CONFLICT · 0 / 0 / 0 | да |
+| 166 | Граница · no_damage без проверки не мешает выплате | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 167 | Граница · запись реестра policy_terminated | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 168 | Граница · сообщение no_emergency | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 169 | Граница · чужая запись реестра policy_record не вызывает сомнений | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 170 | Граница · запись реестра датирована 05.08 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 171 | Граница · observedAt прошлого года | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 172 | Граница · observedAt в день события | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 173 | Граница · observedAt накануне события | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 174 | Граница · observedAt позже даты заключения | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 175 | Граница · observedAt 32 июля | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 176 | Граница · observedAt не дата | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 177 | Граница · сцена 2025 года в ссылке | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 178 | Граница · сцена 2025 года в поле product | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 179 | Граница · сцена этого года до события | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 180 | Граница · сцена и observedAt 06.08.2026 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 181 | Граница · asOf на день позже среза · asOf "2026-12-17" | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
+| 182 | Граница · asOf несуществующей датой · asOf "2026-02-29" | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
+| 183 | Граница · asOf числом · asOf 2026 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
+| 184 | Граница · asOf словом · asOf "завтра" | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
+| 185 | Граница · asOf не передан — берётся срез · asOf не передан | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 186 | Граница · asOf не передан, заключение датировано будущим · asOf не передан | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 187 | Граница · район «constructor» при площади 5 млн га | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | да |
+| 188 | Граница · район «__proto__» при площади 5 млн га | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | да |
+| 189 | Граница · район «toString» при площади 5 млн га | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | да |
+| 190 | Граница · уведомление в последний день срока | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 191 | Граница · уведомление на день позже срока | MANUAL_REVIEW · MANUAL_REVIEW · NOTICE · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · NOTICE · 0 / 0 / 0 | да |
+| 192 | Граница · уведомление в день события | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 193 | Граница · уведомление датировано раньше, чем узнал | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 194 | Граница · срок через праздник 12 июня, уведомление 16.06 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 195 | Граница · срок через праздник 12 июня, уведомление 17.06 | MANUAL_REVIEW · MANUAL_REVIEW · NOTICE · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · NOTICE · 0 / 0 / 0 | да |
+| 196 | Граница · дата уведомления не в формате | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
+| 197 | Граница · дата «узнал» словом | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
+| 198 | Граница · дата уведомления 30 февраля | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
+| 199 | Граница · дата уведомления позже дня рассмотрения | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
+| 200 | Граница · задано только knownAt | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 201 | Граница · задано только reportedAt, спустя месяц | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 202 | Граница · опоздание с уведомлением при нехватке источников | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | да |
+| 203 | Граница · опоздание с уведомлением и запись реестра от 05.08 | MANUAL_REVIEW · MANUAL_REVIEW · NOTICE · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · NOTICE · 0 / 0 / 0 | да |
+| 204 | Граница · срок пять рабочих дней, уведомление 17.07 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 205 | Граница · срок пять рабочих дней, уведомление 20.07 | MANUAL_REVIEW · MANUAL_REVIEW · NOTICE · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · NOTICE · 0 / 0 / 0 | да |
+| 206 | Граница · страховая сумма в заявке в 100 раз больше, чем в реестре | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 207 | Граница · начало страхования в заявке раньше, чем в реестре | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 208 | Граница · окончание страхования в заявке позже, чем в реестре | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 209 | Граница · площадь в заявке больше, чем в реестре | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 210 | Граница · площадь в заявке на 0,5 га больше, чем в реестре | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 211 | Граница · запись реестра без условий договора | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 212 | Граница · запись реестра без поля sumKopecks | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 213 | Граница · запись реестра без поля start | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 214 | Граница · запись реестра без поля end | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 215 | Граница · запись реестра без поля areaHa | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 216 | Граница · сумма в реестре строкой | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 217 | Граница · вторая запись реестра с другой суммой | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 218 | Граница · сценарий 02, событие сдвинуто на 30.06 при прежнем заключении | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 219 | Граница · сценарий 02, событие 30.06 и заключение с той же датой | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 220 | Граница · заключение без даты события | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 221 | Граница · заключение с другой датой события | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBT · 0 / 0 / 0 | да |
+| 222 | Граница · порог 3, независимых источников три | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 223 | Граница · порог 3, независимых источников два | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | да |
+| 224 | Граница · порог 2, независимых источников два | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 225 | Граница · порог 1, все источники с одним issuer | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 226 | Граница · порог 4, независимых источников три | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · SOURCES_MISSING · 0 / 0 / 0 | да |
+| 227 | Граница · акт уровня municipal | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 228 | Граница · акт уровня local, событие после отмены | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 229 | Граница · акт уровня federal | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 230 | Граница · акт уровня interregional | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 231 | Граница · уровень акта в другом регистре | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 232 | Граница · уровень акта не указан | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |

@@ -1,0 +1,297 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { once } from 'node:events'
+import { readFileSync } from 'node:fs'
+import { createService, steps, product } from '../service/claims.js'
+import { createStore } from '../service/store.js'
+import { schema } from '../service/schema.js'
+import { sha256 } from '../service/sha256.js'
+import { parsePower, seasonSummary, crossCheck } from '../service/weather.js'
+import { handle, routes } from '../service/api.js'
+import { nsaRules } from '../service/nsa.js'
+import { sources, traceability } from '../service/connectors.js'
+import { hazardsOf, hazardHistory, emergencyHistory } from '../service/hazards.js'
+import { loadDatasets } from '../server/datasets.js'
+import { start } from '../server/index.js'
+import { rules, walletRules } from '../pole55/labels.js'
+import { reference } from '../src/reference.js'
+
+const datasets = loadDatasets()
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
+const full = (service, finding) => {
+  const id = service.openClaim().claim.id
+  for (const step of ['acts', 'policy', 'monitoring']) service.runStep(id, step)
+  return service.runStep(id, 'survey', { finding })
+}
+
+test('SHA-256 на чистом JS совпадает с системным', () => {
+  for (const text of ['', 'abc', 'Поле 55 · цифровой рубль', 'я'.repeat(500)]) {
+    assert.equal(sha256(text), createHash('sha256').update(text).digest('hex'))
+  }
+})
+
+test('Хранилище не принимает чужие столбцы, повтор ключа и ссылку на несуществующую запись', () => {
+  const store = createStore(schema)
+  store.insert('farms', { id: 'F1', name: 'x', region: 'r', district: 'd', simulated: true })
+  assert.throws(() => store.insert('farms', { id: 'F1', name: 'y' }), /уже есть/)
+  assert.throws(() => store.insert('farms', { id: 'F2', color: 'red' }), /нет столбца/)
+  assert.throws(() => store.insert('fields', { id: 'X', farm_id: 'NOPE' }), /Внешний ключ fields\.farm_id/)
+  assert.throws(() => store.update('farms', 'F9', {}), /нет записи/)
+  const copy = createStore(schema, store.snapshot())
+  assert.deepEqual(copy.all('farms'), store.all('farms'))
+})
+
+test('Описание таблиц совпадает с docs/schema.sql, а SQL исполняется в SQLite', async () => {
+  const sql = read('../docs/schema.sql')
+  for (const [table, definition] of Object.entries(schema)) {
+    const body = new RegExp('CREATE TABLE ' + table + ' \\(([\\s\\S]*?)\\n\\);').exec(sql)?.[1]
+    assert.ok(body, table)
+    const columns = body.split('\n').map(line => line.trim().split(' ')[0]).filter(name => /^[a-z_]+$/.test(name))
+    assert.deepEqual(columns, definition.columns, table)
+    for (const [column, target] of Object.entries(definition.refs)) {
+      assert.match(body, new RegExp(column + ' [^\\n]*REFERENCES ' + target + '\\(id\\)'), table + '.' + column)
+    }
+  }
+  let sqlite
+  try { sqlite = await import('node:sqlite') } catch { return }
+  const db = new sqlite.DatabaseSync(':memory:')
+  db.exec(sql)
+  const names = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all().map(row => row.name)
+  assert.deepEqual(names, Object.keys(schema).sort())
+})
+
+test('Погода: ряд NASA POWER читается целиком, показатели сезона воспроизводятся', () => {
+  const rows = datasets.weather
+  assert.equal(rows.length, 16770)
+  assert.equal(rows[0].date, '1981-01-01')
+  assert.equal(rows.at(-1).date, '2026-11-30')
+  const season = seasonSummary(rows, 2026)
+  assert.equal(season.days, 61)
+  assert.equal(season.precipitationMm, 150.5)
+  assert.equal(season.hotDays, 54)
+  assert.equal(season.htc, 1.08)
+  const check = crossCheck(rows, 2026)
+  assert.deepEqual(check.signals, { heat: true, rainDeficit: false, drySoil: false })
+  assert.equal(check.verdict, 'mixed')
+  assert.ok(check.season.rainDays.some(day => day.date === '2026-06-01' && day.mm === 27.9))
+  // Контрольный расчёт без модуля: осадки и жаркие дни прямо по строкам файла.
+  const lines = read('../data/weather/nasa-power-daily.csv').split(/\r?\n/)
+  const data = lines.slice(lines.indexOf('-END HEADER-') + 2).filter(Boolean).map(line => line.split(',').map(Number))
+  const june1 = 152
+  const summer = data.filter(([year, doy]) => year === 2026 && doy >= june1 && doy <= june1 + 60)
+  assert.equal(Math.round(summer.reduce((sum, row) => sum + row[2], 0) * 10) / 10, 150.5)
+  assert.equal(summer.filter(row => row[4] > 25).length, 54)
+  assert.equal(parsePower(lines.join('\n')).length, rows.length)
+})
+
+test('Заявка проходит пять шагов: четыре галочки без денег, после выезда эксперта аванс цифровыми рублями', () => {
+  const service = createService(datasets)
+  const opened = service.openClaim()
+  const id = opened.claim.id
+  assert.equal(opened.steps[0].check.result, 'ok')
+  assert.equal(opened.nextStep, 'acts')
+  const seen = []
+  for (const step of ['acts', 'policy', 'monitoring', 'survey']) {
+    const dossier = service.runStep(id, step)
+    const decision = dossier.decisions.at(-1)
+    seen.push([decision.decision, decision.rule, decision.independent_count])
+  }
+  assert.deepEqual(seen, [['NOT_ENOUGH_DATA', 'EVIDENCE_MISSING', 1], ['NOT_ENOUGH_DATA', 'EVIDENCE_MISSING', 2],
+    ['NOT_ENOUGH_DATA', 'EVIDENCE_MISSING', 2], ['PAY_ADVANCE', 'ALL_CONFIRMED', 3]])
+  const dossier = service.dossier(id)
+  assert.equal(dossier.requiredSources, 3)
+  assert.equal(dossier.nextStep, null)
+  assert.equal(dossier.claim.status, 'ADVANCE_PAID')
+  assert.equal(dossier.transfers.length, 1)
+  assert.equal(dossier.transfers[0].amount_kopecks, 60000000)
+  assert.equal(service.store.get('wallets', 'W-FARM-TARGET').balance_kopecks, 60000000)
+  assert.equal(service.store.get('wallets', 'W-FARM').balance_kopecks, 0)
+  assert.match(dossier.steps.find(step => step.id === 'monitoring').check.note, /−0,168.*\+0,119.*УГМС/)
+  assert.throws(() => service.runStep(id, 'survey'), /уже выполнен/)
+})
+
+test('Шаги идут по порядку, а отрицательный акт обследования передаёт заявку человеку', () => {
+  const service = createService(datasets)
+  const id = service.openClaim().claim.id
+  assert.throws(() => service.runStep(id, 'survey'), /Сначала выполните шаг «acts»/)
+  assert.throws(() => service.runStep(id, 'payout'), /Неизвестный шаг/)
+  const dossier = full(createService(datasets), 'no_damage')
+  assert.equal(dossier.decisions.at(-1).decision, 'MANUAL_REVIEW')
+  assert.equal(dossier.decisions.at(-1).rule, 'NO_DAMAGE')
+  assert.equal(dossier.transfers.length, 0)
+})
+
+test('Опоздание с письменным уведомлением видно на первом шаге и останавливает выплату', () => {
+  const service = createService(datasets)
+  const opened = service.openClaim({ reportedAt: '2026-07-16' })
+  assert.equal(opened.steps[0].check.result, 'late')
+  const id = opened.claim.id
+  for (const step of ['acts', 'policy', 'monitoring']) service.runStep(id, step)
+  const decision = service.runStep(id, 'survey').decisions.at(-1)
+  assert.equal(decision.rule, 'NOTICE')
+  assert.equal(service.store.get('wallets', 'W-FARM-TARGET').balance_kopecks, 0)
+})
+
+test('Вторая заявка по тому же полю в сезоне не получает второй аванс', () => {
+  const service = createService(datasets)
+  full(service, 'damage')
+  const second = full(service, 'damage')
+  assert.equal(second.decisions.at(-1).rule, 'DOUBLE_CLAIM')
+  assert.equal(service.store.get('wallets', 'W-FARM-TARGET').balance_kopecks, 60000000)
+})
+
+test('Цифровой рубль: целевые покупки с партией проходят, остальное не списывается, цепочка сходится', () => {
+  const service = createService(datasets)
+  const id = full(service, 'damage').claim.id
+  const pay = payment => service.spend(id, payment)
+  assert.equal(pay({ sellerId: 'DEMO-SELLER-01', category: 'Семена', amountKopecks: 18000000, batchId: 'SEED-2026-000184' }).ok, true)
+  assert.equal(pay({ sellerId: 'DEMO-SELLER-03', category: 'Топливо', amountKopecks: 12000000 }).ok, true)
+  for (const [payment, reason] of [
+    [{ sellerId: 'DEMO-SELLER-01', category: 'Семена', amountKopecks: 100 }, /Нет партии/],
+    [{ sellerId: 'DEMO-SELLER-01', category: 'Семена', amountKopecks: 100, batchId: 'SEED-2026-000184' }, /уже оплачена/],
+    [{ sellerId: 'DEMO-SELLER-02', category: 'Удобрения', amountKopecks: 100, batchId: 'SEED-2026-000185' }, /другой категории/],
+    [{ sellerId: 'DEMO-SELLER-02', category: 'Семена', amountKopecks: 100, batchId: 'SEED-2026-000185' }, /не подтверждён/],
+    [{ sellerId: 'DEMO-SELLER-01', category: 'Электроника', amountKopecks: 100 }, /не входит в целевые/],
+    [{ sellerId: 'NOBODY', category: 'Топливо', amountKopecks: 100 }, /нет в списке/],
+    [{ sellerId: 'DEMO-SELLER-03', category: 'Топливо', amountKopecks: 99999999 }, /недостаточно/],
+  ]) {
+    const result = pay(payment)
+    assert.equal(result.ok, false)
+    assert.match(result.reason, reason)
+    assert.equal(result.wallet.balance_kopecks, 30000000)
+  }
+  const report = service.stateReport()
+  assert.deepEqual(report.byCategory, { 'Семена': 18000000, 'Топливо': 12000000 })
+  assert.equal(report.advanceKopecks, 60000000)
+  assert.equal(report.remainderKopecks, 30000000)
+  assert.equal(report.subsidyKopecks, 4000000)
+  assert.equal(report.refusals.length, 7)
+  assert.equal(report.purchases[0].batch.id, 'SEED-2026-000184')
+  assert.deepEqual(report.chain, { ok: true, brokenAt: null, checked: 7 })
+  // Сумма по всем кошелькам равна нулю: деньги только перемещаются.
+  assert.equal(service.wallets().reduce((sum, wallet) => sum + wallet.balance_kopecks, 0), 0)
+})
+
+test('Правка перевода задним числом ломает цепочку хэшей', () => {
+  const service = createService(datasets)
+  full(service, 'damage')
+  const snapshot = service.snapshot()
+  snapshot.tables.transfers[2].amount_kopecks += 1
+  const tampered = createService(datasets, snapshot)
+  assert.deepEqual(tampered.ledger.verify(), { ok: false, brokenAt: 'TR-0003', checked: 2 })
+})
+
+test('Снимок базы восстанавливает заявку, и повторный расчёт не создаёт второй перевод', () => {
+  const service = createService(datasets)
+  const id = service.openClaim().claim.id
+  for (const step of ['acts', 'policy']) service.runStep(id, step)
+  const restored = createService(datasets, JSON.parse(JSON.stringify(service.snapshot())))
+  restored.runStep(id, 'monitoring')
+  assert.equal(restored.runStep(id, 'survey').decisions.at(-1).decision, 'PAY_ADVANCE')
+  assert.equal(restored.store.find('transfers', row => row.claim_id === id).length, 1)
+  // Память контракта восстановлена из базы: после перезапуска второй аванс по полю не уходит.
+  const again = createService(datasets, JSON.parse(JSON.stringify(restored.snapshot())))
+  assert.equal(full(again, 'damage').decisions.at(-1).rule, 'DOUBLE_CLAIM')
+  assert.equal(again.store.get('wallets', 'W-FARM-TARGET').balance_kopecks, 60000000)
+})
+
+test('Маршруты сервиса: каждый описанный путь отвечает, ошибки приходят с кодом 400 и 404', () => {
+  const service = createService(datasets)
+  const created = handle(service, 'POST', '/api/claims', {})
+  assert.equal(created.status, 201)
+  const id = created.body.claim.id
+  for (const [method, route] of routes) {
+    const path = route.replace(':id', id).replace(':step', 'acts').replace(':year', '2026')
+    const body = route.endsWith('/spend') ? { sellerId: 'DEMO-SELLER-03', category: 'Топливо', amountKopecks: 100 } : {}
+    const result = handle(service, method, path, body)
+    assert.ok(result.status < 300, method + ' ' + route + ' → ' + result.status)
+  }
+  assert.equal(handle(service, 'GET', '/api/claims/NOPE').status, 400)
+  assert.equal(handle(service, 'GET', '/api/nothing').status, 404)
+  assert.equal(handle(service, 'POST', '/api/claims', { policyId: 'X' }).status, 400)
+})
+
+test('Сервер по HTTP: заявка от заявления до аванса и отчёта для государства', async () => {
+  const { server } = start({ port: 0 })
+  await once(server, 'listening')
+  const base = 'http://127.0.0.1:' + server.address().port
+  const call = async (method, path, body) => {
+    const response = await fetch(base + path, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) })
+    return { status: response.status, body: await response.json() }
+  }
+  try {
+    assert.equal((await call('GET', '/api/health')).body.status, 'ok')
+    assert.equal((await call('GET', '/api')).body.length, routes.length)
+    const { body } = await call('POST', '/api/claims', {})
+    for (const step of ['acts', 'policy', 'monitoring']) await call('POST', '/api/claims/' + body.claim.id + '/steps/' + step)
+    const paid = await call('POST', '/api/claims/' + body.claim.id + '/steps/survey', { finding: 'damage' })
+    assert.equal(paid.body.decisions.at(-1).decision, 'PAY_ADVANCE')
+    const bought = await call('POST', '/api/claims/' + body.claim.id + '/spend',
+      { sellerId: 'DEMO-SELLER-02', category: 'Удобрения', amountKopecks: 7000000, batchId: 'SAT-2026-004417' })
+    assert.equal(bought.body.ok, true)
+    const report = (await call('GET', '/api/report/state')).body
+    assert.equal(report.spentKopecks, 7000000)
+    assert.equal(report.chain.ok, true)
+    for (const text of ['не json', '"строка"', '[1]', 'null']) {
+      const bad = await fetch(base + '/api/claims', { method: 'POST', body: text })
+      assert.equal(bad.status, 400, text)
+    }
+    const page = await fetch(base + '/')
+    assert.match(await page.text(), /Поле 55/)
+  } finally {
+    server.close()
+  }
+})
+
+test('Оцифрованные пункты правил НСА ссылаются на существующие проверки', () => {
+  const known = new Set([...rules.map(([code]) => code), ...Object.keys(walletRules), 'U1', 'U2', 'U3'])
+  for (const rule of nsaRules) {
+    assert.ok(rule.clause && rule.page && rule.gist.length > 20 && rule.how)
+    for (const code of rule.checks) assert.ok(known.has(code), rule.clause + ' → ' + code)
+  }
+  assert.equal(nsaRules.find(rule => rule.clause === '8.6.3.1').params.workingDays, reference.noticeWorkingDays)
+  assert.equal(product.minIndependentSources, 3)
+})
+
+test('Каждый шаг заявки и каждая категория покупки привязаны к известному источнику', () => {
+  const ids = new Set(sources.map(source => source.id))
+  assert.equal(ids.size, sources.length)
+  for (const step of steps) for (const id of step.sources) assert.ok(ids.has(id), step.id + ' → ' + id)
+  for (const system of Object.values(traceability)) if (system) assert.ok(ids.has(system))
+  for (const source of sources) assert.ok(['real', 'simulated'].includes(source.mode))
+})
+
+test('Реестр распоряжений о ЧС содержит акт о введении режима и его отмену с теми же реквизитами, что в справочнике', () => {
+  const { items } = datasets.acts
+  assert.equal(items.length, 28)
+  const [key, act] = Object.entries(reference.acts)[0]
+  const introduced = items.find(item => item.eoNumber === key)
+  assert.equal(introduced.number, act.number)
+  assert.equal(introduced.documentDate, act.date)
+  const revoked = items.find(item => item.eoNumber === act.revokedBy)
+  assert.equal(revoked.number, act.revokedNumber)
+  assert.equal(revoked.documentDate, act.revokedAt)
+})
+
+test('Опасные явления: в ряду находится засуха 2012 года, а в 2026 году реанализ порогов не достигает', () => {
+  const y2012 = hazardsOf(datasets.weather, 2012)
+  assert.deepEqual(y2012.map(event => [event.kind, event.from, event.days]),
+    [['drought', '2012-06-19', 44], ['heat', '2012-06-23', 5], ['heat', '2012-07-11', 17]])
+  assert.deepEqual(hazardsOf(datasets.weather, 2026), [])
+  const history = hazardHistory(datasets.weather)
+  assert.equal(history.years.length, 46)
+  assert.ok(history.byKind.frost.includes(2024))
+  // Синтетический ряд: 30 сухих жарких дней дают засуху и волну жары, заморозок 1 июня — отдельное событие.
+  const day = (index, patch) => ({ date: new Date(Date.UTC(2030, 4, 1 + index)).toISOString().slice(0, 10),
+    PRECTOTCORR: 8, T2M: 15, T2M_MAX: 20, T2M_MIN: 8, RH2M: 60, WS2M: 3, GWETTOP: 0.5, ...patch })
+  const rows = Array.from({ length: 123 }, (_, index) => day(index, index >= 40 && index < 70 ? { PRECTOTCORR: 0, T2M_MAX: 31 }
+    : index === 31 ? { T2M_MIN: -1.5 } : {}))
+  assert.deepEqual(hazardsOf(rows, 2030).map(event => [event.kind, event.days]), [['frost', 1], ['drought', 30], ['heat', 30]])
+})
+
+test('Счёт распоряжений о ЧС по годам сходится с реестром', () => {
+  const years = emergencyHistory(datasets.acts)
+  assert.equal(years.reduce((sum, item) => sum + item.introduced + item.revoked + item.other, 0), datasets.acts.items.length)
+  assert.deepEqual(years.find(item => item.year === 2026), { year: 2026, introduced: 1, revoked: 2, other: 1 })
+})

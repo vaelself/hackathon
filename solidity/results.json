@@ -1,7 +1,7 @@
 {
   "summary": {
-    "inputs": 184,
-    "matched": 184,
+    "inputs": 232,
+    "matched": 232,
     "mismatched": 0
   },
   "asOf": "2026-12-16",
@@ -18,13 +18,13 @@
   },
   "evm": "@ethereumjs/vm, hardfork prague",
   "bytecode": {
-    "bytes": 23263,
+    "bytes": 24247,
     "limit": 24576
   },
   "gas": {
-    "deploy": 5081226,
-    "reference": 731438,
-    "submitScenario01": 409615
+    "deploy": 5315905,
+    "reference": 808170,
+    "submitScenario01": 421253
   },
   "compared": [
     "решение",
@@ -121,7 +121,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409615,
+      "gas": 421253,
       "match": true,
       "differs": []
     },
@@ -203,7 +203,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 354306,
+      "gas": 363096,
       "match": true,
       "differs": []
     },
@@ -283,7 +283,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 305756,
+      "gas": 313233,
       "match": true,
       "differs": []
     },
@@ -369,7 +369,7 @@
           "FIELD=unverified"
         ]
       },
-      "gas": 364550,
+      "gas": 375805,
       "match": true,
       "differs": []
     },
@@ -451,7 +451,7 @@
           "FIELD=no_damage"
         ]
       },
-      "gas": 399595,
+      "gas": 410855,
       "match": true,
       "differs": []
     },
@@ -533,7 +533,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 354243,
+      "gas": 363077,
       "match": true,
       "differs": []
     },
@@ -615,7 +615,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 355431,
+      "gas": 364236,
       "match": true,
       "differs": []
     },
@@ -699,7 +699,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 404681,
+      "gas": 411610,
       "match": true,
       "differs": []
     },
@@ -785,7 +785,7 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 367650,
+      "gas": 378905,
       "match": true,
       "differs": []
     },
@@ -871,7 +871,7 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 377145,
+      "gas": 388400,
       "match": true,
       "differs": []
     },
@@ -951,7 +951,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 305328,
+      "gas": 312805,
       "match": true,
       "differs": []
     },
@@ -1035,7 +1035,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 400064,
+      "gas": 409010,
       "match": true,
       "differs": []
     },
@@ -1121,7 +1121,7 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 365993,
+      "gas": 377248,
       "match": true,
       "differs": []
     },
@@ -1207,7 +1207,7 @@
           "FIELD=unverified"
         ]
       },
-      "gas": 364550,
+      "gas": 375805,
       "match": true,
       "differs": []
     },
@@ -1295,7 +1295,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 320902,
+      "gas": 332549,
       "match": true,
       "differs": []
     },
@@ -1373,7 +1373,7 @@
         ],
         "checks": null
       },
-      "gas": 116800,
+      "gas": 124700,
       "match": true,
       "differs": []
     },
@@ -1459,7 +1459,7 @@
           "FIELD=unverified"
         ]
       },
-      "gas": 364550,
+      "gas": 375805,
       "match": true,
       "differs": []
     },
@@ -1549,7 +1549,7 @@
           "FIELD=unverified"
         ]
       },
-      "gas": 267437,
+      "gas": 278701,
       "match": true,
       "differs": []
     },
@@ -1641,7 +1641,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 321805,
+      "gas": 333452,
       "match": true,
       "differs": []
     },
@@ -1723,7 +1723,7 @@
           "FIELD=no_damage"
         ]
       },
-      "gas": 399595,
+      "gas": 410855,
       "match": true,
       "differs": []
     },
@@ -1795,7 +1795,7 @@
         ],
         "checks": null
       },
-      "gas": 116800,
+      "gas": 124700,
       "match": true,
       "differs": []
     },
@@ -1877,7 +1877,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 354306,
+      "gas": 363096,
       "match": true,
       "differs": []
     },
@@ -1949,7 +1949,7 @@
         ],
         "checks": null
       },
-      "gas": 116800,
+      "gas": 124700,
       "match": true,
       "differs": []
     },
@@ -2033,7 +2033,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409615,
+      "gas": 421253,
       "match": true,
       "differs": []
     },
@@ -2117,7 +2117,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409615,
+      "gas": 421253,
       "match": true,
       "differs": []
     },
@@ -2191,7 +2191,7 @@
         ],
         "checks": null
       },
-      "gas": 116800,
+      "gas": 124700,
       "match": true,
       "differs": []
     },
@@ -2275,7 +2275,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409663,
+      "gas": 421349,
       "match": true,
       "differs": []
     },
@@ -2359,7 +2359,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409663,
+      "gas": 421349,
       "match": true,
       "differs": []
     },
@@ -2443,7 +2443,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409663,
+      "gas": 421349,
       "match": true,
       "differs": []
     },
@@ -2457,7 +2457,7 @@
       "solidity": {
         "error": "переполнение кошелька"
       },
-      "gas": 242234,
+      "gas": 253917,
       "match": true,
       "differs": []
     },
@@ -2541,7 +2541,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409615,
+      "gas": 421253,
       "match": true,
       "differs": []
     },
@@ -2625,7 +2625,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409615,
+      "gas": 421253,
       "match": true,
       "differs": []
     },
@@ -2709,7 +2709,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 386446,
+      "gas": 398082,
       "match": true,
       "differs": []
     },
@@ -2783,7 +2783,7 @@
         ],
         "checks": null
       },
-      "gas": 116800,
+      "gas": 124700,
       "match": true,
       "differs": []
     },
@@ -2867,7 +2867,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 386446,
+      "gas": 398082,
       "match": true,
       "differs": []
     },
@@ -2951,7 +2951,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 386446,
+      "gas": 398082,
       "match": true,
       "differs": []
     },
@@ -3025,7 +3025,7 @@
         ],
         "checks": null
       },
-      "gas": 116800,
+      "gas": 124700,
       "match": true,
       "differs": []
     },
@@ -3099,7 +3099,7 @@
         ],
         "checks": null
       },
-      "gas": 116800,
+      "gas": 124700,
       "match": true,
       "differs": []
     },
@@ -3181,7 +3181,7 @@
           "FIELD=no_damage"
         ]
       },
-      "gas": 399595,
+      "gas": 410855,
       "match": true,
       "differs": []
     },
@@ -3265,7 +3265,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 386446,
+      "gas": 398082,
       "match": true,
       "differs": []
     },
@@ -3351,7 +3351,7 @@
           "FIELD=unverified"
         ]
       },
-      "gas": 364550,
+      "gas": 375805,
       "match": true,
       "differs": []
     },
@@ -3435,7 +3435,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409615,
+      "gas": 421253,
       "match": true,
       "differs": []
     },
@@ -3523,7 +3523,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 297733,
+      "gas": 309378,
       "match": true,
       "differs": []
     },
@@ -3605,7 +3605,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 354306,
+      "gas": 363096,
       "match": true,
       "differs": []
     },
@@ -3689,7 +3689,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409615,
+      "gas": 421253,
       "match": true,
       "differs": []
     },
@@ -3793,7 +3793,7 @@
         ],
         "checks": []
       },
-      "gas": 52920,
+      "gas": 55096,
       "match": true,
       "differs": []
     },
@@ -3897,7 +3897,7 @@
         ],
         "checks": []
       },
-      "gas": 52920,
+      "gas": 55096,
       "match": true,
       "differs": []
     },
@@ -3981,7 +3981,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409615,
+      "gas": 421253,
       "match": true,
       "differs": []
     },
@@ -4067,7 +4067,7 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 365993,
+      "gas": 377248,
       "match": true,
       "differs": []
     },
@@ -4153,7 +4153,7 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 326122,
+      "gas": 336938,
       "match": true,
       "differs": []
     },
@@ -4223,7 +4223,7 @@
         ],
         "checks": []
       },
-      "gas": 201812,
+      "gas": 207850,
       "match": true,
       "differs": []
     },
@@ -4307,7 +4307,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409621,
+      "gas": 421259,
       "match": true,
       "differs": []
     },
@@ -4389,7 +4389,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 354323,
+      "gas": 363113,
       "match": true,
       "differs": []
     },
@@ -4473,7 +4473,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409615,
+      "gas": 421253,
       "match": true,
       "differs": []
     },
@@ -4555,7 +4555,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 354276,
+      "gas": 363066,
       "match": true,
       "differs": []
     },
@@ -4639,7 +4639,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409637,
+      "gas": 421275,
       "match": true,
       "differs": []
     },
@@ -4723,7 +4723,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 400047,
+      "gas": 408993,
       "match": true,
       "differs": []
     },
@@ -4807,7 +4807,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409598,
+      "gas": 421236,
       "match": true,
       "differs": []
     },
@@ -4891,7 +4891,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 400094,
+      "gas": 409267,
       "match": true,
       "differs": []
     },
@@ -4975,7 +4975,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409603,
+      "gas": 421241,
       "match": true,
       "differs": []
     },
@@ -5057,7 +5057,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 354243,
+      "gas": 363092,
       "match": true,
       "differs": []
     },
@@ -5139,7 +5139,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 355431,
+      "gas": 364236,
       "match": true,
       "differs": []
     },
@@ -5223,7 +5223,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 400064,
+      "gas": 409025,
       "match": true,
       "differs": []
     },
@@ -5307,7 +5307,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409615,
+      "gas": 421253,
       "match": true,
       "differs": []
     },
@@ -5393,7 +5393,7 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 377198,
+      "gas": 388453,
       "match": true,
       "differs": []
     },
@@ -5477,7 +5477,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 327806,
+      "gas": 337582,
       "match": true,
       "differs": []
     },
@@ -5561,7 +5561,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 327806,
+      "gas": 337582,
       "match": true,
       "differs": []
     },
@@ -5631,7 +5631,7 @@
         ],
         "checks": []
       },
-      "gas": 201038,
+      "gas": 207076,
       "match": true,
       "differs": []
     },
@@ -5701,7 +5701,7 @@
         ],
         "checks": []
       },
-      "gas": 201862,
+      "gas": 207900,
       "match": true,
       "differs": []
     },
@@ -5785,7 +5785,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409861,
+      "gas": 421499,
       "match": true,
       "differs": []
     },
@@ -5855,7 +5855,7 @@
         ],
         "checks": []
       },
-      "gas": 201812,
+      "gas": 207850,
       "match": true,
       "differs": []
     },
@@ -5939,7 +5939,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409639,
+      "gas": 415480,
       "match": true,
       "differs": []
     },
@@ -6023,7 +6023,7 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 404693,
+      "gas": 410368,
       "match": true,
       "differs": []
     },
@@ -6107,12 +6107,348 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 404693,
+      "gas": 410368,
       "match": true,
       "differs": []
     },
     {
       "number": 75,
+      "input": "Граница · площадь ровно на границе территории района",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 421301,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 76,
+      "input": "Граница · площадь на 1 га больше территории района",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "AREA",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "AREA",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 411619,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 77,
+      "input": "Граница · район в другом написании, площадь больше территории",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "AREA",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "AREA",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 411619,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 78,
+      "input": "Граница · район без записи о территории, та же площадь",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 415480,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 79,
       "input": "Граница · предел района 79 га при поле 80 га",
       "asOf": "2026-12-16",
       "js": {
@@ -6191,12 +6527,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 402457,
+      "gas": 413917,
       "match": true,
       "differs": []
     },
     {
-      "number": 76,
+      "number": 80,
       "input": "Граница · предел района 80 га при поле 80 га",
       "asOf": "2026-12-16",
       "js": {
@@ -6275,12 +6611,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 407415,
+      "gas": 419053,
       "match": true,
       "differs": []
     },
     {
-      "number": 77,
+      "number": 81,
       "input": "Граница · запись района важнее записи региона",
       "asOf": "2026-12-16",
       "js": {
@@ -6359,12 +6695,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 407451,
+      "gas": 413304,
       "match": true,
       "differs": []
     },
     {
-      "number": 78,
+      "number": 82,
       "input": "Граница · два акта с разной зоной",
       "asOf": "2026-12-16",
       "js": {
@@ -6445,12 +6781,12 @@
           "ACT2=outside_zone"
         ]
       },
-      "gas": 405040,
+      "gas": 415448,
       "match": true,
       "differs": []
     },
     {
-      "number": 79,
+      "number": 83,
       "input": "Граница · земля не используется в сельхозпроизводстве",
       "asOf": "2026-12-16",
       "js": {
@@ -6527,12 +6863,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 353446,
+      "gas": 362280,
       "match": true,
       "differs": []
     },
     {
-      "number": 80,
+      "number": 84,
       "input": "Граница · у известного акта подменена дата",
       "asOf": "2026-12-16",
       "js": {
@@ -6613,12 +6949,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 375166,
+      "gas": 386182,
       "match": true,
       "differs": []
     },
     {
-      "number": 81,
+      "number": 85,
       "input": "Граница · у известного акта подменена зона",
       "asOf": "2026-12-16",
       "js": {
@@ -6697,12 +7033,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409615,
+      "gas": 421253,
       "match": true,
       "differs": []
     },
     {
-      "number": 82,
+      "number": 86,
       "input": "Граница · сообщение МЧС без акта",
       "asOf": "2026-12-16",
       "js": {
@@ -6781,12 +7117,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 344388,
+      "gas": 354189,
       "match": true,
       "differs": []
     },
     {
-      "number": 83,
+      "number": 87,
       "input": "Граница · метод акта с пробелом и дефисом",
       "asOf": "2026-12-16",
       "js": {
@@ -6865,12 +7201,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409615,
+      "gas": 421253,
       "match": true,
       "differs": []
     },
     {
-      "number": 84,
+      "number": 88,
       "input": "Граница · номер акта с пробелами по краям",
       "asOf": "2026-12-16",
       "js": {
@@ -6949,12 +7285,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409615,
+      "gas": 421253,
       "match": true,
       "differs": []
     },
     {
-      "number": 85,
+      "number": 89,
       "input": "Граница · учебный акт прошлого сезона",
       "asOf": "2026-12-16",
       "js": {
@@ -7033,12 +7369,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 327418,
+      "gas": 337194,
       "match": true,
       "differs": []
     },
     {
-      "number": 86,
+      "number": 90,
       "input": "Граница · заключения damage и no_damage противоречат друг другу",
       "asOf": "2026-12-16",
       "js": {
@@ -7119,12 +7455,12 @@
           "FIELD2=no_damage"
         ]
       },
-      "gas": 434257,
+      "gas": 447016,
       "match": true,
       "differs": []
     },
     {
-      "number": 87,
+      "number": 91,
       "input": "Граница · заключение по другому событию",
       "asOf": "2026-12-16",
       "js": {
@@ -7205,12 +7541,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 366074,
+      "gas": 377329,
       "match": true,
       "differs": []
     },
     {
-      "number": 88,
+      "number": 92,
       "input": "Граница · заключение по другому полю",
       "asOf": "2026-12-16",
       "js": {
@@ -7291,12 +7627,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 367148,
+      "gas": 378403,
       "match": true,
       "differs": []
     },
     {
-      "number": 89,
+      "number": 93,
       "input": "Граница · метод заключения в другом регистре",
       "asOf": "2026-12-16",
       "js": {
@@ -7375,12 +7711,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409651,
+      "gas": 421289,
       "match": true,
       "differs": []
     },
     {
-      "number": 90,
+      "number": 94,
       "input": "Граница · метод заключения вне списка",
       "asOf": "2026-12-16",
       "js": {
@@ -7461,12 +7797,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 377165,
+      "gas": 388420,
       "match": true,
       "differs": []
     },
     {
-      "number": 91,
+      "number": 95,
       "input": "Граница · заключение комиссии вместо снимка",
       "asOf": "2026-12-16",
       "js": {
@@ -7545,12 +7881,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409687,
+      "gas": 421325,
       "match": true,
       "differs": []
     },
     {
-      "number": 92,
+      "number": 96,
       "input": "Граница · заключение ссылается на номер акта с пробелами",
       "asOf": "2026-12-16",
       "js": {
@@ -7631,12 +7967,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 367674,
+      "gas": 378929,
       "match": true,
       "differs": []
     },
     {
-      "number": 93,
+      "number": 97,
       "input": "Граница · лишний документ с неизвестным условием U4",
       "asOf": "2026-12-16",
       "js": {
@@ -7717,12 +8053,12 @@
           "FIELD2=excluded"
         ]
       },
-      "gas": 428670,
+      "gas": 441607,
       "match": true,
       "differs": []
     },
     {
-      "number": 94,
+      "number": 98,
       "input": "Граница · ущерба нет и акта нет",
       "asOf": "2026-12-16",
       "js": {
@@ -7797,12 +8133,12 @@
           "FIELD=no_damage"
         ]
       },
-      "gas": 302651,
+      "gas": 311027,
       "match": true,
       "differs": []
     },
     {
-      "number": 95,
+      "number": 99,
       "input": "Граница · все источники с одним issuer",
       "asOf": "2026-12-16",
       "js": {
@@ -7881,12 +8217,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 378458,
+      "gas": 390043,
       "match": true,
       "differs": []
     },
     {
-      "number": 96,
+      "number": 100,
       "input": "Граница · issuer отличается только регистром и пробелами",
       "asOf": "2026-12-16",
       "js": {
@@ -7965,12 +8301,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 378458,
+      "gas": 390043,
       "match": true,
       "differs": []
     },
     {
-      "number": 97,
+      "number": 101,
       "input": "Граница · спорное авторство первоисточника не засчитано",
       "asOf": "2026-12-16",
       "js": {
@@ -8051,12 +8387,12 @@
           "FIELD2=accepted"
         ]
       },
-      "gas": 407105,
+      "gas": 420188,
       "match": true,
       "differs": []
     },
     {
-      "number": 98,
+      "number": 102,
       "input": "Граница · у акта приоритет в группе с общим origin",
       "asOf": "2026-12-16",
       "js": {
@@ -8133,12 +8469,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 405388,
+      "gas": 417025,
       "match": true,
       "differs": []
     },
     {
-      "number": 99,
+      "number": 103,
       "input": "Граница · паросочетание требует перестановки",
       "asOf": "2026-12-16",
       "js": {
@@ -8213,12 +8549,12 @@
           "POLICY=accepted"
         ]
       },
-      "gas": 370848,
+      "gas": 381086,
       "match": true,
       "differs": []
     },
     {
-      "number": 100,
+      "number": 104,
       "input": "Граница · полкопейки округляются вверх · 123456785",
       "asOf": "2026-12-16",
       "js": {
@@ -8297,12 +8633,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409627,
+      "gas": 421277,
       "match": true,
       "differs": []
     },
     {
-      "number": 101,
+      "number": 105,
       "input": "Граница · наименьшая сумма 2 копейки",
       "asOf": "2026-12-16",
       "js": {
@@ -8381,12 +8717,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409591,
+      "gas": 421205,
       "match": true,
       "differs": []
     },
     {
-      "number": 102,
+      "number": 106,
       "input": "Граница · сумма 1 копейка не даёт аванса",
       "asOf": "2026-12-16",
       "js": {
@@ -8451,12 +8787,12 @@
         ],
         "checks": []
       },
-      "gas": 201732,
+      "gas": 207746,
       "match": true,
       "differs": []
     },
     {
-      "number": 103,
+      "number": 107,
       "input": "Граница · наибольшая сумма 2^53 − 1",
       "asOf": "2026-12-16",
       "js": {
@@ -8535,12 +8871,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409663,
+      "gas": 421349,
       "match": true,
       "differs": []
     },
     {
-      "number": 104,
+      "number": 108,
       "input": "Граница · сумма 2^53 вне точности",
       "asOf": "2026-12-16",
       "js": {
@@ -8605,12 +8941,12 @@
         ],
         "checks": []
       },
-      "gas": 201720,
+      "gas": 207722,
       "match": true,
       "differs": []
     },
     {
-      "number": 105,
+      "number": 109,
       "input": "Граница · дробная сумма",
       "asOf": "2026-12-16",
       "js": {
@@ -8675,12 +9011,12 @@
         ],
         "checks": []
       },
-      "gas": 201720,
+      "gas": 207722,
       "match": true,
       "differs": []
     },
     {
-      "number": 106,
+      "number": 110,
       "input": "Граница · пустой объект",
       "asOf": "2026-12-16",
       "js": {
@@ -8779,12 +9115,12 @@
         ],
         "checks": []
       },
-      "gas": 52920,
+      "gas": 55096,
       "match": true,
       "differs": []
     },
     {
-      "number": 107,
+      "number": 111,
       "input": "Граница · пустой список документов",
       "asOf": "2026-12-16",
       "js": {
@@ -8853,12 +9189,12 @@
         ],
         "checks": []
       },
-      "gas": 235241,
+      "gas": 240628,
       "match": true,
       "differs": []
     },
     {
-      "number": 108,
+      "number": 112,
       "input": "Граница · evidence не список",
       "asOf": "2026-12-16",
       "js": {
@@ -8923,12 +9259,12 @@
         ],
         "checks": []
       },
-      "gas": 165156,
+      "gas": 167332,
       "match": true,
       "differs": []
     },
     {
-      "number": 109,
+      "number": 113,
       "input": "Граница · повтор идентификатора документа",
       "asOf": "2026-12-16",
       "js": {
@@ -8993,12 +9329,12 @@
         ],
         "checks": []
       },
-      "gas": 212852,
+      "gas": 220187,
       "match": true,
       "differs": []
     },
     {
-      "number": 110,
+      "number": 114,
       "input": "Граница · доля аванса 0,25",
       "asOf": "2026-12-16",
       "js": {
@@ -9063,12 +9399,12 @@
         ],
         "checks": []
       },
-      "gas": 201812,
+      "gas": 207850,
       "match": true,
       "differs": []
     },
     {
-      "number": 111,
+      "number": 115,
       "input": "Граница · agriculturalUse строкой",
       "asOf": "2026-12-16",
       "js": {
@@ -9133,12 +9469,12 @@
         ],
         "checks": []
       },
-      "gas": 201800,
+      "gas": 207838,
       "match": true,
       "differs": []
     },
     {
-      "number": 112,
+      "number": 116,
       "input": "Граница · полис другой программы",
       "asOf": "2026-12-16",
       "js": {
@@ -9215,12 +9551,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 354349,
+      "gas": 363139,
       "match": true,
       "differs": []
     },
     {
-      "number": 113,
+      "number": 117,
       "input": "Граница · риск не покрыт полисом",
       "asOf": "2026-12-16",
       "js": {
@@ -9297,12 +9633,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 354355,
+      "gas": 363145,
       "match": true,
       "differs": []
     },
     {
-      "number": 114,
+      "number": 118,
       "input": "Граница · акт записан иначе · номер распоряжения 108-р",
       "asOf": "2026-12-16",
       "js": {
@@ -9379,12 +9715,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 355515,
+      "gas": 364349,
       "match": true,
       "differs": []
     },
     {
-      "number": 115,
+      "number": 119,
       "input": "Граница · акт записан иначе · полный текст распоряжения",
       "asOf": "2026-12-16",
       "js": {
@@ -9461,12 +9797,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 452570,
+      "gas": 461392,
       "match": true,
       "differs": []
     },
     {
-      "number": 116,
+      "number": 120,
       "input": "Граница · акт записан иначе · номер опубликования с ведущим нулём",
       "asOf": "2026-12-16",
       "js": {
@@ -9543,12 +9879,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 354795,
+      "gas": 363629,
       "match": true,
       "differs": []
     },
     {
-      "number": 117,
+      "number": 121,
       "input": "Граница · акт записан иначе · номер опубликования полноширинными цифрами",
       "asOf": "2026-12-16",
       "js": {
@@ -9625,12 +9961,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 354243,
+      "gas": 363077,
       "match": true,
       "differs": []
     },
     {
-      "number": 118,
+      "number": 122,
       "input": "Граница · акт записан иначе · ссылка на публикацию вместо номера",
       "asOf": "2026-12-16",
       "js": {
@@ -9707,12 +10043,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 377158,
+      "gas": 385979,
       "match": true,
       "differs": []
     },
     {
-      "number": 119,
+      "number": 123,
       "input": "Граница · псевдоним акта · 1108-р — другой номер",
       "asOf": "2026-12-16",
       "js": {
@@ -9793,12 +10129,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 376418,
+      "gas": 387434,
       "match": true,
       "differs": []
     },
     {
-      "number": 120,
+      "number": 124,
       "input": "Граница · псевдоним акта · 108-ра — буква вплотную справа",
       "asOf": "2026-12-16",
       "js": {
@@ -9879,12 +10215,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 377190,
+      "gas": 388206,
       "match": true,
       "differs": []
     },
     {
-      "number": 121,
+      "number": 125,
       "input": "Граница · псевдоним акта · приказ108-р — буква вплотную слева",
       "asOf": "2026-12-16",
       "js": {
@@ -9965,12 +10301,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 380803,
+      "gas": 391819,
       "match": true,
       "differs": []
     },
     {
-      "number": 122,
+      "number": 126,
       "input": "Граница · псевдоним акта · №108-р без пробела — знак номера считается разделителем",
       "asOf": "2026-12-16",
       "js": {
@@ -10049,12 +10385,96 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 412713,
+      "gas": 424351,
       "match": true,
       "differs": []
     },
     {
-      "number": 123,
+      "number": 127,
+      "input": "Граница · псевдоним акта · #108-р — решётка вместо знака номера",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 424351,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 128,
       "input": "Граница · псевдоним акта · акт № 108-Р. — знаки вокруг и заглавная",
       "asOf": "2026-12-16",
       "js": {
@@ -10133,12 +10553,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 413085,
+      "gas": 424723,
       "match": true,
       "differs": []
     },
     {
-      "number": 124,
+      "number": 129,
       "input": "Граница · псевдоним акта · 2108-р и 108-р — второе вхождение подходит",
       "asOf": "2026-12-16",
       "js": {
@@ -10217,12 +10637,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 415763,
+      "gas": 427401,
       "match": true,
       "differs": []
     },
     {
-      "number": 125,
+      "number": 130,
       "input": "Граница · неизвестный акт, записан как омский",
       "asOf": "2026-12-16",
       "js": {
@@ -10301,12 +10721,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 327554,
+      "gas": 337330,
       "match": true,
       "differs": []
     },
     {
-      "number": 126,
+      "number": 131,
       "input": "Граница · неизвестный акт другого региона",
       "asOf": "2026-12-16",
       "js": {
@@ -10381,12 +10801,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 305040,
+      "gas": 312517,
       "match": true,
       "differs": []
     },
     {
-      "number": 127,
+      "number": 132,
       "input": "Граница · хозяйство в другом регионе",
       "asOf": "2026-12-16",
       "js": {
@@ -10457,12 +10877,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 312171,
+      "gas": 320441,
       "match": true,
       "differs": []
     },
     {
-      "number": 128,
+      "number": 133,
       "input": "Граница · лишний неизвестный акт не мешает выплате",
       "asOf": "2026-12-16",
       "js": {
@@ -10543,12 +10963,12 @@
           "FLOOD=excluded"
         ]
       },
-      "gas": 431657,
+      "gas": 444546,
       "match": true,
       "differs": []
     },
     {
-      "number": 129,
+      "number": 134,
       "input": "Граница · ссылка известного акта при чужом номере",
       "asOf": "2026-12-16",
       "js": {
@@ -10629,12 +11049,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 382259,
+      "gas": 393275,
       "match": true,
       "differs": []
     },
     {
-      "number": 130,
+      "number": 135,
       "input": "Граница · ссылка известного акта при чужом номере и чужой зоне",
       "asOf": "2026-12-16",
       "js": {
@@ -10713,12 +11133,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 344078,
+      "gas": 353866,
       "match": true,
       "differs": []
     },
     {
-      "number": 131,
+      "number": 136,
       "input": "Граница · номер известного акта при чужой ссылке",
       "asOf": "2026-12-16",
       "js": {
@@ -10799,12 +11219,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 364283,
+      "gas": 375287,
       "match": true,
       "differs": []
     },
     {
-      "number": 132,
+      "number": 137,
       "input": "Граница · ссылка на файл публикации с номером акта",
       "asOf": "2026-12-16",
       "js": {
@@ -10883,12 +11303,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 412211,
+      "gas": 423884,
       "match": true,
       "differs": []
     },
     {
-      "number": 133,
+      "number": 138,
       "input": "Граница · дата отмены из заявки не читается",
       "asOf": "2026-12-16",
       "js": {
@@ -10965,12 +11385,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 354243,
+      "gas": 363077,
       "match": true,
       "differs": []
     },
     {
-      "number": 134,
+      "number": 139,
       "input": "Граница · акт отменён, а второй акт вне зоны — отказ по зоне",
       "asOf": "2026-12-16",
       "js": {
@@ -11049,12 +11469,12 @@
           "ACT2=outside_zone"
         ]
       },
-      "gas": 376999,
+      "gas": 387084,
       "match": true,
       "differs": []
     },
     {
-      "number": 135,
+      "number": 140,
       "input": "Граница · заключение с номером распоряжения вместо origin",
       "asOf": "2026-12-16",
       "js": {
@@ -11135,12 +11555,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 369639,
+      "gas": 380894,
       "match": true,
       "differs": []
     },
     {
-      "number": 136,
+      "number": 141,
       "input": "Граница · заключение со ссылкой акта из пакета",
       "asOf": "2026-12-16",
       "js": {
@@ -11221,12 +11641,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 368136,
+      "gas": 379391,
       "match": true,
       "differs": []
     },
     {
-      "number": 137,
+      "number": 142,
       "input": "Граница · заключение со ссылкой на файл публикации",
       "asOf": "2026-12-16",
       "js": {
@@ -11307,12 +11727,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 386688,
+      "gas": 397954,
       "match": true,
       "differs": []
     },
     {
-      "number": 138,
+      "number": 143,
       "input": "Граница · заключение со ссылкой сообщения МЧС",
       "asOf": "2026-12-16",
       "js": {
@@ -11393,12 +11813,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 368956,
+      "gas": 380222,
       "match": true,
       "differs": []
     },
     {
-      "number": 139,
+      "number": 144,
       "input": "Граница · покрытие начинается 05.08, после введения ЧС",
       "asOf": "2026-12-16",
       "js": {
@@ -11475,12 +11895,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 355438,
+      "gas": 364228,
       "match": true,
       "differs": []
     },
     {
-      "number": 140,
+      "number": 145,
       "input": "Граница · покрытие начинается в день введения ЧС",
       "asOf": "2026-12-16",
       "js": {
@@ -11557,12 +11977,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 355438,
+      "gas": 364228,
       "match": true,
       "differs": []
     },
     {
-      "number": 141,
+      "number": 146,
       "input": "Граница · покрытие начинается накануне введения ЧС",
       "asOf": "2026-12-16",
       "js": {
@@ -11641,12 +12061,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409615,
+      "gas": 421253,
       "match": true,
       "differs": []
     },
     {
-      "number": 142,
+      "number": 147,
       "input": "Граница · полис оформлен в день введения ЧС, покрытие с 01.05",
       "asOf": "2026-12-16",
       "js": {
@@ -11723,12 +12143,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 355459,
+      "gas": 364264,
       "match": true,
       "differs": []
     },
     {
-      "number": 143,
+      "number": 148,
       "input": "Граница · район с пробелом в конце",
       "asOf": "2026-12-16",
       "js": {
@@ -11807,12 +12227,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 400064,
+      "gas": 409010,
       "match": true,
       "differs": []
     },
     {
-      "number": 144,
+      "number": 149,
       "input": "Граница · район строчными с двойным пробелом",
       "asOf": "2026-12-16",
       "js": {
@@ -11891,12 +12311,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 400064,
+      "gas": 409010,
       "match": true,
       "differs": []
     },
     {
-      "number": 145,
+      "number": 150,
       "input": "Граница · риск записан одним словом «Засуха»",
       "asOf": "2026-12-16",
       "js": {
@@ -11975,12 +12395,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 394808,
+      "gas": 403754,
       "match": true,
       "differs": []
     },
     {
-      "number": 146,
+      "number": 151,
       "input": "Граница · риск записан как «засуха почвенная»",
       "asOf": "2026-12-16",
       "js": {
@@ -12059,12 +12479,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 395048,
+      "gas": 403994,
       "match": true,
       "differs": []
     },
     {
-      "number": 147,
+      "number": 152,
       "input": "Граница · другой риск, событие раньше начала засухи",
       "asOf": "2026-12-16",
       "js": {
@@ -12143,12 +12563,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 405533,
+      "gas": 417171,
       "match": true,
       "differs": []
     },
     {
-      "number": 148,
+      "number": 153,
       "input": "Граница · программа и риск в другом написании",
       "asOf": "2026-12-16",
       "js": {
@@ -12227,12 +12647,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409615,
+      "gas": 421253,
       "match": true,
       "differs": []
     },
     {
-      "number": 149,
+      "number": 154,
       "input": "Граница · программа «Чс» с полноширинным пробелом, риск через «ё»",
       "asOf": "2026-12-16",
       "js": {
@@ -12311,12 +12731,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 409615,
+      "gas": 421253,
       "match": true,
       "differs": []
     },
     {
-      "number": 150,
+      "number": 155,
       "input": "Граница · сезон 2027 года, запись УГМС за 2026 год не применяется",
       "asOf": "2027-12-01",
       "js": {
@@ -12395,12 +12815,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 447517,
+      "gas": 461245,
       "match": true,
       "differs": []
     },
     {
-      "number": 151,
+      "number": 156,
       "input": "Граница · район без записи УГМС, полис от 01.07",
       "asOf": "2026-12-16",
       "js": {
@@ -12479,12 +12899,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 394402,
+      "gas": 403560,
       "match": true,
       "differs": []
     },
     {
-      "number": 152,
+      "number": 157,
       "input": "Граница · район без записи УГМС, полис от 01.06",
       "asOf": "2026-12-16",
       "js": {
@@ -12563,12 +12983,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 394334,
+      "gas": 403492,
       "match": true,
       "differs": []
     },
     {
-      "number": 153,
+      "number": 158,
       "input": "Граница · район без записи УГМС, полис от 31.05",
       "asOf": "2026-12-16",
       "js": {
@@ -12647,12 +13067,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 403906,
+      "gas": 415488,
       "match": true,
       "differs": []
     },
     {
-      "number": 154,
+      "number": 159,
       "input": "Граница · no_damage без eventId",
       "asOf": "2026-12-16",
       "js": {
@@ -12733,12 +13153,12 @@
           "ND=excluded"
         ]
       },
-      "gas": 423517,
+      "gas": 436468,
       "match": true,
       "differs": []
     },
     {
-      "number": 155,
+      "number": 160,
       "input": "Граница · no_damage без fieldId",
       "asOf": "2026-12-16",
       "js": {
@@ -12819,12 +13239,12 @@
           "ND=excluded"
         ]
       },
-      "gas": 423517,
+      "gas": 436468,
       "match": true,
       "differs": []
     },
     {
-      "number": 156,
+      "number": 161,
       "input": "Граница · no_damage с методом вне списка",
       "asOf": "2026-12-16",
       "js": {
@@ -12905,12 +13325,12 @@
           "ND=excluded"
         ]
       },
-      "gas": 434098,
+      "gas": 447049,
       "match": true,
       "differs": []
     },
     {
-      "number": 157,
+      "number": 162,
       "input": "Граница · no_damage без eventId, вывод «No-Damage »",
       "asOf": "2026-12-16",
       "js": {
@@ -12991,12 +13411,12 @@
           "ND=excluded"
         ]
       },
-      "gas": 423517,
+      "gas": 436468,
       "match": true,
       "differs": []
     },
     {
-      "number": 158,
+      "number": 163,
       "input": "Граница · no_damage с условием «u3»",
       "asOf": "2026-12-16",
       "js": {
@@ -13077,12 +13497,12 @@
           "ND=no_damage"
         ]
       },
-      "gas": 432185,
+      "gas": 444944,
       "match": true,
       "differs": []
     },
     {
-      "number": 159,
+      "number": 164,
       "input": "Граница · no_damage с выводом «No damage»",
       "asOf": "2026-12-16",
       "js": {
@@ -13163,12 +13583,12 @@
           "ND=no_damage"
         ]
       },
-      "gas": 432185,
+      "gas": 444944,
       "match": true,
       "differs": []
     },
     {
-      "number": 160,
+      "number": 165,
       "input": "Граница · no_damage со статусом «Verified»",
       "asOf": "2026-12-16",
       "js": {
@@ -13249,12 +13669,12 @@
           "ND=no_damage"
         ]
       },
-      "gas": 432185,
+      "gas": 444944,
       "match": true,
       "differs": []
     },
     {
-      "number": 161,
+      "number": 166,
       "input": "Граница · no_damage без проверки не мешает выплате",
       "asOf": "2026-12-16",
       "js": {
@@ -13335,12 +13755,12 @@
           "ND=unverified"
         ]
       },
-      "gas": 426095,
+      "gas": 439032,
       "match": true,
       "differs": []
     },
     {
-      "number": 162,
+      "number": 167,
       "input": "Граница · запись реестра policy_terminated",
       "asOf": "2026-12-16",
       "js": {
@@ -13421,12 +13841,12 @@
           "TERMINATED=excluded"
         ]
       },
-      "gas": 423623,
+      "gas": 436682,
       "match": true,
       "differs": []
     },
     {
-      "number": 163,
+      "number": 168,
       "input": "Граница · сообщение no_emergency",
       "asOf": "2026-12-16",
       "js": {
@@ -13507,12 +13927,12 @@
           "NO-ES=excluded"
         ]
       },
-      "gas": 442378,
+      "gas": 455293,
       "match": true,
       "differs": []
     },
     {
-      "number": 164,
+      "number": 169,
       "input": "Граница · чужая запись реестра policy_record не вызывает сомнений",
       "asOf": "2026-12-16",
       "js": {
@@ -13593,12 +14013,12 @@
           "POLICY2=excluded"
         ]
       },
-      "gas": 428415,
+      "gas": 441460,
       "match": true,
       "differs": []
     },
     {
-      "number": 165,
+      "number": 170,
       "input": "Граница · запись реестра датирована 05.08",
       "asOf": "2026-12-16",
       "js": {
@@ -13677,12 +14097,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 404865,
+      "gas": 416291,
       "match": true,
       "differs": []
     },
     {
-      "number": 166,
+      "number": 171,
       "input": "Граница · observedAt прошлого года",
       "asOf": "2026-12-16",
       "js": {
@@ -13763,12 +14183,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 378090,
+      "gas": 389345,
       "match": true,
       "differs": []
     },
     {
-      "number": 167,
+      "number": 172,
       "input": "Граница · observedAt в день события",
       "asOf": "2026-12-16",
       "js": {
@@ -13847,12 +14267,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 410704,
+      "gas": 422342,
       "match": true,
       "differs": []
     },
     {
-      "number": 168,
+      "number": 173,
       "input": "Граница · observedAt накануне события",
       "asOf": "2026-12-16",
       "js": {
@@ -13933,12 +14353,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 378102,
+      "gas": 389357,
       "match": true,
       "differs": []
     },
     {
-      "number": 169,
+      "number": 174,
       "input": "Граница · observedAt позже даты заключения",
       "asOf": "2026-12-16",
       "js": {
@@ -14019,12 +14439,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 378134,
+      "gas": 389389,
       "match": true,
       "differs": []
     },
     {
-      "number": 170,
+      "number": 175,
       "input": "Граница · observedAt 32 июля",
       "asOf": "2026-12-16",
       "js": {
@@ -14105,12 +14525,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 378070,
+      "gas": 389325,
       "match": true,
       "differs": []
     },
     {
-      "number": 171,
+      "number": 176,
       "input": "Граница · observedAt не дата",
       "asOf": "2026-12-16",
       "js": {
@@ -14191,12 +14611,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 377873,
+      "gas": 389128,
       "match": true,
       "differs": []
     },
     {
-      "number": 172,
+      "number": 177,
       "input": "Граница · сцена 2025 года в ссылке",
       "asOf": "2026-12-16",
       "js": {
@@ -14277,12 +14697,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 408363,
+      "gas": 419618,
       "match": true,
       "differs": []
     },
     {
-      "number": 173,
+      "number": 178,
       "input": "Граница · сцена 2025 года в поле product",
       "asOf": "2026-12-16",
       "js": {
@@ -14363,12 +14783,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 377414,
+      "gas": 388669,
       "match": true,
       "differs": []
     },
     {
-      "number": 174,
+      "number": 179,
       "input": "Граница · сцена этого года до события",
       "asOf": "2026-12-16",
       "js": {
@@ -14449,12 +14869,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 408375,
+      "gas": 419630,
       "match": true,
       "differs": []
     },
     {
-      "number": 175,
+      "number": 180,
       "input": "Граница · сцена и observedAt 06.08.2026",
       "asOf": "2026-12-16",
       "js": {
@@ -14533,12 +14953,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 441968,
+      "gas": 453606,
       "match": true,
       "differs": []
     },
     {
-      "number": 176,
+      "number": 181,
       "input": "Граница · asOf на день позже среза",
       "asOf": "2026-12-17",
       "js": {
@@ -14603,12 +15023,12 @@
         ],
         "checks": []
       },
-      "gas": 201944,
+      "gas": 207982,
       "match": true,
       "differs": []
     },
     {
-      "number": 177,
+      "number": 182,
       "input": "Граница · asOf несуществующей датой",
       "asOf": "2026-02-29",
       "js": {
@@ -14673,12 +15093,12 @@
         ],
         "checks": []
       },
-      "gas": 201818,
+      "gas": 207856,
       "match": true,
       "differs": []
     },
     {
-      "number": 178,
+      "number": 183,
       "input": "Граница · asOf числом",
       "asOf": 2026,
       "js": {
@@ -14743,12 +15163,12 @@
         ],
         "checks": []
       },
-      "gas": 201599,
+      "gas": 207637,
       "match": true,
       "differs": []
     },
     {
-      "number": 179,
+      "number": 184,
       "input": "Граница · asOf словом",
       "asOf": "завтра",
       "js": {
@@ -14813,12 +15233,12 @@
         ],
         "checks": []
       },
-      "gas": 201599,
+      "gas": 207637,
       "match": true,
       "differs": []
     },
     {
-      "number": 180,
+      "number": 185,
       "input": "Граница · asOf не передан — берётся срез",
       "js": {
         "decision": "PAY_ADVANCE",
@@ -14896,12 +15316,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 408815,
+      "gas": 420453,
       "match": true,
       "differs": []
     },
     {
-      "number": 181,
+      "number": 186,
       "input": "Граница · asOf не передан, заключение датировано будущим",
       "js": {
         "decision": "NOT_ENOUGH_DATA",
@@ -14981,12 +15401,12 @@
           "FIELD=excluded"
         ]
       },
-      "gas": 365193,
+      "gas": 376448,
       "match": true,
       "differs": []
     },
     {
-      "number": 182,
+      "number": 187,
       "input": "Граница · район «constructor» при площади 5 млн га",
       "asOf": "2026-12-16",
       "js": {
@@ -15065,12 +15485,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 398916,
+      "gas": 410335,
       "match": true,
       "differs": []
     },
     {
-      "number": 183,
+      "number": 188,
       "input": "Граница · район «__proto__» при площади 5 млн га",
       "asOf": "2026-12-16",
       "js": {
@@ -15149,12 +15569,12 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 398916,
+      "gas": 410335,
       "match": true,
       "differs": []
     },
     {
-      "number": 184,
+      "number": 189,
       "input": "Граница · район «toString» при площади 5 млн га",
       "asOf": "2026-12-16",
       "js": {
@@ -15233,7 +15653,3571 @@
           "FIELD=accepted"
         ]
       },
-      "gas": 398916,
+      "gas": 410335,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 190,
+      "input": "Граница · уведомление в последний день срока",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 422994,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 191,
+      "input": "Граница · уведомление на день позже срока",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "NOTICE",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "NOTICE",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 418172,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 192,
+      "input": "Граница · уведомление в день события",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 422994,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 193,
+      "input": "Граница · уведомление датировано раньше, чем узнал",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 422994,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 194,
+      "input": "Граница · срок через праздник 12 июня, уведомление 16.06",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 417122,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 195,
+      "input": "Граница · срок через праздник 12 июня, уведомление 17.06",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "NOTICE",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "NOTICE",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 412300,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 196,
+      "input": "Граница · дата уведомления не в формате",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "INPUT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 0,
+        "sources": [],
+        "accepted": [
+          0,
+          0,
+          0
+        ],
+        "conditions": [
+          "not_checked",
+          "not_checked",
+          "not_checked"
+        ],
+        "gaps": [
+          "event.reportedAt"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": []
+      },
+      "solidity": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "INPUT",
+        "amountKopecks": "0",
+        "independentCount": 0,
+        "accepted": [
+          0,
+          0,
+          0
+        ],
+        "conditions": [
+          "not_checked",
+          "not_checked",
+          "not_checked"
+        ],
+        "gaps": [
+          "event.reportedAt"
+        ],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": []
+      },
+      "gas": 209295,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 197,
+      "input": "Граница · дата «узнал» словом",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "INPUT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 0,
+        "sources": [],
+        "accepted": [
+          0,
+          0,
+          0
+        ],
+        "conditions": [
+          "not_checked",
+          "not_checked",
+          "not_checked"
+        ],
+        "gaps": [
+          "event.knownAt"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": []
+      },
+      "solidity": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "INPUT",
+        "amountKopecks": "0",
+        "independentCount": 0,
+        "accepted": [
+          0,
+          0,
+          0
+        ],
+        "conditions": [
+          "not_checked",
+          "not_checked",
+          "not_checked"
+        ],
+        "gaps": [
+          "event.knownAt"
+        ],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": []
+      },
+      "gas": 209247,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 198,
+      "input": "Граница · дата уведомления 30 февраля",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "INPUT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 0,
+        "sources": [],
+        "accepted": [
+          0,
+          0,
+          0
+        ],
+        "conditions": [
+          "not_checked",
+          "not_checked",
+          "not_checked"
+        ],
+        "gaps": [
+          "event.reportedAt"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": []
+      },
+      "solidity": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "INPUT",
+        "amountKopecks": "0",
+        "independentCount": 0,
+        "accepted": [
+          0,
+          0,
+          0
+        ],
+        "conditions": [
+          "not_checked",
+          "not_checked",
+          "not_checked"
+        ],
+        "gaps": [
+          "event.reportedAt"
+        ],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": []
+      },
+      "gas": 209536,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 199,
+      "input": "Граница · дата уведомления позже дня рассмотрения",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "INPUT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 0,
+        "sources": [],
+        "accepted": [
+          0,
+          0,
+          0
+        ],
+        "conditions": [
+          "not_checked",
+          "not_checked",
+          "not_checked"
+        ],
+        "gaps": [
+          "event.reportedAt"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": []
+      },
+      "solidity": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "INPUT",
+        "amountKopecks": "0",
+        "independentCount": 0,
+        "accepted": [
+          0,
+          0,
+          0
+        ],
+        "conditions": [
+          "not_checked",
+          "not_checked",
+          "not_checked"
+        ],
+        "gaps": [
+          "event.reportedAt"
+        ],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": []
+      },
+      "gas": 209524,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 200,
+      "input": "Граница · задано только knownAt",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 422092,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 201,
+      "input": "Граница · задано только reportedAt, спустя месяц",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 422066,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 202,
+      "input": "Граница · опоздание с уведомлением при нехватке источников",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "SOURCES_MISSING",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 1,
+        "sources": [
+          "ACT"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [
+          "independentSources"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "SOURCES_MISSING",
+        "amountKopecks": "0",
+        "independentCount": 1,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [
+          "independentSources"
+        ],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 391717,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 203,
+      "input": "Граница · опоздание с уведомлением и запись реестра от 05.08",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "NOTICE",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "NOTICE",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 418003,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 204,
+      "input": "Граница · срок пять рабочих дней, уведомление 17.07",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 422994,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 205,
+      "input": "Граница · срок пять рабочих дней, уведомление 20.07",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "NOTICE",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "NOTICE",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 418172,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 206,
+      "input": "Граница · страховая сумма в заявке в 100 раз больше, чем в реестре",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 416340,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 207,
+      "input": "Граница · начало страхования в заявке раньше, чем в реестре",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 416313,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 208,
+      "input": "Граница · окончание страхования в заявке позже, чем в реестре",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 416416,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 209,
+      "input": "Граница · площадь в заявке больше, чем в реестре",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 416487,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 210,
+      "input": "Граница · площадь в заявке на 0,5 га больше, чем в реестре",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 416487,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 211,
+      "input": "Граница · запись реестра без условий договора",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 416172,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 212,
+      "input": "Граница · запись реестра без поля sumKopecks",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 416292,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 213,
+      "input": "Граница · запись реестра без поля start",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 416321,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 214,
+      "input": "Граница · запись реестра без поля end",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 416362,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 215,
+      "input": "Граница · запись реестра без поля areaHa",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 416451,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 216,
+      "input": "Граница · сумма в реестре строкой",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 416292,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 217,
+      "input": "Граница · вторая запись реестра с другой суммой",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          2,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted",
+          "POLICY2=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          2,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted",
+          "POLICY2=accepted"
+        ]
+      },
+      "gas": 439162,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 218,
+      "input": "Граница · сценарий 02, событие сдвинуто на 30.06 при прежнем заключении",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 416447,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 219,
+      "input": "Граница · сценарий 02, событие 30.06 и заключение с той же датой",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 421225,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 220,
+      "input": "Граница · заключение без даты события",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 416427,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 221,
+      "input": "Граница · заключение с другой датой события",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "MANUAL_REVIEW",
+        "state": "MANUAL_REVIEW",
+        "rule": "DOUBT",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "MANUAL_REVIEW"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 416475,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 222,
+      "input": "Граница · порог 3, независимых источников три",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 421253,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 223,
+      "input": "Граница · порог 3, независимых источников два",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "SOURCES_MISSING",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 2,
+        "sources": [
+          "ACT",
+          "FIELD"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [
+          "independentSources"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "SOURCES_MISSING",
+        "amountKopecks": "0",
+        "independentCount": 2,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [
+          "independentSources"
+        ],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 392289,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 224,
+      "input": "Граница · порог 2, независимых источников два",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "independentCount": 2,
+        "sources": [
+          "ACT",
+          "FIELD"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "independentCount": 2,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 419410,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 225,
+      "input": "Граница · порог 1, все источники с одним issuer",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "independentCount": 1,
+        "sources": [
+          "ACT"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "independentCount": 1,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "sources": [
+          "ACT"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 417164,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 226,
+      "input": "Граница · порог 4, независимых источников три",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "SOURCES_MISSING",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [
+          "independentSources"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "SOURCES_MISSING",
+        "amountKopecks": "0",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [
+          "independentSources"
+        ],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 394132,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 227,
+      "input": "Граница · акт уровня municipal",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "EVIDENCE_MISSING",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 2,
+        "sources": [
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          0,
+          1,
+          1
+        ],
+        "conditions": [
+          "missing",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [
+          "U1"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": [
+          "ACT=excluded",
+          "MCHS=excluded",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "EVIDENCE_MISSING",
+        "amountKopecks": "0",
+        "independentCount": 2,
+        "accepted": [
+          0,
+          1,
+          1
+        ],
+        "conditions": [
+          "missing",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [
+          "U1"
+        ],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": [
+          "ACT=excluded",
+          "MCHS=excluded",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 386378,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 228,
+      "input": "Граница · акт уровня local, событие после отмены",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "EVIDENCE_MISSING",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 2,
+        "sources": [
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          0,
+          1,
+          1
+        ],
+        "conditions": [
+          "missing",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [
+          "U1"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": [
+          "ACT=excluded",
+          "MCHS=excluded",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "EVIDENCE_MISSING",
+        "amountKopecks": "0",
+        "independentCount": 2,
+        "accepted": [
+          0,
+          1,
+          1
+        ],
+        "conditions": [
+          "missing",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [
+          "U1"
+        ],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": [
+          "ACT=excluded",
+          "MCHS=excluded",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 386366,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 229,
+      "input": "Граница · акт уровня federal",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 421299,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 230,
+      "input": "Граница · акт уровня interregional",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 421276,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 231,
+      "input": "Граница · уровень акта в другом регистре",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "EVIDENCE_MISSING",
+        "amountKopecks": "0",
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "independentCount": 2,
+        "sources": [
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          0,
+          1,
+          1
+        ],
+        "conditions": [
+          "missing",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [
+          "U1"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": [
+          "ACT=excluded",
+          "MCHS=excluded",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "NOT_ENOUGH_DATA",
+        "state": "WAITING_DATA",
+        "rule": "EVIDENCE_MISSING",
+        "amountKopecks": "0",
+        "independentCount": 2,
+        "accepted": [
+          0,
+          1,
+          1
+        ],
+        "conditions": [
+          "missing",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [
+          "U1"
+        ],
+        "creditedKopecks": "0",
+        "balanceKopecks": "0",
+        "duplicate": false,
+        "sources": [
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "WAITING_DATA"
+        ],
+        "checks": [
+          "ACT=excluded",
+          "MCHS=excluded",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 386378,
+      "match": true,
+      "differs": []
+    },
+    {
+      "number": 232,
+      "input": "Граница · уровень акта не указан",
+      "asOf": "2026-12-16",
+      "js": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "independentCount": 3,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "solidity": {
+        "decision": "PAY_ADVANCE",
+        "state": "ADVANCE_PAID",
+        "rule": "ALL_CONFIRMED",
+        "amountKopecks": "60000000",
+        "independentCount": 3,
+        "accepted": [
+          2,
+          1,
+          1
+        ],
+        "conditions": [
+          "confirmed",
+          "confirmed",
+          "confirmed"
+        ],
+        "gaps": [],
+        "creditedKopecks": "60000000",
+        "balanceKopecks": "60000000",
+        "duplicate": false,
+        "sources": [
+          "ACT",
+          "FIELD",
+          "POLICY"
+        ],
+        "history": [
+          "POLICY_ACTIVE",
+          "EVENT_REPORTED",
+          "CHECKING",
+          "ADVANCE_PAID"
+        ],
+        "checks": [
+          "ACT=accepted",
+          "MCHS=accepted",
+          "POLICY=accepted",
+          "FIELD=accepted"
+        ]
+      },
+      "gas": 421230,
       "match": true,
       "differs": []
     }
