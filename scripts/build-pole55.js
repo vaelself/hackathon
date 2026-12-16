@@ -58,6 +58,7 @@ function collect() {
     card: json('data/case24/event.json'),
     scenarios: Object.fromEntries(['01', '02', '03', '04', '05'].map(id => [id, json('data/scenarios/' + id + '.json')])),
     trapOwn: json('data/traps/own.json'),
+    trapTheirs: { name: 'theirs-case26.json', source: 'участник команды кейса 26', input: json('data/traps/theirs-case26.json') },
     trapVariants: json('data/traps/variants.json').variants,
     window: { width, height, areaHa: area.area_ha_grid, tile: area.tile, center: area.center_lon_lat },
     scenes: scenes.map(scene => ({

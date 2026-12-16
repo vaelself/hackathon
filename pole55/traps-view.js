@@ -113,7 +113,9 @@ export function trapsView(data, { openInClaim }) {
   fileInput.addEventListener('change', () => { if (fileInput.files[0]) load(fileInput.files[0]) })
   const drop = h('section', { class: 'card trap-theirs' },
     h('h2', {}, 'Ловушка другой команды'),
-    h('p', { class: 'lead' }, 'Файл пока не получен. Когда придёт, перетащите его сюда: контракт ответит сразу.'),
+    h('p', { class: 'lead' }, data.trapTheirs
+      ? 'Получена от: ' + data.trapTheirs.source + '. Файл уже прогнан через контракт. Другой файл можно перетащить сюда.'
+      : 'Файл пока не получен. Когда придёт, перетащите его сюда: контракт ответит сразу.'),
     theirsOut, editor,
     h('div', { class: 'row' },
       h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => fileInput.click() }, 'Выбрать файл'),
@@ -178,6 +180,13 @@ export function trapsView(data, { openInClaim }) {
         : h('tr', { class: 'is-empty' }, h('th', {}, name), h('td', { colspan: 4 }, empty))))
   }
   renderTable()
+
+  // Ловушка, полученная от другой команды, показывается сразу. Файл лежит в data/traps без изменений.
+  if (data.trapTheirs) {
+    theirsName = data.trapTheirs.name + ' · ' + data.trapTheirs.source
+    editor.value = JSON.stringify(data.trapTheirs.input, null, 2)
+    runTheirs()
+  }
 
   const node = h('div', { class: 'traps' },
     h('div', { class: 'traps-left' }, ownCard, drop),

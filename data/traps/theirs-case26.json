@@ -1,0 +1,104 @@
+{
+  "policy": {
+    "id": "DEMO-55-001",
+    "fieldId": "DEMO-FIELD-01",
+    "region": "Омская область",
+    "district": "Оконешниковский район",
+    "agriculturalUse": true,
+    "crop": "Яровая пшеница",
+    "areaHa": 80,
+    "program": "ЧС",
+    "risks": [
+      "Почвенная засуха"
+    ],
+    "issuedAt": "2026-08-06",
+    "start": "2026-08-07",
+    "end": "2026-09-30",
+    "sumKopecks": 200000000,
+    "advanceShare": 0.3,
+    "simulated": true
+  },
+  "event": {
+    "id": "DEMO-DROUGHT-2026",
+    "date": "2026-07-10",
+    "risk": "Почвенная засуха",
+    "dateBasis": "10 июля — учебная дата воздействия на поле в период почвенной засухи. УГМС зафиксировало начало засухи в районе 18 июня. Дата ущерба конкретному хозяйству неизвестна.",
+    "simulated": true
+  },
+  "evidence": [
+    {
+      "id": "ACT",
+      "condition": "U1",
+      "issuer": "Губернатор Омской области, и. о. Р. Р. Мингазов",
+      "method": "legal_act",
+      "origin": "5500202608040002",
+      "url": "http://publication.pravo.gov.ru/document/5500202608040002",
+      "date": "2026-08-04",
+      "region": "Омская область",
+      "districts": [
+        "*"
+      ],
+      "landUse": "agricultural_production",
+      "status": "verified",
+      "finding": "emergency",
+      "simulated": false
+    },
+    {
+      "id": "MCHS",
+      "condition": "U1",
+      "issuer": "ГУ МЧС России по Омской области",
+      "method": "official_notice",
+      "origin": "5500202608040002",
+      "url": "https://55.mchs.gov.ru/deyatelnost/press-centr/operativnaya-informaciya/5805841",
+      "date": "2026-08-05",
+      "region": "Омская область",
+      "districts": [
+        "*"
+      ],
+      "landUse": "agricultural_production",
+      "status": "verified",
+      "finding": "emergency",
+      "simulated": false
+    },
+    {
+      "id": "POLICY",
+      "condition": "U2",
+      "issuer": "Страховщик (учебный)",
+      "method": "policy_register",
+      "origin": "DEMO-REGISTRY-001",
+      "url": "urn:demo:policy:55-001",
+      "date": "2026-08-06",
+      "region": "Омская область",
+      "districts": [
+        "Оконешниковский район"
+      ],
+      "policyId": "DEMO-55-001",
+      "status": "verified",
+      "finding": "policy_record",
+      "simulated": true,
+      "sumKopecks": 200000000,
+      "start": "2026-08-07",
+      "end": "2026-09-30",
+      "areaHa": 80
+    },
+    {
+      "id": "FIELD",
+      "condition": "U3",
+      "issuer": "Служба агромониторинга (учебная)",
+      "method": "satellite_assessment",
+      "origin": "DEMO-EXPERT-001",
+      "url": "urn:demo:assessment:001",
+      "date": "2026-08-06",
+      "region": "Омская область",
+      "districts": [
+        "Оконешниковский район"
+      ],
+      "fieldId": "DEMO-FIELD-01",
+      "eventId": "DEMO-DROUGHT-2026",
+      "status": "verified",
+      "finding": "damage",
+      "simulated": true,
+      "damageDate": "2026-07-10"
+    }
+  ]
+}
