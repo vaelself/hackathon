@@ -13,6 +13,8 @@ const types = {
 export const files = new Set([
   'index.html', 'web/style.css', 'web/app.js', 'web/session.js', 'web/logo.svg',
   'src/wallet.js', 'src/contract.js', 'src/evidence.js', 'tests/expected.json',
+  'src/reference.js', 'web/traps.js', 'web/common.js', 'data/traps/own.json',
+  'data/case24/sources/5500202609250014.pdf',
   'data/case24/event.json', 'data/sentinel/scenes.json', 'data/case24/ndvi/season.png',
   'output/pdf/okoneshnikovo-2026.pdf', 'docs/architecture.svg',
   ...['01', '02', '03', '04', '05'].map(id => 'data/scenarios/' + id + '.json'),

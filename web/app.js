@@ -1,22 +1,13 @@
+import { $, $$, money, day, formatDates, names, statuses, element, download } from './common.js'
+import { setupTraps } from './traps.js'
 import { openClaim, runSuite } from './session.js'
 
-const $ = selector => document.querySelector(selector)
-const $$ = selector => [...document.querySelectorAll(selector)]
-const rubles = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', minimumFractionDigits: 0 })
-const money = kopecks => rubles.format(kopecks / 100)
-const day = iso => iso.split('-').reverse().join('.')
-const formatDates = text => text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, day)
 const label = iso => new Date(iso).toLocaleDateString('ru-RU', { month: 'long', day: 'numeric', timeZone: 'UTC' })
 const decisions = {
   PAY_ADVANCE: 'Аванс перечислен',
   NO_PAY: 'В выплате отказано',
   NOT_ENOUGH_DATA: 'Недостаточно данных',
   MANUAL_REVIEW: 'Нужна ручная проверка',
-}
-const names = { U1: 'Зона ЧС', U2: 'Страховое покрытие', U3: 'Ущерб на поле' }
-const statuses = {
-  confirmed: ['✓', 'Подтверждено'], negative: ['×', 'Не выполнено'],
-  missing: ['…', 'Нет подтверждения'], conflict: ['!', 'Противоречие'], not_checked: ['–', 'Не проверено'],
 }
 const methods = {
   legal_act: 'Правовой акт', official_notice: 'Ведомственное сообщение',
@@ -25,25 +16,10 @@ const methods = {
 const scenarios = Object.fromEntries($$('#scenario option').map(el => [el.value, el.textContent]))
 let inputs, card, imagery, expected, claim, report
 
-function element(tag, content, className) {
-  const el = document.createElement(tag)
-  if (className) el.className = className
-  if (content != null) el.textContent = content
-  return el
-}
-
 async function load(path) {
   const response = await fetch(path)
   if (!response.ok) throw new Error('Не удалось открыть ' + path)
   return response.json()
-}
-
-function download(file, data) {
-  const link = element('a')
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
-  link.download = file + '.json'
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
 
 // Снимки описывают район. Они не меняют заключения учебного эксперта по полю.
@@ -246,6 +222,9 @@ function show(page) {
     $('#' + b.dataset.page).hidden = b.dataset.page !== page
   }
   $('#picker').hidden = page === 'suite'
+  $('main > .heading').hidden = page === 'traps'
+  $('footer').hidden = page === 'traps'
+  if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page)
   window.scrollTo(0, 0)
 }
 
@@ -258,8 +237,9 @@ function start(id) {
 
 async function init() {
   const files = Object.keys(scenarios).map(async id => [id, await load('data/scenarios/' + id + '.json')])
-  const [pairs, eventCard, scenes, targets] = await Promise.all([
+  const [pairs, eventCard, scenes, targets, own] = await Promise.all([
     Promise.all(files), load('data/case24/event.json'), load('data/sentinel/scenes.json'), load('tests/expected.json'),
+    load('data/traps/own.json'),
   ])
   inputs = Object.fromEntries(pairs)
   card = eventCard
@@ -281,8 +261,15 @@ async function init() {
   $('#run').onclick = showSuite
   $('#download-log').onclick = () => download('pole55-' + $('#scenario').value, claim.steps)
   $('#download-suite').onclick = () => download('pole55-scenarios', report)
+  setupTraps(own, inputs)
   showYear(card.hazard_start_district.slice(0, 4))
+  const initial = location.hash.slice(1)
   start('04')
+  if ($$('[data-page]').some(b => b.dataset.page === initial)) show(initial)
+  window.addEventListener('hashchange', () => {
+    const page = location.hash.slice(1)
+    if ($$('[data-page]').some(b => b.dataset.page === page)) show(page)
+  })
   $('#loading').hidden = true
   $('main').hidden = false
 }

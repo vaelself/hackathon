@@ -1,0 +1,10 @@
+{
+  "own": {"decision": "NO_PAY", "rule": "PERIOD", "why": "Событие позже отмены режима ЧС распоряжением № 151-р."},
+  "late-policy": {"decision": "NO_PAY", "rule": "COVERAGE", "why": "Полис оформлен после введения режима ЧС."},
+  "area": {"decision": "MANUAL_REVIEW", "rule": "AREA", "why": "Площадь поля больше всей посевной площади региона."},
+  "retelling": {"decision": "NOT_ENOUGH_DATA", "rule": "EVIDENCE_MISSING", "why": "Публикация с номером акта не подтверждает ущерб на поле."},
+  "last-year": {"decision": "NOT_ENOUGH_DATA", "rule": "EVIDENCE_MISSING", "why": "Наблюдение прошлого сезона не относится к событию."},
+  "neighbour": {"decision": "NO_PAY", "rule": "ZONE", "why": "Акт другого региона не включает район хозяйства."},
+  "mid-drought": {"decision": "MANUAL_REVIEW", "rule": "HAZARD", "why": "Полис оформлен после начала засухи по данным УГМС."},
+  "future-date": {"decision": "NOT_ENOUGH_DATA", "rule": "EVIDENCE_MISSING", "why": "Дата заключения позже даты рассмотрения."}
+}

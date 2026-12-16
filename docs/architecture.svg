@@ -59,12 +59,12 @@
       <text x="498" y="517">U3</text>
     </g>
     <g class="label">
-      <text x="556" y="345">Зона ЧС</text>
+      <text x="556" y="345">Зона и срок ЧС</text>
       <text x="556" y="431">Договор</text>
       <text x="556" y="517">Ущерб</text>
     </g>
     <g class="copy" fill="#e1efe8">
-      <text x="556" y="377">Поле входит в зону акта?</text>
+      <text x="556" y="377">Акт охватывает поле и событие?</text>
       <text x="556" y="463">Полис покрывает событие?</text>
       <text x="556" y="549">Потери на поле подтверждены?</text>
     </g>
@@ -80,11 +80,11 @@
     <rect x="1070" y="299" width="474" height="122" rx="16" fill="#fae8e5"/>
     <text x="1095" y="332" class="code" fill="#9a4336">REJECTED</text>
     <text x="1095" y="371" class="head">Отказ с объяснением</text>
-    <text x="1095" y="403" class="copy">Нет покрытия или поле вне зоны</text>
+    <text x="1095" y="403" class="copy">Нет покрытия, вне зоны или срока</text>
     <rect x="1070" y="447" width="474" height="122" rx="16" fill="#e4ecfa"/>
     <text x="1095" y="480" class="code" fill="#395e98">MANUAL_REVIEW</text>
     <text x="1095" y="519" class="head">Решает эксперт</text>
-    <text x="1095" y="551" class="copy">Подтверждения противоречивы</text>
+    <text x="1095" y="551" class="copy">Спорные сведения о событии</text>
     <rect x="1070" y="595" width="474" height="122" rx="16" fill="#fceecf"/>
     <text x="1095" y="628" class="code" fill="#915608">WAITING_DATA</text>
     <text x="1095" y="667" class="head">Запрос данных</text>

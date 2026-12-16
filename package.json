@@ -13,7 +13,8 @@
     "test:web": "node --test tests/browser.js",
     "check": "npm test",
     "demo": "node scripts/demo.js",
-    "scenario": "node scripts/scenario.js"
+    "scenario": "node scripts/scenario.js",
+    "trap": "node scripts/trap.js"
   },
   "devDependencies": {
     "playwright-core": "1.62.1"

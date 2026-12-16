@@ -97,7 +97,7 @@ dialog img { display: block; margin: 15px auto; max-width: 100%; max-height: 65v
 .independence { border-top: 1px solid var(--line); padding-top: 13px; font-size: 14px; color: var(--muted); flex-wrap: wrap }
 #confirmed { color: var(--muted); font-size: 14px; font-weight: 600 }
 details + details { border-top: 1px solid var(--line) }
-details, .result { --signal: var(--green) }
+details, .result, .trap-receipt { --signal: var(--green) }
 [data-result=negative], [data-decision=NO_PAY] { --signal: var(--red) }
 [data-result=missing], [data-result=not_checked], [data-decision=NOT_ENOUGH_DATA] { --signal: var(--amber) }
 [data-result=conflict], [data-decision=MANUAL_REVIEW], .checks:has([data-decision=MANUAL_REVIEW]) [data-result=negative] { --signal: var(--blue) }
@@ -244,4 +244,72 @@ td:nth-child(4), td:last-child { white-space: nowrap }
     --button: #c3f198;
     --button-text: #10382a;
   }
+}
+
+/* Обмен файлами. Полис выбранного сценария остаётся в своей вкладке. */
+#traps .heading p { color: var(--muted) }
+.trap-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 20px }
+.trap-grid .panel { padding: 23px }
+.trap-grid .text-link, .trap-tools, .trap-bottom button { font-size: 14px }
+.trap-grid .note { margin: 10px 0 18px; font-size: 14px }
+.trap-dates { display: grid; grid-template-columns: repeat(3, 1fr); margin: 20px 0; gap: 8px }
+.trap-dates div { display: grid; grid-template-rows: 1fr auto; gap: 3px }
+.trap-dates div + div { padding-left: 15px; border-left: 1px solid var(--line) }
+.trap-dates span, .trap-receipt span { font-size: 13px; color: var(--muted) }
+.trap-dates b { font-size: 17px; font-variant-numeric: tabular-nums }
+.trap-dates div:nth-child(2) b { color: var(--red) }
+.trap-receipt { padding: 16px 18px; border-radius: 13px; background: color-mix(in srgb, var(--signal) 7%, var(--panel)); overflow-wrap: anywhere }
+.trap-receipt .eyebrow, .trap-receipt code { color: var(--signal); font-weight: 670; font-size: 12px; letter-spacing: .035em }
+.trap-receipt .row { flex-wrap: wrap; gap: 5px }
+.trap-receipt .row:last-child { border-top: 1px solid color-mix(in srgb, var(--signal) 20%, transparent); margin-top: 13px; padding-top: 11px }
+.trap-receipt h3 { font-size: 21px; margin: 8px 0 }
+.trap-receipt p, .trap-details { font-size: 14px }
+.trap-receipt .known-file { font-weight: 600; margin-top: 8px }
+.trap-details { overflow-wrap: anywhere }
+.trap-details summary { display: flex; justify-content: space-between; font-weight: 610; padding: 15px 0; font-size: 14px }
+.trap-details .history { font-size: 12px; color: var(--green); font-weight: 600 }
+.trap-details p, .trap-details ul { color: var(--muted); margin-bottom: 6px }
+.trap-details ul { padding-left: 20px }
+.trap-details b { display: block; margin: 11px 0 3px }
+.trap-tools { border-top: 1px solid var(--line); padding-top: 14px; flex-wrap: wrap }
+.trap-bottom { flex-wrap: wrap; padding: 14px 0 18px; gap: 8px }
+.trap-bottom .note { margin: 0 }
+.dropzone { display: flex; position: relative; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 36px 12px; border: 1.5px dashed color-mix(in srgb, var(--green) 50%, var(--panel)); border-radius: 13px; background: var(--page); color: var(--green); text-transform: none; letter-spacing: 0; font-size: 15px; text-align: center; cursor: pointer }
+.dropzone svg { width: 37px; height: 37px; margin-bottom: 7px; stroke-width: 1.5 }
+.dropzone span { color: var(--muted); font-size: 13px; font-weight: 450 }
+.dropzone input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0 }
+.dropzone:hover, .dragging, .dropzone:focus-within { border-color: var(--green); background: color-mix(in srgb, var(--green) 9%, var(--panel)) }
+.dropzone:focus-within { outline: 2px solid var(--green); outline-offset: 3px }
+.dropzone.compact { flex-direction: row; font-size: 14px; padding: 10px }
+.compact span { display: none }
+.compact svg { height: 20px; width: 20px; margin: 0 }
+#file-error { margin: 14px 0 2px; color: var(--red); font-size: 14px; overflow-wrap: anywhere }
+#upload-info { margin: 13px 0; font-size: 14px }
+#file-name { overflow-wrap: anywhere }
+#clear-file { flex-shrink: 0 }
+.team-field { margin: 10px 0 14px }
+.team-field input { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; width: 100%; font: inherit; margin-top: 5px }
+.format summary { padding-bottom: 0 }
+.format[open] summary { padding-bottom: 12px }
+@media (min-width: 671px) and (max-width: 900px) {
+  .bar { gap: 12px }
+  nav { gap: 8px }
+  .pdf { font-size: 12px; gap: 4px }
+}
+@media (max-width: 900px) {
+  .trap-grid { grid-template-columns: minmax(0, 1fr); gap: 14px }
+}
+@media (max-width: 670px) {
+  nav { gap: 4px }
+  nav button { padding-inline: 0; font-size: clamp(11px, 3.4vw, 14px) }
+  .trap-grid .panel { padding: 16px }
+  .trap-grid h2 { font-size: 17px }
+  .trap-dates { gap: 4px }
+  .trap-dates b { font-size: clamp(12px, 3.6vw, 16px) }
+  .trap-dates span { font-size: 12px }
+  .trap-dates div + div { padding-left: 7px }
+  .trap-bottom { padding-bottom: 22px }
+  .trap-grid .text-link, .trap-tools { font-size: 13px }
+  .trap-receipt { padding: 13px }
+  .trap-receipt h3 { font-size: 19px }
 }

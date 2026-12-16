@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { evaluate } from '../src/contract.js'
 import { createContract } from '../src/wallet.js'
+import { reference } from '../src/reference.js'
 
 const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'))
 const sample = (id = '01') => read('../data/scenarios/' + id + '.json')
@@ -202,7 +203,7 @@ test('Независимая пара может не содержать пер�
   const [act, , policy, field] = input.evidence
   policy.issuer = act.issuer
   field.method = act.method
-  const result = evaluate(input)
+  const result = evaluate(input, { ...reference, damageMethods: [...reference.damageMethods, act.method] })
   assert.equal(result.independentCount, 2)
   assert.equal(result.decision, 'PAY_ADVANCE')
 })
@@ -232,10 +233,16 @@ for (const key of ['origin', 'method', 'issuer']) {
   test('Для выплаты недостаточно источников с общим ' + key, () => {
     const input = sample()
     for (const record of input.evidence) record[key] = input.evidence[0][key]
-    const result = evaluate(input)
+    // Общий метод проверяем на справочнике, где он допустим для заключения об ущербе.
+    const result = evaluate(input, { ...reference, damageMethods: [...reference.damageMethods, 'legal_act'] })
     assert.equal(result.decision, 'NOT_ENOUGH_DATA')
+    assert.equal(result.amountKopecks, 0)
+    if (key === 'origin') {
+      // Заключение с номером акта — пересказ акта. Оно не закрывает U3.
+      assert.deepEqual(result.missing, ['U3'])
+      return
+    }
     assert.equal(result.independentCount, 1)
     assert.deepEqual(result.missing, ['independentSources'])
-    assert.equal(result.amountKopecks, 0)
   })
 }

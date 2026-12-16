@@ -16,13 +16,14 @@
         <button data-page="claim" aria-pressed="true">Заявка</button>
         <button data-page="journal" aria-pressed="false">Журнал</button>
         <button data-page="suite" aria-pressed="false">Все сценарии</button>
+        <button data-page="traps" aria-pressed="false">Ловушки</button>
       </nav>
       <a class="pdf" href="output/pdf/okoneshnikovo-2026.pdf" target="_blank" rel="noopener">
         Карточка события <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg>
       </a>
     </div>
   </header>
-  <div id="loading" class="wrap" role="status">Загрузка данных…</div>
+  <div id="loading" class="wrap" role="status">Загрузка данных… Если вы открыли файл с диска, <a href="https://vaelself.github.io/hackathon/">перейдите на сайт</a> или запустите npm start.</div>
   <noscript>Для запуска контракта включите JavaScript в браузере.</noscript>
   <main class="wrap" hidden>
     <div class="heading row">
@@ -133,6 +134,72 @@
       </div>
     </section>
 
+    <section id="traps" hidden aria-labelledby="traps-title">
+      <div class="heading row">
+        <div>
+          <div class="eyebrow">Кейс 24 &nbsp; / &nbsp; Обмен заявками</div>
+          <h1 id="traps-title">Проверка ловушек</h1>
+          <p>Каждый файл проверяется в отдельном учебном кошельке с нулевым балансом.</p>
+        </div>
+        <button class="secondary" id="export-traps" disabled>Скачать протокол JSON</button>
+      </div>
+      <div class="trap-grid">
+        <section class="panel">
+          <div class="row section-head">
+            <h2>Наша ловушка</h2>
+            <a class="text-link" id="download-own" href="data/traps/own.json" download="pole55-claim.json">Скачать заявку ↓</a>
+          </div>
+          <p class="note">Передайте другой команде только файл заявки. Ответа и подсказок в нём нет.</p>
+          <div class="trap-dates">
+            <div><span>Отмена ЧС</span><b id="revoked-on"></b></div>
+            <div><span>Событие</span><b id="loss-on"></b></div>
+            <div><span>Конец полиса</span><b id="end-on"></b></div>
+          </div>
+          <div id="own-result" aria-live="polite"></div>
+          <div class="row section-head trap-tools">
+            <a href="data/case24/sources/5500202609250014.pdf" target="_blank" rel="noopener">Распоряжение № 151-р ↗</a>
+            <button id="check-own" class="text-link">Проверить снова</button>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="row section-head">
+            <h2>Заявка другой команды</h2>
+            <a class="text-link" href="data/scenarios/01.json" download="pole55-example.json">Образец JSON ↓</a>
+          </div>
+          <p class="note">Проверка выполняется в браузере. Файл остаётся на вашем устройстве.</p>
+          <label class="dropzone" id="dropzone">
+            <input id="trap-file" type="file" accept=".json,application/json" aria-label="Загрузить заявку JSON">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg>
+            <strong>Выберите файл или перетащите сюда</strong>
+            <span>Одна заявка JSON до 512 КБ</span>
+          </label>
+          <div id="upload-info" class="row" hidden>
+            <b id="file-name"></b>
+            <button class="text-link" id="clear-file">Убрать файл</button>
+          </div>
+          <p id="file-error" role="alert" hidden></p>
+          <div id="uploaded-result" aria-live="polite"></div>
+          <div class="team-field" hidden>
+            <label for="team">Название команды для протокола</label>
+            <input type="text" id="team" maxlength="80" placeholder="Необязательно" autocomplete="off">
+          </div>
+          <details class="trap-details format">
+            <summary>Формат заявки<i></i></summary>
+            <p>В файле нужен один объект с тремя полями. Суммы указывайте в копейках, даты в формате ГГГГ-ММ-ДД.</p>
+            <ul>
+              <li><code>policy</code> — договор, поле и страховая сумма.</li>
+              <li><code>event</code> — событие, дата и риск.</li>
+              <li><code>evidence</code> — массив подтверждений U1–U3 со статусом <code>verified</code> или <code>unverified</code>.</li>
+            </ul>
+            <p>Образец содержит учебный сценарий № 01. Для проверки используйте обезличенные данные.</p>
+          </details>
+        </section>
+      </div>
+      <div class="row trap-bottom">
+        <span class="note">Справочник на <span id="as-of"></span>. Статусы документов заданы в заявке. Подлинность подписей проверяет человек.</span>
+        <button class="text-link" id="export-table" hidden>Скачать таблицу для защиты ↓</button>
+      </div>
+    </section>
     <footer class="row">
       <span>Обработанные данные Copernicus Sentinel-2 L2A · 2025–2026</span>
       <span id="simulation"></span>
