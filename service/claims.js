@@ -350,7 +350,11 @@ export function createService(datasets, snapshot, { store: given } = {}) {
     store, ledger, dossier, stateReport, packageOf,
     openClaim: atomic(openClaim), runStep: atomic(runStep), spend: atomic(spend), reset: atomic(reset),
     trace: claimId => trace(claimId),
-    claims: () => store.all('claims'), sources: () => store.all('sources'), rules: () => nsaRules, products: () => products,
+    claims: () => store.all('claims'), sources: () => store.all('sources'), rules: () => nsaRules,
+    // Работающий продукт «аванс» отдаёт свои шаги и порог источников: интерфейс берёт их из API, а не из кода сервиса.
+    products: () => products.map(item => item.id === 'advance'
+      ? { ...item, steps: steps.map(step => ({ ...step, sources: [...step.sources] })), minIndependentSources: product.minIndependentSources }
+      : item),
     schema: () => schema,
     wallets: () => store.all('wallets'), transfers: () => store.all('transfers'), batches: () => store.all('batches'),
     sellers: () => store.all('sellers'), weather: year => crossCheck(datasets.weather, weatherYear(year)),

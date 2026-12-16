@@ -1,6 +1,5 @@
 import { h, fill, money, date, plural, pause, countUp, reduced } from './dom.js'
 import { decisions, rules, walletRules, conditions } from './labels.js'
-import { steps, product } from '../service/claims.js'
 
 // Раздел «Сервис»: путь одной заявки от заявления до отчёта для государства.
 // Все числа приходят из сервиса через client. Список шагов и порог источников до первой заявки
@@ -71,7 +70,7 @@ const lower = text => text.charAt(0).toLowerCase() + text.slice(1)
 
 export function serviceView(DATA, client) {
   const state = {
-    ready: false, busy: false, sources: new Map(), productTitle: null,
+    ready: false, busy: false, sources: new Map(), product: null, productTitle: null,
     dossier: null, wallets: [], ledger: null, report: null, sellers: [], batches: [],
     late: false, attempts: [], error: null, moneyError: null,
     fresh: null, freshAttempt: false, verified: false, seenSeq: null,
@@ -99,7 +98,8 @@ export function serviceView(DATA, client) {
   const batchOf = id => state.batches.find(batch => batch.id === id)
   const systemOf = id => state.sources.get(id)?.system ?? id
   const advanceOf = dossier => dossier?.transfers.find(transfer => kindOf(transfer.to_wallet) === 'target') ?? null
-  const required = () => state.dossier?.requiredSources ?? product.minIndependentSources
+  // Шаги и порог источников приходят из API вместе с продуктом «аванс». Интерфейс не импортирует код сервиса.
+  const required = () => state.dossier?.requiredSources ?? state.product?.minIndependentSources ?? 0
   const claimPath = () => '/api/claims/' + encodeURIComponent(state.dossier.claim.id)
 
   async function moneyData() {
@@ -115,7 +115,8 @@ export function serviceView(DATA, client) {
       if (!state.ready) {
         const [sources, products] = await Promise.all([client.get('/api/sources'), client.get('/api/products')])
         state.sources = new Map(sources.map(source => [source.id, source]))
-        state.productTitle = products.find(item => item.id === 'advance')?.title ?? null
+        state.product = products.find(item => item.id === 'advance') ?? null
+        state.productTitle = state.product?.title ?? null
       }
       const claims = await client.get('/api/claims')
       const dossier = claims.length ? await client.get('/api/claims/' + encodeURIComponent(claims.at(-1).id)) : null
@@ -364,7 +365,7 @@ export function serviceView(DATA, client) {
           : h('p', { class: 'fine' }, 'Сервис отвечает…'))
       return
     }
-    const list = state.dossier?.steps ?? steps
+    const list = state.dossier?.steps ?? state.product?.steps ?? []
     fill(pathCard,
       h('header', { class: 'svc-path-head' },
         h('div', {},

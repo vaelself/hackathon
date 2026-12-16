@@ -74,3 +74,24 @@ test('Собранный сценарий страницы разбираетс�
   assert.doesNotThrow(() => new Script(script, { filename: 'pole55.html' }))
   assert.ok(!/^\s*(import|export)\s/m.test(script))
 })
+
+test('Фронтенд обращается к серверной части только через client.js', async () => {
+  const { readdirSync } = await import('node:fs')
+  const files = readdirSync(new URL('../pole55/', import.meta.url)).filter(name => name.endsWith('.js'))
+  for (const name of files) {
+    const imports = [...read('../pole55/' + name).matchAll(/^import .* from '([^']+)'/gm)].map(match => match[1])
+    const backend = imports.filter(path => /^\.\.\/(service|server)\//.test(path))
+    // client.js держит два транспорта: HTTP к серверу и тот же обработчик маршрутов внутри автономной страницы.
+    if (name === 'client.js') continue
+    assert.deepEqual(backend, [], name + ' импортирует код серверной части')
+  }
+})
+
+test('Шаги и порог источников интерфейс получает из GET /api/products', async () => {
+  const { createService, steps, product } = await import('../service/claims.js')
+  const { handle } = await import('../service/api.js')
+  const { loadDatasets } = await import('../server/datasets.js')
+  const advance = handle(createService(loadDatasets()), 'GET', '/api/products').body.find(item => item.id === 'advance')
+  assert.deepEqual(advance.steps.map(step => step.id), steps.map(step => step.id))
+  assert.equal(advance.minIndependentSources, product.minIndependentSources)
+})
