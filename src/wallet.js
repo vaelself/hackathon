@@ -1,8 +1,10 @@
 import { evaluate } from './contract.js'
+import { reference as defaults } from './reference.js'
 import { isText } from './evidence.js'
 
 // Один экземпляр на учебный кошелёк. Нет сети и постоянного хранилища.
-export function createContract() {
+// reference — справочник и параметры продукта. По умолчанию действуют условия кейса.
+export function createContract({ reference = defaults } = {}) {
   const claims = new Map()
   const fields = new Map()
   let balanceKopecks = 0
@@ -18,7 +20,7 @@ export function createContract() {
       return structuredClone({ ...prior, duplicate: true, creditedKopecks: 0, balanceKopecks })
     }
 
-    let result = evaluate(input)
+    let result = evaluate(input, reference)
     // Одно поле получает аванс один раз за сезон. Новый номер события или второй полис
     // на то же поле не открывают вторую выплату: такую заявку разбирает человек.
     const fieldId = input?.policy?.fieldId

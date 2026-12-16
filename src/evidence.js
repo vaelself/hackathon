@@ -65,6 +65,10 @@ function checkRecord(record, policy, event, context) {
     if (known && (known.date !== date || !same(known.region, record.region))) {
       return ['excluded', 'Реквизиты акта расходятся с официальной публикацией № ' + known.number]
     }
+    // П. 4.3.1 правил НСА: локальные, муниципальные и межмуниципальные режимы не покрываются.
+    if (known?.level && !['regional', 'interregional', 'federal'].includes(known.level)) {
+      return ['excluded', 'Режим ЧС не регионального уровня. П. 4.3.1 правил страхования такие события исключает']
+    }
     if (!sameSeason || finding !== 'emergency' || code((known ?? record).landUse) !== 'agricultural_production') {
       return ['excluded', 'Нужно подтверждение ЧС на сельхозземлях за сезон события']
     }

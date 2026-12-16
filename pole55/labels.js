@@ -31,7 +31,8 @@ export const rules = [
   ['NO_DAMAGE', 'ЧС есть, ущерб на поле не найден', 'MANUAL_REVIEW'],
   ['EVIDENCE_MISSING', 'Не все три условия подтверждены', 'NOT_ENOUGH_DATA'],
   ['SOURCES_MISSING', 'Нет двух независимых источников', 'NOT_ENOUGH_DATA'],
-  ['DOUBT', 'Проверенный документ не учтён или даты не сходятся', 'MANUAL_REVIEW'],
+  ['NOTICE', 'Письменное уведомление подано позже срока', 'MANUAL_REVIEW'],
+  ['DOUBT', 'Документ не учтён или условия не сходятся с реестром', 'MANUAL_REVIEW'],
   ['ALL_CONFIRMED', 'Все условия подтверждены', 'PAY_ADVANCE'],
 ]
 

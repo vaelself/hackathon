@@ -58,7 +58,11 @@
       "policyId": "DEMO-55-001",
       "status": "verified",
       "finding": "policy_record",
-      "simulated": true
+      "simulated": true,
+      "sumKopecks": 200000000,
+      "start": "2026-05-01",
+      "end": "2026-09-30",
+      "areaHa": 80
     },
     {
       "id": "FIELD",
@@ -76,7 +80,8 @@
       "eventId": "DEMO-DROUGHT-2026",
       "status": "verified",
       "finding": "damage",
-      "simulated": true
+      "simulated": true,
+      "damageDate": "2026-07-10"
     }
   ]
 }

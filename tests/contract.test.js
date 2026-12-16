@@ -94,7 +94,8 @@ test('Журнал отличает неподтверждённый ущерб 
 test('Обе границы включены, дата акта может быть позже окончания полиса', () => {
   for (const boundary of ['start', 'end']) {
     const input = sample()
-    input.policy[boundary] = input.event.date
+    // Срок меняется и в заявке, и в записи реестра: условия договора подтверждает реестр.
+    input.policy[boundary] = input.evidence[2][boundary] = input.event.date
     assert.equal(evaluate(input).decision, 'PAY_ADVANCE')
   }
 })
@@ -155,7 +156,7 @@ test('Противоречащие друг другу заключения не
 
 test('Смена идентификаторов и суммы · полкопейки округляется вверх', () => {
   const { policy, event, evidence } = sample()
-  policy.sumKopecks = 123456785
+  policy.sumKopecks = evidence[2].sumKopecks = 123456785
   policy.id = evidence[2].policyId = 'OTHER-POLICY'
   event.id = evidence[3].eventId = 'OTHER-EVENT'
   policy.fieldId = evidence[3].fieldId = 'OTHER-FIELD'

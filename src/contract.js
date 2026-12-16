@@ -1,5 +1,6 @@
 import { checkEvidence, day, independentIds, isDate, isList, isText, norm, same } from './evidence.js'
 import { reference } from './reference.js'
+import { addWorkingDays } from './calendar.js'
 
 const states = {
   PAY_ADVANCE: 'ADVANCE_PAID',
@@ -33,6 +34,10 @@ function invalidFields(policy, event, evidence, asOf) {
   if (!isText(event.id)) fields.push('event.id')
   if (!isText(event.risk)) fields.push('event.risk')
   if (!isDate(event.date) || event.date > asOf) fields.push('event.date')
+  // Необязательные даты для срока уведомления: когда фермер узнал о событии и когда сообщил письменно.
+  for (const key of ['knownAt', 'reportedAt']) {
+    if (event[key] !== undefined && (!isDate(event[key]) || event[key] > asOf)) fields.push('event.' + key)
+  }
   if (!Array.isArray(evidence)) fields.push('evidence')
   else if (evidence.some(record => !isText(record?.id)) ||
            new Set(evidence.map(record => record.id)).size !== evidence.length) fields.push('evidence.id')
@@ -111,6 +116,11 @@ export function evaluate(input, ref = reference) {
     return decide('MANUAL_REVIEW', 'HAZARD', ['Событие ' + day(event.date) + ' раньше начала явления в районе ' +
       day(hazard.from) + '. ' + hazard.source])
   }
+  const territory = Object.entries(ref.districtAreaHa ?? {}).find(([name]) => same(name, policy.district))
+  if (territory && policy.areaHa > territory[1].value) {
+    return decide('MANUAL_REVIEW', 'AREA', ['Площадь поля ' + hectares.format(policy.areaHa) +
+      ' га больше всей территории района · ' + territory[0] + ', ' + hectares.format(territory[1].value) + ' га'])
+  }
   const areas = Object.entries(ref.sownAreaHa)
   const [areaKey, limit] = areas.find(([name]) => same(name, policy.district)) ??
     areas.find(([name]) => same(name, policy.region)) ?? []
@@ -133,9 +143,19 @@ export function evaluate(input, ref = reference) {
     return decide('NOT_ENOUGH_DATA', 'EVIDENCE_MISSING',
       [...missing.map(key => required[key]), ...new Set(rejected.map(check => check.reason))], missing)
   }
-  if (independentCount < 2) {
+  const needed = ref.minIndependentSources ?? 2
+  if (independentCount < needed) {
     return decide('NOT_ENOUGH_DATA', 'SOURCES_MISSING',
-      ['Нужны два первоисточника от разных организаций с разными методами проверки'], ['independentSources'])
+      [needed === 2 ? 'Нужны два первоисточника от разных организаций с разными методами проверки'
+        : 'Нужно независимых первоисточников: ' + needed + '. Сейчас ' + independentCount], ['independentSources'])
+  }
+  // П. 8.6.3.1 правил НСА. Опоздание с письменным уведомлением не отказ, а вопрос к человеку.
+  if (event.knownAt !== undefined && event.reportedAt !== undefined) {
+    const deadline = addWorkingDays(event.knownAt, ref.noticeWorkingDays ?? 3)
+    if (event.reportedAt > deadline) {
+      return decide('MANUAL_REVIEW', 'NOTICE', ['Письменное уведомление подано ' + day(event.reportedAt) +
+        ', срок по п. 8.6.3.1 правил страхования истёк ' + day(deadline)])
+    }
   }
   // Последняя проверка перед выплатой: проверенные документы, которые контракт не смог учесть.
   const positive = ['emergency', 'policy_record', 'damage']
@@ -149,6 +169,21 @@ export function evaluate(input, ref = reference) {
   if (registry) {
     return decide('MANUAL_REVIEW', 'DOUBT', ['Запись о полисе датирована ' + day(registry.record.date) +
       ', а в заявке полис оформлен ' + day(policy.issuedAt)])
+  }
+  // Условия договора подтверждает реестр страховщика, а не заявка: сумма, срок и площадь должны совпасть.
+  const terms = { sumKopecks: 'страховую сумму', start: 'начало страхования', end: 'окончание страхования', areaHa: 'площадь' }
+  for (const check of accepted.filter(item => item.condition === 'U2')) {
+    const differs = Object.keys(terms).find(key => check.record[key] !== policy[key])
+    if (differs) {
+      return decide('MANUAL_REVIEW', 'DOUBT', ['Запись реестра ' + check.record.id + ' не подтверждает ' +
+        terms[differs] + ' из заявки'])
+    }
+  }
+  // Дату события устанавливает обследование, а не заявитель.
+  const dated = accepted.find(check => check.condition === 'U3' && check.record.damageDate !== event.date)
+  if (dated) {
+    return decide('MANUAL_REVIEW', 'DOUBT', ['Заключение ' + dated.record.id + ' не подтверждает дату события ' +
+      day(event.date) + ' из заявки'])
   }
   return decide('PAY_ADVANCE', 'ALL_CONFIRMED', ['Три условия подтверждены независимыми источниками'])
 }

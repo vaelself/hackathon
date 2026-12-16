@@ -106,20 +106,45 @@ test('Полис в день введения режима не покрывае
 
 test('Событие раньше начала засухи по данным УГМС передаётся человеку', () => {
   const input = sample()
-  input.event.date = '2026-06-17'
+  input.event.date = input.evidence.at(-1).damageDate = '2026-06-17'
   assert.equal(evaluate(input).log.at(-1).rule, 'HAZARD')
-  input.event.date = '2026-06-18'
+  input.event.date = input.evidence.at(-1).damageDate = '2026-06-18'
   assert.equal(evaluate(input).decision, 'PAY_ADVANCE')
 })
 
-test('Граница площади · ровно посевная площадь региона допустима', () => {
-  const input = sample()
-  input.policy.areaHa = reference.sownAreaHa['Омская область'].value
-  assert.equal(evaluate(input).decision, 'PAY_ADVANCE')
-  input.policy.areaHa += 1
-  assert.equal(evaluate(input).log.at(-1).rule, 'AREA')
+test('Граница площади · поле не больше территории района и посевной площади региона', () => {
+  const area = value => {
+    const input = sample()
+    input.policy.areaHa = input.evidence[2].areaHa = value
+    return input
+  }
+  const territory = reference.districtAreaHa['Оконешниковский район'].value
+  assert.equal(evaluate(area(territory)).decision, 'PAY_ADVANCE')
+  const over = evaluate(area(territory + 1))
+  assert.equal(over.log.at(-1).rule, 'AREA')
+  assert.match(over.reasons[0], /территории района/)
+  // Для района без границы в справочнике действует посевная площадь региона.
+  const noDistrict = { ...reference, districtAreaHa: {} }
+  const sown = reference.sownAreaHa['Омская область'].value
+  assert.equal(evaluate(area(sown), noDistrict).decision, 'PAY_ADVANCE')
+  assert.match(evaluate(area(sown + 1), noDistrict).reasons[0], /посевной площади/)
   const local = { ...reference, sownAreaHa: { ...reference.sownAreaHa, 'Оконешниковский район': { value: 79, year: 2026 } } }
   assert.match(evaluate(sample(), local).reasons[0], /Оконешниковский район/)
+})
+
+test('Территория района в справочнике воспроизводится из сохранённой границы', () => {
+  const { geometry, properties } = json('../data/case24/district/boundary.geojson')
+  const radius = 6371008.8
+  let sum = 0
+  const ring = geometry.coordinates[0]
+  for (let i = 1; i < ring.length; i++) {
+    const [x1, y1] = ring[i - 1]
+    const [x2, y2] = ring[i]
+    sum += (x2 - x1) * Math.PI / 180 * (2 + Math.sin(y1 * Math.PI / 180) + Math.sin(y2 * Math.PI / 180))
+  }
+  const hectares = Math.round(Math.abs(sum * radius * radius / 2) / 1e4)
+  assert.equal(hectares, properties.area_ha_spherical)
+  assert.equal(hectares, reference.districtAreaHa['Оконешниковский район'].value)
 })
 
 test('Сводка ловушек совпадает с опубликованной', () => {
@@ -277,7 +302,7 @@ test('Для района без записи УГМС ориентир — на
   assert.equal(result.log.at(-1).rule, 'HAZARD')
   assert.match(result.reasons[0], /108-р.*с июня 2026/)
   input.policy.issuedAt = input.policy.start = '2026-05-31'
-  input.evidence.find(entry => entry.id === 'POLICY').date = '2026-05-31'
+  Object.assign(input.evidence.find(entry => entry.id === 'POLICY'), { date: '2026-05-31', start: '2026-05-31' })
   assert.equal(evaluate(input).decision, 'PAY_ADVANCE')
 })
 
@@ -333,7 +358,7 @@ test('Служебные имена вместо района не отключ�
   for (const district of ['constructor', '__proto__', 'toString']) {
     const input = sample()
     input.policy.district = district
-    input.policy.areaHa = 5000000
+    input.policy.areaHa = record(input, 'POLICY').areaHa = 5000000
     for (const entry of input.evidence) if (entry.districts[0] !== '*') entry.districts = [district]
     assert.equal(evaluate(input).log.at(-1).rule, 'AREA', district)
   }
@@ -370,4 +395,74 @@ test('Номер акта узнаётся и без пробела после �
     record(input, 'ACT').origin = record(input, 'MCHS').origin = origin
     stopped(input, expected.own)
   }
+})
+
+test('Условия договора подтверждает реестр страховщика, а не заявка', () => {
+  for (const [name, change] of [
+    ['сумма в сто раз больше', { sumKopecks: 20000000000 }], ['срок продлён', { end: '2026-10-31' }],
+    ['площадь увеличена', { areaHa: 800 }], ['начало сдвинуто', { start: '2026-04-28' }]]) {
+    const input = sample()
+    Object.assign(input.policy, change)
+    const result = evaluate(input)
+    assert.equal(result.log.at(-1).rule, 'DOUBT', name)
+    assert.equal(result.amountKopecks, 0)
+  }
+  const bare = sample()
+  for (const key of ['sumKopecks', 'start', 'end', 'areaHa']) delete record(bare, 'POLICY')[key]
+  assert.equal(evaluate(bare).log.at(-1).rule, 'DOUBT')
+})
+
+test('Дату события подтверждает заключение: сдвиг даты в заявке уходит человеку', () => {
+  const shifted = json('../data/scenarios/02.json')
+  shifted.event.date = '2026-06-30'
+  const result = evaluate(shifted)
+  assert.equal(result.log.at(-1).rule, 'DOUBT')
+  assert.match(result.reasons[0], /дату события/)
+})
+
+test('Письменное уведомление позже трёх рабочих дней передаётся человеку, вовремя — оплачивается', () => {
+  const notice = (knownAt, reportedAt) => {
+    const input = sample()
+    Object.assign(input.event, { knownAt, reportedAt })
+    return evaluate(input)
+  }
+  // Узнал в пятницу 10 июля: срок истекает в среду 15 июля.
+  assert.equal(notice('2026-07-10', '2026-07-15').decision, 'PAY_ADVANCE')
+  const late = notice('2026-07-10', '2026-07-16')
+  assert.equal(late.log.at(-1).rule, 'NOTICE')
+  assert.match(late.reasons[0], /8\.6\.3\.1.*15\.07\.2026/)
+  assert.deepEqual(notice('2026-07-10', '10.07.2026').missing, ['event.reportedAt'])
+  assert.equal(notice('2026-07-10', undefined).decision, 'PAY_ADVANCE')
+})
+
+test('Рабочие дни считаются без выходных и праздников из Трудового кодекса', async () => {
+  const { addWorkingDays, isWorkingDay } = await import('../src/calendar.js')
+  assert.equal(addWorkingDays('2026-07-10', 3), '2026-07-15')
+  assert.equal(addWorkingDays('2026-06-11', 3), '2026-06-17')
+  assert.equal(addWorkingDays('2026-07-06', 3), '2026-07-09')
+  assert.equal(isWorkingDay('2026-06-12'), false)
+  assert.equal(isWorkingDay('2026-07-11'), false)
+})
+
+test('Продукт с обязательным выездом эксперта требует три независимых источника', () => {
+  const strict = { ...reference, minIndependentSources: 3 }
+  assert.equal(evaluate(sample(), strict).decision, 'PAY_ADVANCE')
+  const two = sample()
+  record(two, 'FIELD').issuer = record(two, 'POLICY').issuer
+  record(two, 'FIELD').method = 'insurer_monitoring'
+  assert.equal(evaluate(two).decision, 'PAY_ADVANCE')
+  const result = evaluate(two, strict)
+  assert.equal(result.log.at(-1).rule, 'SOURCES_MISSING')
+  assert.match(result.reasons[0], /первоисточников: 3/)
+  const wallet = createContract({ reference: strict })
+  assert.equal(wallet.submit(two).creditedKopecks, 0)
+  assert.equal(createContract().submit(two).creditedKopecks, 60000000)
+})
+
+test('Режим ЧС ниже регионального уровня исключён пунктом 4.3.1 правил страхования', () => {
+  const [key, act] = Object.entries(reference.acts)[0]
+  const local = { ...reference, acts: { [key]: { ...act, level: 'municipal' } } }
+  const result = evaluate(sample(), local)
+  assert.deepEqual(result.missing, ['U1'])
+  assert.match(result.reasons.join(' '), /4\.3\.1/)
 })
