@@ -13,13 +13,13 @@ import { reference } from '../src/reference.js'
 import { addWorkingDays } from '../src/calendar.js'
 import { targetRules } from '../src/target-wallet.js'
 
-// Продукт «аванс после выезда эксперта»: те же правила контракта, но три независимых источника.
+// Продукт «аванс после выезда эксперта» использует те же правила контракта, но требует три независимых источника.
 export const product = { ...reference, minIndependentSources: 3 }
 
 // Доля премии, которую платит бюджет за малое хозяйство по программе страхования на случай ЧС.
 export const subsidyShare = 0.6
 
-// Шаги заявки по порядку. Каждый шаг — запрос к своим источникам и одна галочка.
+// Шаги заявки по порядку. Каждый шаг запрашивает свои источники и ставит одну галочку.
 export const steps = [
   { id: 'notice', title: 'Заявление принято', sources: ['insurer'] },
   { id: 'acts', title: 'Режим ЧС подтверждён', sources: ['acts', 'mchs'] },
@@ -30,7 +30,7 @@ export const steps = [
 
 const dayOf = iso => iso.split('-').reverse().join('.')
 
-// Ошибка запроса с кодом ответа: 400 — неверные данные, 404 — нет такой записи, 409 — шаг уже выполнен или идёт не по порядку.
+// Ошибка запроса с кодом ответа. Код 400 означает неверные данные, 404 отсутствие записи, 409 повтор шага или нарушение порядка шагов.
 export const fail = (status, message) => Object.assign(new Error(message), { status })
 const isDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   new Date(value + 'T00:00:00Z').toISOString().slice(0, 10) === value
@@ -40,8 +40,8 @@ function needDate(value, name) {
   return value
 }
 
-// datasets — выгрузки источников: карточка события, погода, сцены, акты, учебный полис.
-// store — готовое хранилище (например, SQLite на сервере). Без него хранилище создаётся в памяти из снимка.
+// В datasets передаются выгрузки источников: карточка события, погода, сцены, акты, учебный полис.
+// В store можно передать готовое хранилище (например, SQLite на сервере). Без него хранилище создаётся в памяти из снимка.
 export function createService(datasets, snapshot, { store: given } = {}) {
   const store = given ?? createStore(schema, snapshot)
   const ledger = createLedger(store, { categories: targetRules.categories })
@@ -49,7 +49,7 @@ export function createService(datasets, snapshot, { store: given } = {}) {
   const act = Object.entries(reference.acts)[0]
 
   if (store.count('sources') === 0) store.transaction(seed)
-  // После перезапуска память контракта восстанавливается из базы: заявки подаются заново в прежнем порядке.
+  // После перезапуска память контракта восстанавливается из базы. Заявки подаются заново в прежнем порядке.
   else replay()
 
   function replay() {
@@ -117,13 +117,13 @@ export function createService(datasets, snapshot, { store: given } = {}) {
   // Заявление фермера. Срок письменного уведомления проверяет контракт, здесь он показан заранее.
   function openClaim({ policyId = datasets.scenario.policy.id, eventDate = datasets.scenario.event.date,
     knownAt = eventDate, reportedAt = '2026-07-13' } = {}) {
-    // Всё проверяется до записи: неверное заявление не оставляет в базе пустой заявки.
+    // Поля проверяются до записи, поэтому неверное заявление не оставляет в базе пустой заявки.
     if (typeof policyId !== 'string') throw fail(400, 'Поле policyId должно быть строкой')
     needDate(eventDate, 'eventDate')
     needDate(knownAt, 'knownAt')
     needDate(reportedAt, 'reportedAt')
-    if (knownAt < eventDate) throw fail(400, 'О событии не могли узнать раньше, чем оно произошло: knownAt раньше eventDate')
-    if (reportedAt < knownAt) throw fail(400, 'Уведомление не может быть раньше, чем стало известно о событии: reportedAt раньше knownAt')
+    if (knownAt < eventDate) throw fail(400, 'Дата knownAt раньше eventDate. О событии не могли узнать раньше, чем оно произошло')
+    if (reportedAt < knownAt) throw fail(400, 'Дата reportedAt раньше knownAt. Уведомление не может быть раньше, чем стало известно о событии')
     const policy = store.get('policies', policyId)
     if (!policy) throw fail(404, 'Полис ' + policyId + ' не найден в реестре страховщика')
     const id = store.nextId('claims', 'CL')
@@ -131,7 +131,7 @@ export function createService(datasets, snapshot, { store: given } = {}) {
       known_at: knownAt, reported_at: reportedAt, status: 'OPEN', opened_at: reportedAt })
     const deadline = addWorkingDays(knownAt, reference.noticeWorkingDays)
     check(id, 'notice', reportedAt <= deadline ? 'ok' : 'late',
-      'Письменное уведомление ' + dayOf(reportedAt) + ', срок по п. 8.6.3.1 до ' + dayOf(deadline), reportedAt)
+      'Письменное уведомление подано ' + dayOf(reportedAt) + ', срок по п. 8.6.3.1 ' + (reportedAt <= deadline ? 'истекает ' : 'истёк ') + dayOf(deadline), reportedAt)
     return dossier(id)
   }
 
@@ -178,32 +178,32 @@ export function createService(datasets, snapshot, { store: given } = {}) {
         origin: 'REGISTRY-' + policy.id, url: 'urn:demo:policy:' + policy.id, date: policy.issued_at, ...place, policyId: policy.id,
         sumKopecks: policy.sum_kopecks, start: policy.start_date, end: policy.end_date, areaHa: field.area_ha,
         status: 'verified', finding: 'policy_record', simulated: true })
-      check(claimId, 'policy', 'ok', 'Полис ' + policy.id + ' действует ' + dayOf(policy.start_date) + ' — ' + dayOf(policy.end_date) +
+      check(claimId, 'policy', 'ok', 'Полис ' + policy.id + ' действует с ' + dayOf(policy.start_date) + ' по ' + dayOf(policy.end_date) +
         '. Бюджет оплатил ' + Math.round(policy.subsidy_kopecks / policy.premium_kopecks * 100) + ' % премии, поэтому аванс идёт на целевой кошелёк', policy.issued_at)
     }
     if (step === 'monitoring') {
       const result = monitor(datasets, Number(claim.event_date.slice(0, 4)))
       const { scene, vegetation, weather } = result
       const fmt = (value, digits = 3) => (value > 0 ? '+' : '−') + Math.abs(value).toFixed(digits).replace('.', ',')
-      // Запись мониторинга остаётся неподтверждённой: это повод для выезда, а не доказательство ущерба.
+      // Запись мониторинга остаётся неподтверждённой. Она служит поводом для выезда и не доказывает ущерб.
       document(claimId, 'satellite', { id: 'MONITOR', condition: 'U3', issuer: 'Служба агромониторинга страховщика (учебная)',
         method: 'satellite_assessment', origin: 'MONITOR-' + claimId, url: scene.stac, date: scene.to, observedAt: scene.to, ...place,
         fieldId: field.id, eventId: claim.event_id, damageDate: claim.event_date,
         status: 'unverified', finding: result.verdict === 'signal' ? 'damage' : 'inconclusive', simulated: true })
-      const verdicts = { signal: 'Источники согласны: признаки засухи есть', mixed: 'Источники расходятся',
-        no_signal: 'Признаков засухи дистанционно не видно' }
+      const verdicts = { signal: 'Источники подтверждают признаки засухи', mixed: 'Данные источников не совпадают',
+        no_signal: 'Источники не показывают признаков засухи' }
       const { rain, soil } = result
       const short = { hydromet: 'УГМС', era5: 'влажность почвы ERA5-Land', spei: 'индекс SPEI', stations: 'осадки июня', weather: 'реанализ MERRA-2' }
       const confirming = result.votes.filter(vote => vote.says === 'yes' && short[vote.source]).map(vote => short[vote.source])
       check(claimId, 'monitoring', result.verdict, verdicts[result.verdict] + '. Засуху как явление подтверждают ' + result.event.confirmed +
         ' из ' + result.event.of + ' источников о погоде и почве' + (confirming.length ? ' (' + confirming.join(', ') + ')' : '') +
-        '. Июнь: почва по ERA5-Land на ' + soil.june.rank + '-м месте по сухости из ' + soil.june.rankOf + ', SPEI ' + fmt(rain.spei.june, 2) +
-        ', осадки ниже 70 % нормы в ' + rain.dryJune + ' из ' + rain.judged + ' рядов. В июле ' +
-        (rain.dryJuly ? 'ниже 70 % нормы в ' + rain.dryJuly + ' из ' + rain.judged : 'дефицита осадков нет') +
-        '. Гибель посевов растительность не показывает: MODIS за ' + vegetation.baselineYears.join('–') +
-        ' даёт август ' + fmt(vegetation.z, 2) + ' σ к среднему, спад NDVI по Sentinel-2 ' + fmt(scene.change) + ' с ' + dayOf(scene.from) +
-        ' по ' + dayOf(scene.to) + ', а по ряду MODIS такой спад к августу обычен: зерновые созревают. Жарче 25 °C было дней: ' + weather.season.hotDays + ' при прежнем максимуме ' +
-        weather.hotDaysMaxBefore + '. Ущерб на поле подтверждает только выезд', scene.to)
+        '. В июне почва по ERA5-Land оказалась на ' + soil.june.rank + '-м месте по сухости из ' + soil.june.rankOf + ', SPEI составил ' + fmt(rain.spei.june, 2) +
+        ', осадки были ниже 70 % нормы в ' + rain.dryJune + ' из ' + rain.judged + ' рядов. В июле ' +
+        (rain.dryJuly ? 'осадки были ниже 70 % нормы в ' + rain.dryJuly + ' из ' + rain.judged + ' рядов' : 'дефицита осадков нет') +
+        '. Растительность не показывает гибели посевов. По MODIS за ' + vegetation.baselineYears.join('–') +
+        ' август отклонился от среднего на ' + fmt(vegetation.z, 2) + ' σ. Спад NDVI по Sentinel-2 с ' + dayOf(scene.from) + ' по ' + dayOf(scene.to) +
+        ' составил ' + fmt(scene.change) + ', но по ряду MODIS такой спад к августу обычен, потому что зерновые созревают. Дней жарче 25 °C было ' +
+        weather.season.hotDays + ' при прежнем максимуме ' + weather.hotDaysMaxBefore + '. Ущерб на поле подтверждает только выезд эксперта', scene.to)
     }
     if (step === 'survey') {
       const { finding, date, damageDate } = survey
@@ -211,7 +211,7 @@ export function createService(datasets, snapshot, { store: given } = {}) {
         origin: 'SURVEY-' + claimId, url: 'urn:demo:survey:' + claimId, date, ...place, fieldId: field.id, eventId: claim.event_id,
         damageDate, status: 'verified', finding, simulated: true })
       check(claimId, 'survey', finding === 'damage' ? 'ok' : 'no_damage',
-        finding === 'damage' ? 'Акт обследования от ' + dayOf(date) + ': гибель посевов подтверждена' : 'Акт обследования от ' + dayOf(date) + ': ущерб не выявлен', date)
+        finding === 'damage' ? 'Акт обследования от ' + dayOf(date) + ' подтверждает гибель посевов' : 'По акту обследования от ' + dayOf(date) + ' ущерб не выявлен', date)
     }
     decide(claimId, step)
     return dossier(claimId)
@@ -241,7 +241,7 @@ export function createService(datasets, snapshot, { store: given } = {}) {
       state: receipt.state, rule: receipt.log.at(-1).rule, amount_kopecks: receipt.amountKopecks,
       independent_count: receipt.independentCount, reasons: receipt.reasons, missing: receipt.missing, at })
     store.update('claims', claimId, { status: receipt.state })
-    // Аванс уходит цифровыми рублями на целевой кошелёк. База — источник истины: второй перевод по заявке невозможен.
+    // Аванс уходит цифровыми рублями на целевой кошелёк. Прежний перевод ищется в базе, поэтому второй перевод по заявке невозможен.
     if (receipt.decision === 'PAY_ADVANCE' && !paid) {
       ledger.transfer({ from: 'W-INSURER', to: 'W-FARM-TARGET', amountKopecks: receipt.amountKopecks, claimId, at,
         purpose: 'Аванс 30 % по заявке ' + claimId + ', полис ' + claim.policy_id + '. Целевой: восстановление производства' })
@@ -255,7 +255,7 @@ export function createService(datasets, snapshot, { store: given } = {}) {
     if (!store.find('transfers', row => row.claim_id === claimId && row.to_wallet === 'W-FARM-TARGET').length) {
       throw fail(409, 'По заявке ' + claimId + ' аванса не было, тратить нечего')
     }
-    // Из тела берутся только поля покупки: кошелёк и заявку задаёт сервис, а не запрос.
+    // Из тела берутся только поля покупки. Кошелёк и заявку задаёт сервис, а не запрос.
     const { sellerId, category, amountKopecks, batchId = null } = payment
     const at = needDate(payment.at ?? '2026-08-20', 'at')
     const result = ledger.spend({ walletId: 'W-FARM-TARGET', claimId, at, sellerId, category, amountKopecks, batchId })
@@ -279,7 +279,7 @@ export function createService(datasets, snapshot, { store: given } = {}) {
     }
   }
 
-  // Что видит государство: на что ушёл аванс, какие партии куплены, сколько осталось.
+  // Отчёт для государства показывает, на что ушёл аванс, какие партии куплены и сколько осталось.
   function stateReport() {
     const policies = store.all('policies')
     const target = store.get('wallets', 'W-FARM-TARGET')
@@ -338,7 +338,7 @@ export function createService(datasets, snapshot, { store: given } = {}) {
     }
   }
 
-  // Возврат к начальному состоянию показа: пустые заявки, исходные остатки.
+  // Возвращает показ к начальному состоянию с пустыми заявками и исходными остатками.
   function reset() {
     store.clear()
     seed()
@@ -351,7 +351,7 @@ export function createService(datasets, snapshot, { store: given } = {}) {
     openClaim: atomic(openClaim), runStep: atomic(runStep), spend: atomic(spend), reset: atomic(reset),
     trace: claimId => trace(claimId),
     claims: () => store.all('claims'), sources: () => store.all('sources'), rules: () => nsaRules,
-    // Работающий продукт «аванс» отдаёт свои шаги и порог источников: интерфейс берёт их из API, а не из кода сервиса.
+    // Работающий продукт «аванс» отдаёт свои шаги и порог источников, чтобы интерфейс брал их из API, а не из кода сервиса.
     products: () => products.map(item => item.id === 'advance'
       ? { ...item, steps: steps.map(step => ({ ...step, sources: [...step.sources] })), minIndependentSources: product.minIndependentSources }
       : item),

@@ -66,7 +66,7 @@ test('Описание таблиц совпадает с docs/schema.sql, а SQ
   assert.deepEqual(names, Object.keys(schema).sort())
 })
 
-test('Погода: ряд NASA POWER читается целиком, показатели сезона воспроизводятся', () => {
+test('Ряд погоды NASA POWER читается целиком, показатели сезона воспроизводятся', () => {
   const rows = datasets.weather
   assert.equal(rows.length, 16770)
   assert.equal(rows[0].date, '1981-01-01')
@@ -80,7 +80,7 @@ test('Погода: ряд NASA POWER читается целиком, пока�
   assert.deepEqual(check.signals, { heat: true, rainDeficit: false, drySoil: false })
   assert.equal(check.verdict, 'mixed')
   assert.ok(check.season.rainDays.some(day => day.date === '2026-06-01' && day.mm === 27.9))
-  // Контрольный расчёт без модуля: осадки и жаркие дни прямо по строкам файла.
+  // Контрольный расчёт без модуля считает осадки и жаркие дни прямо по строкам файла.
   const lines = read('../data/weather/nasa-power-daily.csv').split(/\r?\n/)
   const data = lines.slice(lines.indexOf('-END HEADER-') + 2).filter(Boolean).map(line => line.split(',').map(Number))
   const june1 = 152
@@ -90,7 +90,7 @@ test('Погода: ряд NASA POWER читается целиком, пока�
   assert.equal(parsePower(lines.join('\n')).length, rows.length)
 })
 
-test('Заявка проходит пять шагов: четыре галочки без денег, после выезда эксперта аванс цифровыми рублями', () => {
+test('Заявка проходит пять шагов, четыре галочки ставятся без денег, после выезда эксперта уходит аванс цифровыми рублями', () => {
   const service = createService(datasets)
   const opened = service.openClaim()
   const id = opened.claim.id
@@ -114,7 +114,7 @@ test('Заявка проходит пять шагов: четыре галоч
   assert.equal(service.store.get('wallets', 'W-FARM').balance_kopecks, 0)
   const monitoring = dossier.steps.find(step => step.id === 'monitoring').check
   assert.equal(monitoring.result, 'mixed')
-  assert.match(monitoring.note, /расходятся.*3 из 5.*УГМС.*1-м месте по сухости из 46.*−1,59.*2 из 5.*\+1,24 σ.*−0,168/)
+  assert.match(monitoring.note, /не совпадают.*3 из 5.*УГМС.*1-м месте по сухости из 46.*−1,59.*2 из 5.*\+1,24 σ.*−0,168/)
   // Запись мониторинга лежит в досье, но в независимые источники не входит.
   assert.equal(dossier.documents.find(row => row.method === 'satellite_assessment').status, 'unverified')
   assert.throws(() => service.runStep(id, 'survey', { finding: 'damage' }), /уже выполнен/)
@@ -150,7 +150,7 @@ test('Вторая заявка по тому же полю в сезоне не
   assert.equal(service.store.get('wallets', 'W-FARM-TARGET').balance_kopecks, 60000000)
 })
 
-test('Цифровой рубль: целевые покупки с партией проходят, остальное не списывается, цепочка сходится', () => {
+test('Целевые покупки цифровыми рублями с партией проходят, остальное не списывается, цепочка хэшей сходится', () => {
   const service = createService(datasets)
   const id = full(service, 'damage').claim.id
   const pay = payment => service.spend(id, payment)
@@ -178,7 +178,7 @@ test('Цифровой рубль: целевые покупки с партие
   assert.equal(report.refusals.length, 7)
   assert.equal(report.purchases[0].batch.id, 'SEED-2026-000184')
   assert.deepEqual(report.chain, { ok: true, brokenAt: null, checked: 7, problem: null })
-  // Сумма по всем кошелькам равна нулю: деньги только перемещаются.
+  // Сумма по всем кошелькам равна нулю, потому что деньги только перемещаются.
   assert.equal(service.wallets().reduce((sum, wallet) => sum + wallet.balance_kopecks, 0), 0)
 })
 
@@ -214,7 +214,7 @@ test('Снимок базы восстанавливает заявку, и по
   assert.equal(again.store.get('wallets', 'W-FARM-TARGET').balance_kopecks, 60000000)
 })
 
-test('Маршруты сервиса: каждый описанный путь отвечает, ошибки приходят с кодом 400, 404 и 409', () => {
+test('Каждый описанный маршрут сервиса отвечает, ошибки приходят с кодом 400, 404 и 409', () => {
   const service = createService(datasets)
   const created = handle(service, 'POST', '/api/claims', {})
   assert.equal(created.status, 201)
@@ -248,7 +248,7 @@ test('Маршруты сервиса: каждый описанный путь 
   assert.equal(service.claims().length, 0)
 })
 
-test('Акт обследования: принимаются только два вывода, неверный запрос не заклинивает шаг, дату гибели ставит комиссия', () => {
+test('В акте обследования принимаются только два вывода, неверный запрос не заклинивает шаг, дату гибели ставит комиссия', () => {
   const service = createService(datasets)
   const id = service.openClaim().claim.id
   for (const step of ['acts', 'policy', 'monitoring']) service.runStep(id, step)
@@ -258,22 +258,22 @@ test('Акт обследования: принимаются только дв�
   }
   assert.equal(service.dossier(id).documents.length, 4)
   assert.equal(service.store.get('wallets', 'W-FARM-TARGET').balance_kopecks, 0)
-  // Регистр и пробелы не мешают: « NO_DAMAGE » — это отказ, а не выплата.
+  // Регистр и пробелы не мешают распознать вывод « NO_DAMAGE », и выплаты нет.
   assert.equal(service.runStep(id, 'survey', { finding: ' NO_DAMAGE ' }).decisions.at(-1).rule, 'NO_DAMAGE')
-  // Комиссия установила другую дату гибели: контракт передаёт заявку человеку.
+  // Комиссия установила другую дату гибели, и контракт передаёт заявку человеку.
   const other = createService(datasets)
   const second = other.openClaim().claim.id
   for (const step of ['acts', 'policy', 'monitoring']) other.runStep(second, step)
   assert.equal(other.runStep(second, 'survey', { finding: 'damage', damageDate: '2026-07-20' }).decisions.at(-1).rule, 'DOUBT')
 })
 
-test('Покупка: заявка и кошелёк задаются сервисом, ошибка не меняет остатки', () => {
+test('При покупке заявку и кошелёк задаёт сервис, ошибка не меняет остатки', () => {
   const service = createService(datasets)
   const id = full(service, 'damage').claim.id
   const before = service.wallets()
   const pay = { sellerId: 'DEMO-SELLER-03', category: 'Топливо', amountKopecks: 10000000 }
   assert.equal(handle(service, 'POST', '/api/claims/NOPE/spend', pay).status, 404)
-  // Поля claimId и walletId в теле игнорируются: перевод привязан к заявке из пути.
+  // Поля claimId и walletId в теле игнорируются, потому что перевод привязан к заявке из пути.
   const result = handle(service, 'POST', '/api/claims/' + id + '/spend', { ...pay, claimId: 'NOPE', walletId: 'W-INSURER', at: '2026-08-21' })
   assert.equal(result.body.ok, true)
   assert.equal(result.body.transfer.claim_id, id)
@@ -287,7 +287,7 @@ test('Покупка: заявка и кошелёк задаются серви
   assert.equal(handle(fresh, 'POST', '/api/claims/' + open + '/spend', pay).status, 409)
 })
 
-test('Сервер по HTTP: заявка от заявления до аванса и отчёта для государства', async () => {
+test('Сервер по HTTP проводит заявку от заявления до аванса и отчёта для государства', async () => {
   const { server } = await start({ port: 0 })
   if (!server.listening) await once(server, 'listening')
   const base = 'http://127.0.0.1:' + server.address().port
@@ -359,7 +359,7 @@ test('Реестр распоряжений о ЧС содержит акт о �
   assert.equal(revoked.documentDate, act.revokedAt)
 })
 
-test('Опасные явления: в ряду находится засуха 2012 года, а в 2026 году реанализ порогов не достигает', () => {
+test('В ряду погоды находится засуха 2012 года, а в 2026 году реанализ не достигает порогов опасных явлений', () => {
   const y2012 = hazardsOf(datasets.weather, 2012)
   assert.deepEqual(y2012.map(event => [event.kind, event.from, event.days]),
     [['drought', '2012-06-19', 44], ['heat', '2012-06-23', 5], ['heat', '2012-07-11', 17]])
@@ -367,7 +367,7 @@ test('Опасные явления: в ряду находится засуха
   const history = hazardHistory(datasets.weather)
   assert.equal(history.years.length, 46)
   assert.ok(history.byKind.frost.includes(2024))
-  // Синтетический ряд: 30 сухих жарких дней дают засуху и волну жары, заморозок 1 июня — отдельное событие.
+  // В синтетическом ряду 30 сухих жарких дней дают засуху и волну жары, а заморозок 1 июня даёт отдельное событие.
   const day = (index, patch) => ({ date: new Date(Date.UTC(2030, 4, 1 + index)).toISOString().slice(0, 10),
     PRECTOTCORR: 8, T2M: 15, T2M_MAX: 20, T2M_MIN: 8, RH2M: 60, WS2M: 3, GWETTOP: 0.5, ...patch })
   const rows = Array.from({ length: 123 }, (_, index) => day(index, index >= 40 && index < 70 ? { PRECTOTCORR: 0, T2M_MAX: 31 }
@@ -381,7 +381,7 @@ test('Счёт распоряжений о ЧС по годам сходится
   assert.deepEqual(years.find(item => item.year === 2026), { year: 2026, introduced: 1, revoked: 2, other: 1 })
 })
 
-test('Мониторинг: сравнение двух сезонов показывает спад, многолетний ряд MODIS его не подтверждает', () => {
+test('Сравнение двух сезонов в мониторинге показывает спад, многолетний ряд MODIS его не подтверждает', () => {
   const scene = sceneCheck(datasets.scenes, 2026)
   assert.deepEqual([scene.change, scene.lastChange, scene.drop], [-0.168, 0.119, true])
   const vegetation = vegetationCheck(datasets.modis, 2026)
@@ -392,7 +392,7 @@ test('Мониторинг: сравнение двух сезонов пока�
   // Контрольный расчёт среднего августа напрямую по файлу.
   const august = datasets.modis.rows.filter(row => row.date >= '2026-08-01' && row.date <= '2026-08-31').map(row => row.ndvi)
   assert.equal(Math.round(august.reduce((a, b) => a + b, 0) / august.length * 1000) / 1000, vegetation.august)
-  // Засушливый 2010 год ряд находит: август ниже среднего больше чем на полтора отклонения.
+  // Ряд находит засушливый 2010 год, где август ниже среднего больше чем на полтора отклонения.
   assert.equal(vegetationCheck(datasets.modis, 2010).anomaly, true)
   const result = monitor(datasets, 2026)
   assert.equal(result.verdict, 'mixed')
@@ -403,7 +403,7 @@ test('Мониторинг: сравнение двух сезонов пока�
   assert.deepEqual(result.damage, { confirmed: 0, of: 2 })
 })
 
-test('Документы описывают то, что есть в коде: маршруты, продукты, пункты правил, число таблиц', () => {
+test('Документы описывают маршруты, продукты, пункты правил и число таблиц из кода', () => {
   const api = read('../docs/api.md')
   for (const [method, route] of routes) assert.ok(api.includes('`' + method + ' ' + route + '`'), method + ' ' + route)
   const text = read('../docs/products.md')
@@ -423,7 +423,7 @@ test('Документы описывают то, что есть в коде: �
   assert.ok(architecture.includes('сверка ' + solidity.inputs + ' входов'))
 })
 
-test('Осадки по девяти рядам: июнь сухой по ERA5 и CPC, станции Татарск и Омск показывают норму, июль без дефицита', () => {
+test('По девяти рядам осадков июнь сухой по ERA5 и CPC, станции Татарск и Омск показывают норму, июль без дефицита', () => {
   const check = rainCheck(datasets.rain, 2026)
   const by = Object.fromEntries(check.sources.map(source => [source.id, source]))
   assert.equal(check.sources.length, 9)
@@ -432,7 +432,7 @@ test('Осадки по девяти рядам: июнь сухой по ERA5 �
   assert.deepEqual([by.weather.june.mm, by.weather.june.share, by.weather.dryJune], [60.7, 117, false])
   assert.deepEqual([by['station-29605'].june.mm, by['station-29605'].june.share], [49, 101])
   assert.deepEqual([by['station-28698'].june.mm, by['station-28698'].july.mm], [55, 81.9])
-  // У Черлака мало полных лет в базовом периоде: сумма есть, вывода о норме нет.
+  // У Черлака мало полных лет в базовом периоде, поэтому сумма есть, а вывода о норме нет.
   assert.deepEqual([by['station-28799'].june.mm, by['station-28799'].june.norm, by['station-28799'].dryJune], [16.1, null, null])
   assert.deepEqual([check.judged, check.dryJune, check.dryJuly, check.verdict], [5, 2, 0, 'split'])
   assert.deepEqual([check.spei.june, check.spei.level], [-1.592, 'severe'])
@@ -452,16 +452,16 @@ test('Свёртка суточного ряда считает пропуски
   const check = rainCheck({ sources: [summarizeRain({ id: 'x', name: 'x', kind: 'station', distanceKm: 1 }, daily, 2026)], spei: { data: [], cell: null }, soil: {} }, 2026)
   const [source] = check.sources
   assert.deepEqual([source.june.mm, source.june.norm, source.june.share, source.dryJune], [15, 60, 25, true])
-  // В июле пропущено трое суток: сумма не показывается и в счёт не идёт.
+  // В июле пропущено трое суток, поэтому сумма не показывается и в счёт не идёт.
   assert.deepEqual([source.july.mm, source.july.missing, source.dryJuly], [null, 3, null])
   assert.equal(source.strip.length, 61)
 })
 
 let sqlite = null
-try { sqlite = await import('../server/sqlite-store.js') } catch { /* Node.js без node:sqlite: проверки базы пропускаются */ }
+try { sqlite = await import('../server/sqlite-store.js') } catch { /* В Node.js без node:sqlite проверки базы пропускаются */ }
 const withSqlite = sqlite ? test : test.skip
 
-test('Транзакция в памяти: ошибка внутри отменяет все записи', () => {
+test('Ошибка внутри транзакции в памяти отменяет все записи', () => {
   const service = createService(datasets)
   const before = service.snapshot()
   assert.throws(() => service.store.transaction(() => {
@@ -482,7 +482,7 @@ withSqlite('SQLite и память дают одинаковый результ�
   const store = sqlite.createSqliteStore(schema)
   const disk = run(createService(datasets, undefined, { store }))
   assert.deepEqual(JSON.parse(JSON.stringify(disk)), JSON.parse(JSON.stringify(memory)))
-  // Связь таблиц одним запросом SQL: от заявки и полиса до перевода и оплаченной партии семян.
+  // Один запрос SQL связывает таблицы от заявки и полиса до перевода и оплаченной партии семян.
   const rows = store.query(`SELECT c.id AS claim, p.id AS policy, f.area_ha, t.amount_kopecks, b.id AS batch, s.system
     FROM claims c JOIN policies p ON p.id = c.policy_id JOIN fields f ON f.id = p.field_id
     JOIN transfers t ON t.claim_id = c.id LEFT JOIN batches b ON b.id = t.batch_id LEFT JOIN sources s ON s.id = b.source_id ORDER BY t.seq`)
@@ -492,7 +492,7 @@ withSqlite('SQLite и память дают одинаковый результ�
   store.close()
 })
 
-withSqlite('База сама не даёт второй аванс по заявке, нулевой перевод и запись со ссылкой в никуда', () => {
+withSqlite('Ограничения SQLite отклоняют второй аванс по заявке, нулевой перевод и запись со ссылкой в никуда', () => {
   const store = sqlite.createSqliteStore(schema)
   const service = createService(datasets, undefined, { store })
   const id = full(service, 'damage').claim.id
@@ -502,7 +502,7 @@ withSqlite('База сама не даёт второй аванс по зая�
   assert.throws(() => insert({ ...row, id: 'TR-X1', hash: 'h1' }), /UNIQUE/)
   assert.throws(() => insert({ ...row, id: 'TR-X2', hash: 'h2', claim_id: null, amount_kopecks: 0 }), /CHECK/)
   assert.throws(() => insert({ ...row, id: 'TR-X3', hash: 'h3', claim_id: null, to_wallet: 'W-NOPE' }), /FOREIGN KEY/)
-  // Ошибка посреди запроса откатывает всё: после неудачного шага в базе нет половинчатых записей.
+  // Ошибка посреди запроса откатывает все изменения, и после неудачного шага в базе нет половинчатых записей.
   const count = store.count('documents')
   assert.throws(() => store.transaction(() => { store.insert('farms', { id: 'F-X', name: 'x', region: 'r', district: 'd', simulated: true }); throw new Error('стоп') }))
   assert.equal(store.get('farms', 'F-X'), null)
@@ -510,7 +510,7 @@ withSqlite('База сама не даёт второй аванс по зая�
   store.close()
 })
 
-withSqlite('Сервер на SQLite: после перезапуска данные на месте, второго аванса нет, изменения только по ключу', async () => {
+withSqlite('Сервер на SQLite сохраняет данные после перезапуска, не даёт второго аванса и принимает изменения только по ключу', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'pole55-'))
   const db = join(dir, 'pole55.db')
   const open = async options => {

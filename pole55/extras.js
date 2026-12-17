@@ -16,7 +16,7 @@ function oracleCard(data) {
     }
     return h('div', { class: 'oracle-source', title: record.issuer },
       h('div', {}, h('strong', {}, documents[record.id] ?? record.id)),
-      h('div', { class: 'stepper', role: 'group', 'aria-label': 'Сколько попыток источник не отвечает: ' + record.id },
+      h('div', { class: 'stepper', role: 'group', 'aria-label': 'Число попыток без ответа источника ' + record.id },
         h('button', { type: 'button', onclick: step(-1), 'aria-label': 'Меньше' }, '−'), value,
         h('button', { type: 'button', onclick: step(1), 'aria-label': 'Больше' }, '+')))
   }))
@@ -37,7 +37,7 @@ function oracleCard(data) {
           step.unavailable.length ? null : h('span', { class: 'chip is-received' }, 'все источники ответили'),
           h('span', { class: 'tag tone-' + (stateTone[step.receipt.state] ?? 'mute') }, step.receipt.state)),
         h('p', { class: 'attempt-text' }, step.receipt.state === 'WAITING_DATA'
-          ? 'Контракт ждёт: ' + step.receipt.reasons[0].toLowerCase() + '. Аванс не перечислен, отказа нет.'
+          ? 'Заявка ждёт данных. ' + step.receipt.reasons[0] + '. Аванс не перечислен, отказа нет.'
           : meta.title + '. Зачислено ' + money(step.receipt.creditedKopecks) + ', баланс ' + money(step.receipt.balanceKopecks) + '.'))
       timeline.append(item)
       if (index < steps.length - 1) {
@@ -55,8 +55,8 @@ function oracleCard(data) {
   }
   return h('section', { class: 'card extra' },
     h('h2', {}, 'Источник не отвечает'),
-    h('p', { class: 'lead' }, 'Оракул запрашивает документы перед каждой проверкой. Пока молчит хотя бы один источник условия, оно остаётся открытым: заявка ждёт в WAITING_DATA, запрос повторяется. Отказ источника не становится ни отказом, ни выплатой.'),
-    h('p', { class: 'fine' }, 'Сколько первых попыток источник не отвечает'),
+    h('p', { class: 'lead' }, 'Оракул запрашивает документы перед каждой проверкой. Пока не ответил хотя бы один источник условия, условие остаётся открытым, заявка ждёт в WAITING_DATA, а запрос повторяется. Сбой источника не приводит ни к отказу, ни к выплате.'),
+    h('p', { class: 'fine' }, 'Число первых попыток, на которые источник не отвечает'),
     sources,
     h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn btn-primary', onclick: run }, 'Запросить документы')),
     timeline)
@@ -93,9 +93,9 @@ function targetCard(data) {
   }
   return h('section', { class: 'card extra' },
     h('h2', {}, 'Целевой кошелёк аванса'),
-    h('p', { class: 'lead' }, 'Аванс можно потратить только на то, что спасает сезон, и только у продавцов из списка банка. Отказ не меняет остаток.'),
+    h('p', { class: 'lead' }, 'Аванс можно потратить только на товары разрешённых категорий и только у продавцов из списка банка. Отказ не меняет остаток.'),
     h('div', { class: 'target-top' }, h('span', {}, 'Остаток аванса'), balance, h('div', { class: 'meter' }, bar)),
-    h('p', { class: 'fine' }, 'Разрешено: ' + targetRules.categories.join(', ').toLowerCase() + '. Продавцы учебные. Это упрощённая проверка категории и продавца; партии семян и агрохимии требует целевой кошелёк в разделе «Сервис».'),
+    h('p', { class: 'fine' }, 'Разрешено: ' + targetRules.categories.join(', ').toLowerCase() + '. Продавцы учебные. Здесь проверяются только категория и продавец. Целевой кошелёк в разделе «Сервис» дополнительно требует партию для семян и агрохимии.'),
     h('div', { class: 'pay-grid' }, payments.map(payment =>
       h('button', { type: 'button', class: 'btn btn-quiet pay', onclick: () => pay(payment) },
         h('b', {}, payment.category + ' · ' + money(payment.amountKopecks)), h('span', {}, seller(payment.sellerId))))),
@@ -119,7 +119,7 @@ function solidityCard(data) {
           : 'совпало. Расхождения перечислены в solidity/results.md')),
       h('dl', { class: 'passport' },
         h('dt', {}, 'Компилятор'), h('dd', {}, result.compiler),
-        h('dt', {}, 'Где исполнялся'), h('dd', {}, result.evm),
+        h('dt', {}, 'Среда исполнения'), h('dd', {}, result.evm),
         h('dt', {}, 'Размер байткода'), h('dd', {}, result.bytecodeBytes.toLocaleString('ru-RU') + ' байт из 24 576'),
         h('dt', {}, 'Газ на заявку № 01'), h('dd', {}, Number(result.gasScenario01).toLocaleString('ru-RU'))),
       h('p', { class: 'fine' }, 'Сверяются: ' + result.compared.join(', ') + '.'),
@@ -128,7 +128,7 @@ function solidityCard(data) {
     : [h('p', { class: 'fine' }, 'Сверка с EVM ещё не выполнялась. Запустите npm run check в каталоге solidity и пересоберите интерфейс.')]
   return h('section', { class: 'card extra' },
     h('h2', {}, 'Тот же контракт на Solidity'),
-    h('p', { class: 'lead' }, 'Правила перенесены в Solidity и проверены не на словах: одни и те же заявки проходят через JS-ядро и через контракт в EVM.'),
+    h('p', { class: 'lead' }, 'Правила перенесены в Solidity. Для проверки одни и те же заявки проходят через JS-ядро и через контракт в EVM.'),
     body)
 }
 

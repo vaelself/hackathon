@@ -4,7 +4,7 @@ const inRange = (row, year, from, to) => row.date >= year + '-' + from && row.da
 const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length
 const round = (value, digits = 1) => Math.round(value * 10 ** digits) / 10 ** digits
 
-// Разбирает CSV, который отдаёт API: заголовок до строки -END HEADER-, затем YEAR,DOY и показатели.
+// Разбирает CSV из API. Заголовок идёт до строки -END HEADER-, затем столбцы YEAR,DOY и показатели.
 export function parsePower(csv) {
   const lines = csv.split(/\r?\n/)
   const start = lines.indexOf('-END HEADER-') + 1
@@ -23,7 +23,7 @@ export function seasonSummary(rows, year, from = '06-01', to = '07-31') {
   const warm = days.filter(row => row.T2M > 10)
   // Гидротермический коэффициент Селянинова: 10 × осадки / сумма температур за дни теплее 10 °C.
   const htc = 10 * warm.reduce((sum, row) => sum + row.PRECTOTCORR, 0) / warm.reduce((sum, row) => sum + row.T2M, 0)
-  // Самый длинный период без эффективных осадков: ни одного дня с осадками больше 5 мм.
+  // Самый длинный период без эффективных осадков, то есть без дней с осадками больше 5 мм.
   let run = 0
   let longest = 0
   for (const row of days) {
@@ -56,7 +56,7 @@ export function dekads(rows, year, key, total = true) {
   return result
 }
 
-// Сверка заявленной засухи с погодой: сезон события на фоне предыдущих лет ряда.
+// Сверка заявленной засухи с погодой. Сезон события сравнивается с предыдущими годами ряда.
 export function crossCheck(rows, year) {
   const first = Number(rows[0].date.slice(0, 4))
   const baselineYears = []
@@ -66,11 +66,11 @@ export function crossCheck(rows, year) {
   const rank = (key, value) => baseline.filter(item => item[key] < value).length + 1
   const normalPrecipitation = round(mean(baseline.map(item => item.precipitationMm)))
   const signals = {
-    // Жара: больше жарких дней, чем в любом из предыдущих сезонов ряда.
+    // Жара засчитывается, если жарких дней больше, чем в любом из предыдущих сезонов ряда.
     heat: season.hotDays > Math.max(...baseline.map(item => item.hotDays)),
-    // Дефицит осадков: меньше 70 % среднего или ГТК ниже 0,7.
+    // Дефицит осадков засчитывается, если их меньше 70 % среднего или ГТК ниже 0,7.
     rainDeficit: season.precipitationMm < 0.7 * normalPrecipitation || season.htc < 0.7,
-    // Сухая почва: влажность верхнего слоя среди двух самых низких значений ряда.
+    // Почва считается сухой, если влажность верхнего слоя входит в два самых низких значения ряда.
     drySoil: rank('soilWetness', season.soilWetness) <= 2,
   }
   const count = Object.values(signals).filter(Boolean).length
@@ -85,7 +85,7 @@ export function crossCheck(rows, year) {
   }
 }
 
-// Плотная упаковка ряда для автономной страницы: только 1 мая — 30 сентября, целые числа со множителем.
+// Плотная упаковка ряда для автономной страницы. Хранятся только дни с 1 мая по 30 сентября, значения записаны целыми числами со множителем.
 // Значения в файле NASA POWER даны с двумя знаками, поэтому распаковка возвращает их без потерь.
 export const packedKeys = ['PRECTOTCORR', 'T2M', 'T2M_MAX', 'T2M_MIN', 'RH2M', 'WS2M', 'GWETTOP']
 

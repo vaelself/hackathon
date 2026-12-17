@@ -1,8 +1,8 @@
 # Сверка Solidity-версии с JS-ядром
 
-Файл собран командой `npm run check`. Каждая строка — одна подача заявки в `submit` из [src/wallet.js](../src/wallet.js) и в `submit` контракта [Pole55.sol](Pole55.sol), развёрнутого в EVM внутри процесса. Дата рассмотрения `asOf` — 2026-12-16, если в названии входа не указана другая.
+Файл собран командой `npm run check`. Каждая строка соответствует одной подаче заявки в `submit` из [src/wallet.js](../src/wallet.js) и в `submit` контракта [Pole55.sol](Pole55.sol), развёрнутого в EVM внутри процесса. Дата рассмотрения `asOf` равна 2026-12-16, если в названии входа не указана другая.
 
-**Сверка: входов 232, совпало 232, расхождений 0.**
+**Сверено входов 232, совпало 232, расхождений 0.**
 
 | Параметр | Значение |
 | --- | --- |
@@ -51,7 +51,7 @@
 | 31 | Цепочка · переполнение кошелька · шаг 5 · обычная заявка после отказа | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 8106479389266891 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 8106479389266891 | да |
 | 32 | Цепочка · одно поле, один аванс за сезон · шаг 1 · первая заявка | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
 | 33 | Цепочка · одно поле, один аванс за сезон · шаг 2 · новый номер события | MANUAL_REVIEW · MANUAL_REVIEW · DOUBLE_CLAIM · 0 / 0 / 60000000 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBLE_CLAIM · 0 / 0 / 60000000 | да |
-| 34 | Цепочка · одно поле, один аванс за сезон · шаг 3 · номер события с пробелом в конце — та же заявка | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 0 / 60000000 · повтор | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 0 / 60000000 · повтор | да |
+| 34 | Цепочка · одно поле, один аванс за сезон · шаг 3 · номер события с пробелом в конце даёт ту же заявку | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 0 / 60000000 · повтор | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 0 / 60000000 · повтор | да |
 | 35 | Цепочка · одно поле, один аванс за сезон · шаг 4 · второй полис на то же поле | MANUAL_REVIEW · MANUAL_REVIEW · DOUBLE_CLAIM · 0 / 0 / 60000000 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBLE_CLAIM · 0 / 0 / 60000000 | да |
 | 36 | Цепочка · одно поле, один аванс за сезон · шаг 5 · номер поля с пробелом в конце | MANUAL_REVIEW · MANUAL_REVIEW · DOUBLE_CLAIM · 0 / 0 / 60000000 | MANUAL_REVIEW · MANUAL_REVIEW · DOUBLE_CLAIM · 0 / 0 / 60000000 | да |
 | 37 | Цепочка · одно поле, один аванс за сезон · шаг 6 · повтор задержанной заявки | MANUAL_REVIEW · MANUAL_REVIEW · DOUBLE_CLAIM · 0 / 0 / 60000000 · повтор | MANUAL_REVIEW · MANUAL_REVIEW · DOUBLE_CLAIM · 0 / 0 / 60000000 · повтор | да |
@@ -140,13 +140,13 @@
 | 120 | Граница · акт записан иначе · номер опубликования с ведущим нулём | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | да |
 | 121 | Граница · акт записан иначе · номер опубликования полноширинными цифрами | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | да |
 | 122 | Граница · акт записан иначе · ссылка на публикацию вместо номера | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | да |
-| 123 | Граница · псевдоним акта · 1108-р — другой номер | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 124 | Граница · псевдоним акта · 108-ра — буква вплотную справа | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 125 | Граница · псевдоним акта · приказ108-р — буква вплотную слева | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
-| 126 | Граница · псевдоним акта · №108-р без пробела — знак номера считается разделителем | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 127 | Граница · псевдоним акта · #108-р — решётка вместо знака номера | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 128 | Граница · псевдоним акта · акт № 108-Р. — знаки вокруг и заглавная | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
-| 129 | Граница · псевдоним акта · 2108-р и 108-р — второе вхождение подходит | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 123 | Граница · псевдоним акта · 1108-р, другой номер | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 124 | Граница · псевдоним акта · 108-ра, буква вплотную справа | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 125 | Граница · псевдоним акта · приказ108-р, буква вплотную слева | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
+| 126 | Граница · псевдоним акта · №108-р без пробела, знак номера считается разделителем | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 127 | Граница · псевдоним акта · #108-р, решётка вместо знака номера | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 128 | Граница · псевдоним акта · акт № 108-Р., знаки вокруг и заглавная | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 129 | Граница · псевдоним акта · 2108-р и 108-р, подходит второе вхождение | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
 | 130 | Граница · неизвестный акт, записан как омский | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
 | 131 | Граница · неизвестный акт другого региона | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | да |
 | 132 | Граница · хозяйство в другом регионе | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | да |
@@ -156,7 +156,7 @@
 | 136 | Граница · номер известного акта при чужой ссылке | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
 | 137 | Граница · ссылка на файл публикации с номером акта | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
 | 138 | Граница · дата отмены из заявки не читается | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | NO_PAY · REJECTED · PERIOD · 0 / 0 / 0 | да |
-| 139 | Граница · акт отменён, а второй акт вне зоны — отказ по зоне | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | да |
+| 139 | Граница · акт отменён, второй акт вне зоны, отказ по зоне | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | NO_PAY · REJECTED · ZONE · 0 / 0 / 0 | да |
 | 140 | Граница · заключение с номером распоряжения вместо origin | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
 | 141 | Граница · заключение со ссылкой акта из пакета | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
 | 142 | Граница · заключение со ссылкой на файл публикации | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
@@ -202,7 +202,7 @@
 | 182 | Граница · asOf несуществующей датой · asOf "2026-02-29" | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
 | 183 | Граница · asOf числом · asOf 2026 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
 | 184 | Граница · asOf словом · asOf "завтра" | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · INPUT · 0 / 0 / 0 | да |
-| 185 | Граница · asOf не передан — берётся срез · asOf не передан | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 185 | Граница · asOf не передан, берётся срез · asOf не передан | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
 | 186 | Граница · asOf не передан, заключение датировано будущим · asOf не передан | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | NOT_ENOUGH_DATA · WAITING_DATA · EVIDENCE_MISSING · 0 / 0 / 0 | да |
 | 187 | Граница · район «constructor» при площади 5 млн га | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | да |
 | 188 | Граница · район «__proto__» при площади 5 млн га | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · AREA · 0 / 0 / 0 | да |

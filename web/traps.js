@@ -10,7 +10,7 @@ const headings = {
   MANUAL_REVIEW: 'Нужна ручная проверка',
 }
 
-// Сравниваем содержимое заявки, а не имя файла, отступы или порядок документов.
+// Подпись заявки не зависит от имени файла, отступов и порядка документов.
 function signature({ policy, event, evidence }) {
   const sorted = [...evidence].sort((a, b) => String(a.id).localeCompare(String(b.id)))
   return JSON.stringify([policy, event, sorted], (_, value) =>
@@ -72,11 +72,11 @@ function renderReceipt(container, { receipt, rule, source }) {
     const check = receipt.log.find(item => item.rule === key)
     log.append(element('b', key + ' · ' + name + ' · ' + statuses[check.result][1]))
     for (const item of receipt.log.filter(e => e.condition === key)) {
-      log.append(element('p', item.evidenceIds.join(', ') + ' — ' + formatDates(item.reason)))
+      log.append(element('p', item.evidenceIds.join(', ') + ': ' + formatDates(item.reason)))
     }
   }
   const ids = receipt.log.find(item => item.rule === 'INDEPENDENCE').evidenceIds
-  log.append(element('b', 'Независимых источников — ' + receipt.independentCount),
+  log.append(element('b', 'Независимых источников: ' + receipt.independentCount),
     element('p', ids.join(' · ') || 'Нет подходящих источников'),
     element('b', 'Зачислено ' + money(receipt.creditedKopecks)))
   if (receipt.missing.length) log.append(element('p', 'Не хватает данных · ' + receipt.missing.join(', ')))

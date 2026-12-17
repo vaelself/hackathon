@@ -63,7 +63,7 @@ test('Целевой кошелёк · разрешённая покупка п�
   assert.equal(wallet.credit(0).ok, false)
 })
 
-test('Оракул · молчит источник с отрицательным заключением, выплаты нет до его ответа', () => {
+test('Оракул · источник с отрицательным заключением не отвечает, выплаты нет до его ответа', () => {
   const input = sample()
   input.evidence.push({ ...sample('05').evidence.at(-1), id: 'ND' })
   const steps = settle(createContract(), createOracle({ outages: { ND: 1 } }), input)

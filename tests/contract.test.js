@@ -57,7 +57,7 @@ test('Один кошелёк различает полисы и события.
   const contract = createContract()
   const input = sample()
   contract.submit(input)
-  // Другой полис на другое поле и другое событие на третьем поле — отдельные заявки.
+  // Другой полис на другом поле и другое событие на третьем поле дают отдельные заявки.
   input.policy.id = input.evidence[2].policyId = 'OTHER'
   input.policy.fieldId = input.evidence[3].fieldId = 'FIELD-2'
   assert.equal(contract.submit(input).balanceKopecks, 120000000)
@@ -94,7 +94,7 @@ test('Журнал отличает неподтверждённый ущерб 
 test('Обе границы включены, дата акта может быть позже окончания полиса', () => {
   for (const boundary of ['start', 'end']) {
     const input = sample()
-    // Срок меняется и в заявке, и в записи реестра: условия договора подтверждает реестр.
+    // Срок меняется и в заявке, и в записи реестра, потому что условия договора подтверждает реестр.
     input.policy[boundary] = input.evidence[2][boundary] = input.event.date
     assert.equal(evaluate(input).decision, 'PAY_ADVANCE')
   }
@@ -242,7 +242,7 @@ for (const key of ['origin', 'method', 'issuer']) {
     assert.equal(result.decision, 'NOT_ENOUGH_DATA')
     assert.equal(result.amountKopecks, 0)
     if (key === 'origin') {
-      // Заключение с номером акта — пересказ акта. Оно не закрывает U3.
+      // Заключение с номером акта считается пересказом акта и не закрывает U3.
       assert.deepEqual(result.missing, ['U3'])
       return
     }

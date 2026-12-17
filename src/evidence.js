@@ -65,7 +65,7 @@ function checkRecord(record, policy, event, context) {
     if (known && (known.date !== date || !same(known.region, record.region))) {
       return ['excluded', 'Реквизиты акта расходятся с официальной публикацией № ' + known.number]
     }
-    // П. 4.3.1 правил НСА: локальные, муниципальные и межмуниципальные режимы не покрываются.
+    // По п. 4.3.1 правил НСА локальные, муниципальные и межмуниципальные режимы не покрываются.
     if (known?.level && !['regional', 'interregional', 'federal'].includes(known.level)) {
       return ['excluded', 'Режим ЧС не регионального уровня. П. 4.3.1 правил страхования такие события исключает']
     }
@@ -113,7 +113,7 @@ function checkRecord(record, policy, event, context) {
       return ['excluded', 'Ущерб на поле подтверждает обследование или мониторинг, а не «' + record.method.trim() + '»']
     }
     if (!sameSeason || date < event.date) return ['excluded', 'Дата наблюдения вне периода проверки ущерба']
-    // observedAt — день самой съёмки или осмотра, если он отличается от даты документа.
+    // В observedAt записан день самой съёмки или осмотра, если он отличается от даты документа.
     const { observedAt } = record
     if (observedAt !== undefined && (!isDate(observedAt) || observedAt < event.date || observedAt > date ||
         observedAt.slice(0, 4) !== event.date.slice(0, 4))) {
@@ -145,7 +145,7 @@ export function checkEvidence(records, policy, event, { asOf, acts = {}, damageM
     const [result, reason, act] = checkRecord(record, policy, event, context)
     return { record, condition: code(record.condition).toUpperCase(), result, reason, act }
   })
-  // Покрытие началось, когда режим ЧС уже был введён. Риск известен, покрытия нет.
+  // Если покрытие началось в день введения режима ЧС или позже, риск уже известен и покрытия нет.
   const introduced = checks.filter(check => check.act).map(check => check.act.date).sort()[0]
   const issuedLate = introduced && policy.issuedAt >= introduced
   if (issuedLate || (introduced && policy.start >= introduced)) {

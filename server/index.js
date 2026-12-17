@@ -1,7 +1,7 @@
-// HTTP-сервер сервиса. Запуск: npm run api.
-// Хранилище: SQLite в var/pole55.db (Node.js 22.13+), иначе снимок в var/pole55-db.json, с ключом --memory — только память.
+// HTTP-сервер сервиса, запускается командой npm run api.
+// Данные хранятся в SQLite в var/pole55.db (Node.js 22.13+), без SQLite в снимке var/pole55-db.json, с ключом --memory только в памяти.
 // Интерфейс отдаётся с того же адреса, поэтому запросы с чужих страниц не разрешены.
-// POLE55_KEY — ключ для изменений. Если он задан, заявки и покупки принимаются только с заголовком x-pole55-key;
+// Переменная POLE55_KEY задаёт ключ для изменений. Если он задан, заявки и покупки принимаются только с заголовком x-pole55-key;
 // без ключа страница работает в своей песочнице внутри браузера и общую базу не трогает.
 import { createServer } from 'node:http'
 import { timingSafeEqual } from 'node:crypto'
@@ -33,7 +33,7 @@ export async function start({ port = 5525, host = '127.0.0.1', file = null, db =
     const wanted = Buffer.from(key)
     return given.length === wanted.length && timingSafeEqual(given, wanted)
   }
-  // Ограничение частоты изменений с одного адреса: случайный перебор или зацикленный скрипт не забьют базу.
+  // Частота изменений с одного адреса ограничена, чтобы случайный перебор или зацикленный скрипт не забили базу.
   const hits = new Map()
   function tooOften(request) {
     const ip = request.socket.remoteAddress ?? ''
@@ -45,7 +45,7 @@ export async function start({ port = 5525, host = '127.0.0.1', file = null, db =
     return recent.length > postsPerMinute
   }
 
-  // Снимок пишется во временный файл и переименовывается: обрыв записи не портит базу.
+  // Снимок пишется во временный файл и переименовывается, поэтому обрыв записи не портит базу.
   function save() {
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file + '.tmp', JSON.stringify(service.snapshot()))
@@ -73,7 +73,7 @@ export async function start({ port = 5525, host = '127.0.0.1', file = null, db =
     if (request.method === 'POST') {
       if (!allowed(request)) return send(403, { error: 'Изменения в общей базе доступны по ссылке с ключом. Без ключа страница работает в своей песочнице' })
       if (tooOften(request)) return send(429, { error: 'Слишком много изменений за минуту, подождите' })
-      // Только JSON: форма или текст с чужой страницы не пройдут без предварительного запроса, а его сервер не разрешает.
+      // Принимается только JSON. Такой запрос с чужой страницы требует предварительного запроса CORS, а сервер его не разрешает.
       if (!/^application\/json\b/i.test(request.headers['content-type'] ?? '')) {
         return send(415, { error: 'Тело запроса передаётся с заголовком content-type: application/json' })
       }

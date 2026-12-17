@@ -1,6 +1,6 @@
 // Собирает данные для интерфейса и один автономный файл pole55.html.
-// node scripts/build-pole55.js          — пересобрать
-// node scripts/build-pole55.js --check  — убедиться, что собранные файлы соответствуют исходникам
+// Пересборка: node scripts/build-pole55.js
+// Проверка, что собранные файлы соответствуют исходникам: node scripts/build-pole55.js --check
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -67,7 +67,7 @@ function collect() {
     })),
     season: season(),
     solidity,
-    // Данные для встроенного сервиса: погода 1 мая — 30 сентября за все годы ряда и реестр распоряжений о ЧС.
+    // Данные для встроенного сервиса: погода с 1 мая по 30 сентября за все годы ряда и реестр распоряжений о ЧС.
     weather: (() => {
       const packed = packWeather(parsePower(read('data/weather/nasa-power-daily.csv')))
       const values = new Int16Array(packed.values)
@@ -75,14 +75,14 @@ function collect() {
     })(),
     acts: json('data/emergency/pravo-omsk-governor.json'),
     modis: json('data/vegetation/modis-ndvi-point.json'),
-    // Осадки по девяти рядам, индекс засухи и влажность почвы — уже свёрнутые до месяцев.
+    // Осадки по девяти рядам, индекс засухи и влажность почвы, уже свёрнутые до месяцев.
     rain: loadRain(parsePower(read('data/weather/nasa-power-daily.csv'))),
     regions: json('data/emergency/pravo-drought-2026-regions.json'),
     eonet: json('data/emergency/eonet-omsk-2015-2026.json'),
   }
 }
 
-// Простейшая сборка модулей: каждый файл становится функцией, которая возвращает свои экспорты.
+// Простейшая сборка модулей. Каждый файл становится функцией, которая возвращает свои экспорты.
 function bundle(entry) {
   const order = []
   const seen = new Set()

@@ -44,8 +44,8 @@ function invalidFields(policy, event, evidence, asOf) {
   return fields
 }
 
-// Чистый расчёт. state — целевое состояние, запись в кошелёк выполняется отдельно.
-// Дата рассмотрения ограничена датой среза. Файл не может перенести проверку в будущее.
+// Расчёт без побочных эффектов. Поле state содержит целевое состояние, запись в кошелёк выполняется отдельно.
+// Дата рассмотрения ограничена датой среза, поэтому входной файл не переносит проверку в будущее.
 export function evaluate(input, ref = reference) {
   const policy = input?.policy ?? {}
   const event = input?.event ?? {}
@@ -78,7 +78,7 @@ export function evaluate(input, ref = reference) {
   log.push({ rule: 'INDEPENDENCE', evidenceIds: sources, result: independentCount })
 
   function decide(decision, rule, reasons, gaps = []) {
-    // 30% по условиям кейса. Целые копейки, половину округляем вверх.
+    // Аванс 30 % по условиям кейса в целых копейках, половина копейки округляется вверх.
     const amountKopecks = decision === 'PAY_ADVANCE' ? Number((BigInt(policy.sumKopecks) * 3n + 5n) / 10n) : 0
     log.push({ rule, evidenceIds: checks.filter(c => c.result !== 'excluded' && c.result !== 'unverified')
       .map(c => c.record.id), result: decision })
@@ -102,7 +102,7 @@ export function evaluate(input, ref = reference) {
   // Наблюдение гидрометслужбы по району за сезон события. Название риска сверяется по корню слова.
   const hazard = ref.hazards.find(entry => same(entry.region, policy.region) && same(entry.district, policy.district) &&
     norm(event.risk).includes(entry.riskIncludes ?? norm(entry.risk)) && entry.from.slice(0, 4) === event.date.slice(0, 4))
-  // Для остальных районов ориентир — начало явлений по преамбуле принятого акта.
+  // Для остальных районов ориентиром служит начало явлений по преамбуле принятого акта.
   const act = checks.find(check => check.act?.phenomenaFrom)?.act
   if (!hazard && act && policy.issuedAt >= act.phenomenaFrom) {
     return decide('MANUAL_REVIEW', 'HAZARD', ['Полис оформлен ' + day(policy.issuedAt) +
@@ -119,15 +119,15 @@ export function evaluate(input, ref = reference) {
   const territory = Object.entries(ref.districtAreaHa ?? {}).find(([name]) => same(name, policy.district))
   if (territory && policy.areaHa > territory[1].value) {
     return decide('MANUAL_REVIEW', 'AREA', ['Площадь поля ' + hectares.format(policy.areaHa) +
-      ' га больше всей территории района · ' + territory[0] + ', ' + hectares.format(territory[1].value) + ' га'])
+      ' га больше всей территории района (' + territory[0] + ', ' + hectares.format(territory[1].value) + ' га)'])
   }
   const areas = Object.entries(ref.sownAreaHa)
   const [areaKey, limit] = areas.find(([name]) => same(name, policy.district)) ??
     areas.find(([name]) => same(name, policy.region)) ?? []
   if (limit && policy.areaHa > limit.value) {
     return decide('MANUAL_REVIEW', 'AREA', ['Площадь поля ' + hectares.format(policy.areaHa) +
-      ' га больше всей посевной площади · ' + areaKey +
-      ', ' + hectares.format(limit.value) + ' га, ' + limit.year + ' год'])
+      ' га больше всей посевной площади (' + areaKey +
+      ', ' + hectares.format(limit.value) + ' га, ' + limit.year + ' год)'])
   }
   if (checks.some(check => check.result === 'no_damage')) {
     if (evidenceByCondition.U3.length) {
@@ -149,7 +149,7 @@ export function evaluate(input, ref = reference) {
       [needed === 2 ? 'Нужны два первоисточника от разных организаций с разными методами проверки'
         : 'Нужно независимых первоисточников: ' + needed + '. Сейчас ' + independentCount], ['independentSources'])
   }
-  // П. 8.6.3.1 правил НСА. Опоздание с письменным уведомлением не отказ, а вопрос к человеку.
+  // П. 8.6.3.1 правил НСА. Опоздание с письменным уведомлением не ведёт к отказу, заявку разбирает человек.
   if (event.knownAt !== undefined && event.reportedAt !== undefined) {
     const deadline = addWorkingDays(event.knownAt, ref.noticeWorkingDays ?? 3)
     if (event.reportedAt > deadline) {
@@ -157,7 +157,7 @@ export function evaluate(input, ref = reference) {
         ', срок по п. 8.6.3.1 правил страхования истёк ' + day(deadline)])
     }
   }
-  // Последняя проверка перед выплатой: проверенные документы, которые контракт не смог учесть.
+  // Последняя проверка перед выплатой ищет проверенные документы, которые расчёт не учёл.
   const positive = ['emergency', 'policy_record', 'damage']
   const stray = checks.find(check => check.result === 'excluded' && norm(check.record.status) === 'verified' &&
     !positive.includes(norm(check.record.finding).replace(/[\s-]+/g, '_')))
@@ -170,7 +170,7 @@ export function evaluate(input, ref = reference) {
     return decide('MANUAL_REVIEW', 'DOUBT', ['Запись о полисе датирована ' + day(registry.record.date) +
       ', а в заявке полис оформлен ' + day(policy.issuedAt)])
   }
-  // Условия договора подтверждает реестр страховщика, а не заявка: сумма, срок и площадь должны совпасть.
+  // Условия договора подтверждает реестр страховщика. Сумма, срок и площадь в заявке должны совпасть с его записью.
   const terms = { sumKopecks: 'страховую сумму', start: 'начало страхования', end: 'окончание страхования', areaHa: 'площадь' }
   for (const check of accepted.filter(item => item.condition === 'U2')) {
     const differs = Object.keys(terms).find(key => check.record[key] !== policy[key])

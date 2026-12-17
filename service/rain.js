@@ -1,9 +1,9 @@
 // Осадки по нескольким независимым источникам: реанализы, сеточный анализ по осадкомерам и метеостанции.
-// Сумма за два месяца может скрыть засуху: сухой июнь и дождливый июль дают «норму». Поэтому месяцы считаются отдельно.
+// Сумма за два месяца может скрыть засуху, если сухой июнь и дождливый июль вместе дают «норму». Поэтому месяцы считаются отдельно.
 const round = (value, digits = 1) => Math.round(value * 10 ** digits) / 10 ** digits
 
 // Сворачивает суточный ряд источника в суммы июня и июля по годам и суточную ленту выбранного года.
-// daily — объект «дата → миллиметры или null», если значения нет.
+// Объект daily сопоставляет дате миллиметры осадков или null, если значения нет.
 export function summarizeRain(meta, daily, year) {
   const months = {}
   for (const [date, value] of Object.entries(daily)) {
@@ -25,7 +25,7 @@ export function summarizeRain(meta, daily, year) {
 
 const length = { '06': 30, '07': 31 }
 
-// Норма 1991–2020: только по годам, где пропущено не больше двух суток, и только если таких лет не меньше 20.
+// Норма 1991–2020 считается по годам, где пропущено не больше двух суток, и только если таких лет не меньше 20.
 function monthCheck(source, year, month) {
   const [sum, days] = source.months[year + '-' + month] ?? [0, 0]
   const missing = length[month] - days
@@ -48,7 +48,7 @@ export function rainCheck(rain, year) {
     const june = monthCheck(source, year, '06')
     const july = monthCheck(source, year, '07')
     return { id: source.id, name: source.name, kind: source.kind, distanceKm: source.distanceKm, june, july,
-      // Сухой месяц: меньше 70 % нормы. Без нормы вывода нет.
+      // Месяц считается сухим, если осадков меньше 70 % нормы. Без нормы вывода нет.
       dryJune: june.share === null ? null : june.share < 70, dryJuly: july.share === null ? null : july.share < 70,
       strip: source.year === year ? source.strip : null }
   })
@@ -60,9 +60,9 @@ export function rainCheck(rain, year) {
   return {
     year, sources, judged: judged.length, dryJune: dry.length, dryJuly: judged.filter(source => source.dryJuly).length,
     spei: { cell: rain.spei.cell, months: index, june: june?.spei1 ?? null,
-      // Шкала индекса: от −1,5 и ниже — сильная засуха, от −1 — умеренная.
+      // По шкале индекса значение −1,5 и ниже означает сильную засуху, от −1,5 до −1 умеренную.
       level: june ? (june.spei1 <= -1.5 ? 'severe' : june.spei1 <= -1 ? 'moderate' : 'none') : null },
-    // Вывод по июню: источники согласны, если сухо у всех или ни у кого.
+    // По июню источники согласны, если сухо у всех или ни у кого.
     verdict: dry.length === judged.length ? 'dry' : dry.length === 0 ? 'not_dry' : 'split',
   }
 }
@@ -76,6 +76,6 @@ export function soilCheck(rain, year) {
     return { value, normal: round(base.reduce((a, b) => a + b, 0) / base.length, 3), rank: base.filter(item => item < value).length + 1, rankOf: base.length + 1 }
   }
   const june = month('06')
-  // Сухая почва: июнь среди трёх самых сухих за весь ряд.
+  // Почва считается сухой, если июнь входит в три самых сухих за весь ряд.
   return { year, june, july: month('07'), dry: june.rank <= 3 }
 }

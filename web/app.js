@@ -22,7 +22,7 @@ async function load(path) {
   return response.json()
 }
 
-// Снимки описывают район. Они не меняют заключения учебного эксперта по полю.
+// Сдвигает границу между июньским и августовским снимками. На заключение учебного эксперта по полю снимки не влияют.
 function splitImages() {
   const value = $('#split').valueAsNumber
   $('.raster').style.setProperty('--split', value + '%')
@@ -174,7 +174,7 @@ function showJournal() {
       if (!check) continue
       const details = entries.filter(e => e.rule === 'EVIDENCE' && e.condition === key).map(row => {
         const record = request.evidence.find(e => e.id === row.evidenceIds[0])
-        return record.id + ' · ' + record.status + ' — ' + row.reason
+        return record.id + ' · ' + record.status + ': ' + row.reason
       })
       block.append(logRow(key + ' · ' + name, statuses[check.result][1], details.join('\n')))
     }

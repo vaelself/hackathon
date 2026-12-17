@@ -63,7 +63,7 @@ export function handle(service, method, path, body = {}) {
     if (is('GET', 'api', 'report', 'state')) return ok(service.stateReport())
     return { status: 404, body: { error: 'Нет такого маршрута: ' + method + ' ' + path } }
   } catch (error) {
-    // Ошибки запроса несут свой код. Остальное — сбой сервиса: 500 без внутренних подробностей.
+    // Ошибки запроса несут свой код. Остальные ошибки считаются сбоем сервиса и дают ответ 500 без внутренних подробностей.
     if (error.status) return { status: error.status, body: { error: error.message } }
     return { status: 500, body: { error: 'Внутренняя ошибка сервиса' } }
   }

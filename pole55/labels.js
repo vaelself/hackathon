@@ -45,7 +45,7 @@ export const walletRules = {
 export const conditions = {
   U1: { name: 'Режим и зона ЧС', question: 'Режим ЧС введён и охватывает землю хозяйства?' },
   U2: { name: 'Полис и покрытие', question: 'Полис действовал в день события и покрывает засуху?' },
-  U3: { name: 'Ущерб на поле', question: 'Ущерб именно этому полю подтверждён?' },
+  U3: { name: 'Ущерб на поле', question: 'Ущерб на этом поле подтверждён?' },
 }
 
 export const conditionResults = {

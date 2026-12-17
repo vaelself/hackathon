@@ -23,7 +23,7 @@ function decisionTag(code) {
   return h('span', { class: 'tag tone-' + (meta?.tone ?? 'mute'), title: meta?.title ?? code }, meta?.short ?? code)
 }
 
-// Какие пункты НСА исполняет каждая проверка: обратная связь от кода к пункту.
+// Для каждой проверки собирает пункты НСА, которые она исполняет.
 function clausesByCheck(nsa) {
   const map = {}
   for (const item of nsa) for (const code of item.checks) (map[code] ??= []).push(item.clause)
@@ -44,33 +44,37 @@ function nsaCard(nsa, card) {
       h('span', {}, condition ? 'условие «' + condition.name + '»' : rule ? rule[1] : walletRules[code] ?? 'нет подписи'),
       rule ? decisionTag(rule[2]) : null)
   }
-  const heads = ['Пункт', 'Суть пункта', 'Как исполняется', 'Проверки контракта']
+  const heads = ['Пункт', 'Суть пункта', 'Способ исполнения', 'Проверки контракта']
   const cell = (index, ...children) => h('td', { 'data-label': heads[index] }, children)
   return h('section', { class: 'card rl-card' },
     h('h1', {}, 'Правила НСА, переведённые в проверки'),
     h('p', { class: 'lead' }, 'Из ' + nsa.length + ' ' + plural(nsa.length, ['пункта', 'пунктов', 'пунктов']) + ' правил ' + auto + ' ' +
-      plural(auto, ['исполняется', 'исполняются', 'исполняются']) + ' проверками контракта, ' + (nsa.length - auto) + ' — человеком на выезде. ' +
-      'Суть каждого пункта пересказана: точный текст — в скане правил на указанной странице.'),
+      plural(auto, ['исполняется', 'исполняются', 'исполняются']) + ' проверками контракта, ещё ' + (nsa.length - auto) + ' исполняет человек на выезде. ' +
+      'Суть каждого пункта пересказана. Точный текст приведён в скане правил на указанной странице.'),
     scan ? h('p', { class: 'fine' }, 'Источник: ', h('a', { href: scan.url, target: '_blank', rel: 'noopener' },
       scan.issuer + '. ' + scan.type.replace(/, пп\..*$/, '') + ' от ' + day(scan.date))) : null,
     h('div', { class: 'rl-scroll' }, h('table', { class: 'rl-table' },
       h('thead', {}, h('tr', {}, heads.map(name => h('th', { scope: 'col' }, name)))),
       h('tbody', {}, nsa.map(item => h('tr', {},
         cell(0, h('strong', { class: 'rl-clause' }, 'п. ' + item.clause), h('span', { class: 'fine' }, 'страница ' + item.page + ' скана')),
-        cell(1, h('p', {}, item.gist), h('p', { class: 'fine' }, 'Пересказ, точный текст — в скане правил, страница ' + item.page)),
+        cell(1, h('p', {}, item.gist), h('p', { class: 'fine' }, 'Пересказ. Точный текст приведён в скане правил, страница ' + item.page)),
         cell(2, h('p', {}, item.how), params(item).map(text => h('p', { class: 'fine' }, text))),
         cell(3, item.checks.length
           ? h('ul', { class: 'rl-checks' }, item.checks.map(check))
           : h('span', { class: 'tag tone-mute' }, 'вне автоматики, проверяет эксперт'))))))))
 }
 
+// Решения в дательном падеже для фразы «к выплате ведёт 1, к отказу 3».
+const leadsTo = { PAY_ADVANCE: 'к выплате', NO_PAY: 'к отказу', NOT_ENOUGH_DATA: 'к ожиданию данных', MANUAL_REVIEW: 'к эксперту' }
+
 function ladderCard(nsa) {
   const clauses = clausesByCheck(nsa)
   const count = code => rules.filter(([, , decision]) => decision === code).length
+  const [[firstTo, firstCount], ...rest] = Object.entries(decisions).map(([code, meta]) => [leadsTo[code] ?? meta.short.toLowerCase(), count(code)])
   return h('section', { class: 'card rl-card' },
     h('h2', {}, 'Порядок правил контракта'),
-    h('p', { class: 'lead' }, 'Правила проверяются по очереди, и первое сработавшее определяет решение. Из ' + rules.length + ' правил: ' +
-      Object.entries(decisions).map(([code, meta]) => meta.short.toLowerCase() + ' — ' + count(code)).join(', ') + '.'),
+    h('p', { class: 'lead' }, 'Правила проверяются по очереди, и первое сработавшее определяет решение. Из ' + rules.length + ' правил ' +
+      firstTo + ' ' + plural(firstCount, ['ведёт', 'ведут', 'ведут']) + ' ' + firstCount + ', ' + rest.map(([to, number]) => to + ' ' + number).join(', ') + '.'),
     h('ol', { class: 'rl-ladder', style: { gridTemplateRows: 'repeat(' + Math.ceil(rules.length / 2) + ', auto)' } },
       rules.map(([code, title, decision], index) => h('li', {},
         h('span', { class: 'rl-n' }, index + 1),
@@ -78,7 +82,7 @@ function ladderCard(nsa) {
           h('p', {}, h('span', { class: 'mono rl-code' }, code), ' ', title),
           clauses[code] ? h('p', { class: 'fine' }, 'НСА: п. ' + clauses[code].join('; п. ')) : null),
         decisionTag(decision)))),
-    h('h3', {}, 'После решения контракта — правила кошелька'),
+    h('h3', {}, 'Правила кошелька после решения контракта'),
     h('ul', { class: 'rl-wallet' }, Object.entries(walletRules).map(([code, title]) =>
       h('li', {}, h('span', { class: 'mono rl-code' }, code), ' ', title))))
 }
@@ -94,8 +98,10 @@ function productsCard(products, sources) {
   return h('section', { class: 'card rl-card' },
     h('h2', {}, 'Продукты для агрострахования'),
     h('p', { class: 'lead' }, 'Из оцифрованных правил и связанных данных следует ' + products.length + ' ' +
-      plural(products.length, ['продукт', 'продукта', 'продуктов']) + ': ' + count('built') + ' — работают в сервисе, ' + count('proposal') +
-      ' — предложения, которым нужны изменения правил или доступ к данным.'),
+      plural(products.length, ['продукт', 'продукта', 'продуктов']) + '. ' + count('built') + ' ' +
+      plural(count('built'), ['работает', 'работают', 'работают']) + ' в сервисе, ' + count('proposal') + ' ' +
+      plural(count('proposal'), ['остаётся предложением', 'остаются предложениями', 'остаются предложениями']) +
+      ', для них нужны изменения правил или доступ к данным.'),
     Object.keys(statuses).filter(count).map(status => [
       h('h3', {}, statuses[status][3] + ', ' + count(status)),
       h('div', { class: 'rl-products' }, products.filter(product => product.status === status).map(product => {
@@ -112,7 +118,7 @@ function productsCard(products, sources) {
             }))),
             h('dt', {}, 'Выплата'), h('dd', {}, product.payout),
             h('dt', {}, 'Основание'), h('dd', {}, product.basis),
-            h('dt', {}, 'Что нужно для запуска'), h('dd', {}, product.needs)))
+            h('dt', {}, 'Условия запуска'), h('dd', {}, product.needs)))
       })),
     ]))
 }
@@ -139,12 +145,12 @@ function architectureCard(client, schema, sources, nsa, year) {
     box('store', 'Хранилище', 'service/store.js, docs/schema.sql', tables.length + ' связанных таблиц, ' + keys + ' ' + plural(keys, ['внешний ключ', 'внешних ключа', 'внешних ключей']) + '.'),
     h('span', { class: 'rl-link is-a5', style: { gridArea: 'a5' } }, arrow()),
     box('connectors', 'Коннекторы к источникам', 'service/connectors.js', sources.length + ' ' + plural(sources.length, ['источник', 'источника', 'источников']) +
-      ': ' + real + ' с настоящими данными, ' + (sources.length - real) + ' — учебные записи в формате системы.'))
+      ': ' + real + ' с настоящими данными, ' + (sources.length - real) + ' с учебными записями в формате системы.'))
   const mode = client.mode() === 'http'
-    ? 'Сейчас страницу отдаёт сервер: запросы идут по HTTP.'
-    : 'Сейчас страница открыта как файл: тот же обработчик маршрутов работает внутри страницы на встроенных данных.'
+    ? 'Сейчас страницу отдаёт сервер, запросы идут по HTTP.'
+    : 'Сейчас страница открыта как файл, поэтому тот же обработчик маршрутов работает внутри страницы на встроенных данных.'
 
-  // Маршруты. Запросы на чтение без идентификатора можно выполнить прямо здесь.
+  // Маршруты. Запросы на чтение без идентификатора выполняются кнопкой в таблице.
   const out = h('div', { class: 'rl-try', 'aria-live': 'polite' })
   async function request(path) {
     try {
@@ -152,7 +158,7 @@ function architectureCard(client, schema, sources, nsa, year) {
       const lines = text.split('\n')
       const limit = 40
       fill(out,
-        h('p', {}, h('span', { class: 'mono' }, 'GET ' + path), ' — ответ ' + text.length.toLocaleString('ru-RU') + ' ' +
+        h('p', {}, h('span', { class: 'mono' }, 'GET ' + path), ', ответ ' + text.length.toLocaleString('ru-RU') + ' ' +
           plural(text.length, ['символ', 'символа', 'символов']) + (lines.length > limit ? ', показаны первые ' + limit + ' строк из ' + lines.length.toLocaleString('ru-RU') : '')),
         h('pre', { class: 'code', tabindex: 0 }, lines.slice(0, limit).join('\n')))
       out.scrollIntoView({ block: 'nearest' })
@@ -160,7 +166,7 @@ function architectureCard(client, schema, sources, nsa, year) {
       fill(out, h('p', { class: 'rl-error' }, 'GET ' + path + ': ' + error.message))
     }
   }
-  const heads = ['Метод', 'Путь', 'Что делает', 'Проверить']
+  const heads = ['Метод', 'Путь', 'Назначение', 'Проверить']
   const routes = h('table', { class: 'rl-table rl-routes' },
     h('thead', {}, h('tr', {}, heads.map(name => h('th', { scope: 'col' }, name)))),
     h('tbody', {}, client.routes.map(([method, path, text]) => {
@@ -174,7 +180,7 @@ function architectureCard(client, schema, sources, nsa, year) {
           : h('span', { class: 'fine' }, method === 'GET' ? 'нужен номер заявки' : 'меняет данные')))
     })))
 
-  // Связи таблиц: у каждой таблицы — на что она ссылается и кто ссылается на неё.
+  // Связи таблиц. Для каждой таблицы показаны исходящие и входящие внешние ключи.
   const incoming = name => tables.flatMap(([other, table]) => Object.entries(table.refs)
     .filter(([, target]) => target === name).map(([column]) => other + '.' + column))
   const status = h('p', { class: 'rl-schema-status', 'aria-live': 'polite' })
@@ -224,15 +230,15 @@ function architectureCard(client, schema, sources, nsa, year) {
 
   return h('section', { class: 'card rl-card' },
     h('h2', {}, 'Архитектура'),
-    h('p', { class: 'lead' }, 'Фронт и бэк разделены маршрутами API: интерфейс не считает решений и не читает таблицы напрямую. ' + mode),
+    h('p', { class: 'lead' }, 'Фронт и бэк разделены маршрутами API. Интерфейс не вычисляет решения и не читает таблицы напрямую. ' + mode),
     h('div', { class: 'rl-scroll' }, scheme),
-    h('p', { class: 'fine' }, 'Стрелки — обмен в обе стороны. Сервис обращается к контракту за решением, к хранилищу за записями и к коннекторам за данными источников.'),
+    h('p', { class: 'fine' }, 'Стрелки обозначают обмен в обе стороны. Сервис обращается к контракту за решением, к хранилищу за записями и к коннекторам за данными источников.'),
     h('h3', {}, 'Маршруты API, ' + client.routes.length),
     h('div', { class: 'rl-scroll' }, routes),
     out,
     h('h3', {}, 'Связи таблиц: ' + tables.length + ' ' + plural(tables.length, ['таблица', 'таблицы', 'таблиц']) + ', ' + keys + ' ' + plural(keys, ['внешний ключ', 'внешних ключа', 'внешних ключей'])),
     h('p', { class: 'fine' }, 'Нажмите на таблицу, чтобы увидеть её связи. Больше всего ссылок ведёт на ' +
-      hubs + '. Запись «claims.policy_id → policies» — внешний ключ на первичный ключ id.'),
+      hubs + '. Запись «claims.policy_id → policies» обозначает внешний ключ на первичный ключ id.'),
     status,
     grid)
 }

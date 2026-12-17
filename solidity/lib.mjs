@@ -60,8 +60,8 @@ export function embed(name, lines) {
   writeFileSync(path, text.slice(0, from + open.length) + '\n' + lines.join('\n') + '\n' + text.slice(to))
 }
 
-// ── Перевод заявки. Сравнения и поиск по тексту остаются в контракте. Здесь кодирование
-// и нормализация: NFKC, регистр, «ё» и пробелы в EVM не привести, их приводит norm из ядра.
+// ── Перевод заявки. Сравнения и поиск по тексту остаются в контракте, здесь выполняются кодирование
+// и нормализация. NFKC, регистр, «ё» и пробелы в EVM не привести, поэтому их приводит norm из ядра.
 
 const code = value => norm(value).replace(/[\s-]+/g, '_')
 const hash = value => value === '' ? ZERO : id(value)
@@ -74,7 +74,7 @@ const raw = value => typeof value === 'string' ? id(value) : ZERO
 const names = value => Array.isArray(value) ? value.map(named) : []
 const districts = value => Array.isArray(value) ? value.map(name => name === '*' ? ANY : named(name)) : []
 export const date = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? Number(value.replaceAll('-', '')) : 0
-// Необязательная дата: 0 — поля нет, 1 — значение есть, но это не дата.
+// Необязательная дата кодируется числом 0, если поля нет, и числом 1, если значение есть, но это не дата.
 const optionalDate = value => value === undefined ? 0 : date(value) || 1
 
 // Дата съёмки из имени сцены Sentinel в ссылке или названии продукта. Шаблон тот же, что в ядре.
@@ -124,8 +124,8 @@ function encodeRecord(record) {
   ]
 }
 
-// Последний день срока письменного уведомления. Рабочие дни считает календарь ядра:
-// в контракте праздников нет, он сравнивает дату уведомления с готовым сроком.
+// Последний день срока письменного уведомления. Рабочие дни считает календарь ядра.
+// В контракте праздников нет, контракт только сравнивает дату уведомления с готовым сроком.
 function noticeDeadline(event, reference) {
   if (event.knownAt === undefined || event.reportedAt === undefined || !isDate(event.knownAt)) return 0
   return date(addWorkingDays(event.knownAt, reference.noticeWorkingDays ?? 3))
@@ -147,7 +147,7 @@ export function encodeInput(input, reference) {
     ],
     [exact(event.id), trimmed(event.id), norm(event.risk), date(event.date),
       optionalDate(event.knownAt), optionalDate(event.reportedAt), noticeDeadline(event, reference)],
-    // Если evidence не список, передаём одну пустую запись: контракт ответит INPUT.
+    // Если evidence не список, передаётся одна пустая запись, и контракт возвращает правило INPUT.
     Array.isArray(input?.evidence) ? input.evidence.map(encodeRecord) : [encodeRecord({})],
     optionalDate(input?.asOf),
   ]
@@ -157,7 +157,7 @@ export function encodeInput(input, reference) {
 export const claimArgs = input => [trimmed(input.policy.id), trimmed(input.event.id)]
 
 // Вызовы владельца, которыми справочник из src/reference.js переносится в контракт.
-// Порядок актов и наблюдений сохраняется: ядро берёт первую подходящую запись.
+// Порядок актов и наблюдений сохраняется, потому что ядро берёт первую подходящую запись.
 export function referenceCalls(reference) {
   const calls = [['setAsOf', [date(reference.asOf)]], ['setMinSources', [reference.minIndependentSources ?? 2]]]
   const seen = new Set()
@@ -187,7 +187,7 @@ export function referenceCalls(reference) {
   return calls
 }
 
-// ── EVM. Один процесс, один счёт владельца, каждое развёртывание — новый кошелёк.
+// ── EVM. Один процесс, один счёт владельца, каждое развёртывание создаёт новый кошелёк.
 
 export async function createChain(compiled) {
   const iface = new Interface(compiled.abi)

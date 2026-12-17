@@ -91,7 +91,7 @@ function territory(record) {
 }
 
 function documentCard(record) {
-  // Настоящим документ называет только поле simulated: false. Ссылка сама по себе ничего не доказывает.
+  // Документ считается настоящим только при simulated: false. Одной ссылки для этого недостаточно.
   const link = /^https?:/.test(record.url ?? '')
   const real = record.simulated === false && link
   const result = h('p', { class: 'doc-result', hidden: true })
@@ -150,7 +150,7 @@ export function claimView(data, { onReceipt } = {}) {
   const node = h('div', { class: 'claim' },
     h('aside', { class: 'claim-side' },
       h('h2', {}, 'Заявка'), picker, custom,
-      h('h3', {}, 'Что в заявке'), passport,
+      h('h3', {}, 'Сведения о заявке'), passport,
       h('p', { class: 'fine' }, 'Полис, поле и заключения учебные. Подчёркнутые документы настоящие и открываются по ссылке.')),
     h('section', { class: 'claim-stage' },
       h('header', { class: 'stage-head' },
@@ -224,7 +224,7 @@ export function claimView(data, { onReceipt } = {}) {
     fill(verdict,
       h('p', { class: 'verdict-code' }, 'Решения пока нет'),
       h('h2', {}, 'Можно ли перечислить аванс?'),
-      h('p', { class: 'verdict-reason' }, 'Контракт проверит три условия по документам заявки и объяснит ответ.'),
+      h('p', { class: 'verdict-reason' }, 'Контракт проверит три условия по документам заявки и выведет причины решения.'),
       walletBox())
     actions.replaceChildren(button('Проверить заявку', () => run()))
     if (!node.hidden && node.isConnected) actions.firstChild.focus({ preventScroll: true })

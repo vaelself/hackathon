@@ -21,7 +21,7 @@ const claim = line(claimArgs(input))
 
 const out = []
 const block = text => out.push('```', text, '```', '')
-out.push('**Справочник.** Вызовов от имени владельца — ' + steps.length + ', по одной строке на вызов.', '')
+out.push('**Справочник.** Вызовы от имени владельца идут по одной строке на вызов, всего вызовов: ' + steps.length + '.', '')
 for (const step of steps) {
   out.push('`' + step.name + '`', '')
   block(step.text)
@@ -34,7 +34,7 @@ for (const [name, text] of [['policy', policy], ['incident', incident], ['eviden
 out.push('**Заявка в хранилище.** Аргументы `claimOf`: `policyKey`, `eventKey`.', '')
 block(claim)
 
-// ── Проверка: выполняем именно напечатанные строки.
+// ── Проверка. В EVM выполняются те же строки, что напечатаны выше.
 
 const compiled = compile()
 const contract = await (await createChain(compiled)).deploy()
@@ -66,7 +66,7 @@ for (const [index, sent] of [first, again].entries()) {
 }
 if (first.result[0].result.decision !== 3n || String(balance.result[0]) !== '60000000') problems.push('сценарий 01 не дал выплату 600 000 ₽')
 
-out.push('**Что должно получиться.** Значения идут в порядке полей ответа.', '')
+out.push('**Ожидаемый результат.** Значения идут в порядке полей ответа.', '')
 out.push('| Вызов | Ответ |', '| --- | --- |')
 out.push('| `evaluate` | `' + flat(preview.result.toArray(true)) + '` |')
 out.push('| `submit` | `' + flat(first.result.toArray(true)) + '` |')

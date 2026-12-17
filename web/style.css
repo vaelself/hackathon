@@ -220,7 +220,7 @@ td:nth-child(4), td:last-child { white-space: nowrap }
   tbody tr { padding: 12px 0 }
   td, th { padding: 4px 0 }
   td:nth-child(2)::before { content: "Ожидание · "; color: var(--muted) }
-  td:nth-child(3)::before { content: "Итог · "; color: var(--muted) }
+  td:nth-child(3)::before { content: "Решение · "; color: var(--muted) }
   td:nth-child(4)::before { content: "Баланс · "; color: var(--muted) }
   .section-head button { font-size: 13px; padding: 9px 12px }
 }
@@ -246,7 +246,7 @@ td:nth-child(4), td:last-child { white-space: nowrap }
   }
 }
 
-/* Обмен файлами. Полис выбранного сценария остаётся в своей вкладке. */
+/* Обмен файлами заявок в разделе «Ловушки». */
 #traps .heading p { color: var(--muted) }
 .trap-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 20px }
 .trap-grid .panel { padding: 23px }

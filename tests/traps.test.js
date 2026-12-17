@@ -95,11 +95,11 @@ test('Дата рассмотрения отсекает документы и �
   assert.deepEqual(evaluate({ ...sample(), asOf: '2026-07-09' }).missing, ['event.date'])
 })
 
-test('Полис в день введения режима не покрывает событие, накануне — покрывает по этому правилу', () => {
+test('Полис в день введения режима не покрывает событие, а полис накануне покрывает по этому правилу', () => {
   const input = applyPatch(sample(), variants.find(variant => variant.id === 'late-policy').patch)
   input.policy.issuedAt = input.policy.start = '2026-08-04'
   assert.equal(evaluate(input).log.at(-1).rule, 'COVERAGE')
-  // Накануне режима ЧС ещё нет, но засуха уже идёт. Это вопрос к человеку.
+  // Накануне режима ЧС ещё нет, но засуха уже идёт, поэтому заявку разбирает человек.
   input.policy.issuedAt = input.policy.start = '2026-08-03'
   assert.equal(evaluate(input).log.at(-1).rule, 'HAZARD')
 })
@@ -211,7 +211,7 @@ test('Пересказ того же акта с другим идентифик
   assert.deepEqual(result.missing, ['U3'])
 })
 
-// Второй круг: те же ловушки в другой записи и то, что нашла независимая проверка.
+// Второй круг. Те же ловушки в другой записи и случаи из независимой проверки.
 const own = () => json('../data/traps/own.json')
 const record = (input, id) => input.evidence.find(entry => entry.id === id)
 const rule = input => createContract().submit(input).log.at(-1).rule
@@ -257,7 +257,7 @@ test('Чужой или неизвестный акт не открывает в
   assert.equal(rule(farmElsewhere), 'ZONE')
 })
 
-test('Лишний неизвестный акт не превращает честную заявку в отказ', () => {
+test('Лишний неизвестный акт не превращает обоснованную заявку в отказ', () => {
   const input = sample()
   input.evidence.push({ ...record(input, 'ACT'), id: 'FLOOD', origin: 'FLOOD-1', url: 'urn:demo:act:flood', date: '2026-04-10' })
   assert.equal(evaluate(input).decision, 'PAY_ADVANCE')
@@ -281,7 +281,7 @@ test('Запись реестра, внесённая не в день офор�
   assert.equal(result.amountKopecks, 0)
 })
 
-test('Написание района, риска и программы не обходит сверку с УГМС и не ломает честную заявку', () => {
+test('Написание района, риска и программы не обходит сверку с УГМС и не ломает обоснованную заявку', () => {
   for (const [district, risk] of [['Оконешниковский район ', 'Почвенная засуха'], ['оконешниковский  район', 'Почвенная засуха'],
     ['Оконешниковский район', 'Засуха'], ['Оконешниковский район', 'засуха почвенная']]) {
     const input = sample()
@@ -294,7 +294,7 @@ test('Написание района, риска и программы не о�
   assert.equal(evaluate(honest).decision, 'PAY_ADVANCE')
 })
 
-test('Для района без записи УГМС ориентир — начало явлений по преамбуле акта', () => {
+test('Для района без записи УГМС ориентиром служит начало явлений по преамбуле акта', () => {
   const input = sample()
   Object.assign(input.policy, { district: 'Черлакский район', issuedAt: '2026-07-01', start: '2026-07-01' })
   for (const entry of input.evidence) if (entry.districts[0] !== '*') entry.districts = ['Черлакский район']
@@ -364,7 +364,7 @@ test('Служебные имена вместо района не отключ�
   }
 })
 
-test('Одно поле получает аванс один раз за сезон: новый номер события и второй полис уходят человеку', () => {
+test('Одно поле получает аванс один раз за сезон, новый номер события и второй полис уходят человеку', () => {
   const contract = createContract()
   assert.equal(contract.submit(sample()).creditedKopecks, 60000000)
   for (const change of [
@@ -412,7 +412,7 @@ test('Условия договора подтверждает реестр ст
   assert.equal(evaluate(bare).log.at(-1).rule, 'DOUBT')
 })
 
-test('Дату события подтверждает заключение: сдвиг даты в заявке уходит человеку', () => {
+test('Дату события подтверждает заключение, поэтому заявка со сдвинутой датой уходит человеку', () => {
   const shifted = json('../data/scenarios/02.json')
   shifted.event.date = '2026-06-30'
   const result = evaluate(shifted)
@@ -420,13 +420,13 @@ test('Дату события подтверждает заключение: с�
   assert.match(result.reasons[0], /дату события/)
 })
 
-test('Письменное уведомление позже трёх рабочих дней передаётся человеку, вовремя — оплачивается', () => {
+test('Заявка с письменным уведомлением позже трёх рабочих дней передаётся человеку, а с уведомлением вовремя оплачивается', () => {
   const notice = (knownAt, reportedAt) => {
     const input = sample()
     Object.assign(input.event, { knownAt, reportedAt })
     return evaluate(input)
   }
-  // Узнал в пятницу 10 июля: срок истекает в среду 15 июля.
+  // Страхователь узнал о событии в пятницу 10 июля, срок истекает в среду 15 июля.
   assert.equal(notice('2026-07-10', '2026-07-15').decision, 'PAY_ADVANCE')
   const late = notice('2026-07-10', '2026-07-16')
   assert.equal(late.log.at(-1).rule, 'NOTICE')

@@ -3,7 +3,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/vaelself/hackathon/main/deploy/install.sh | sudo DOMAIN=pole55.example.ru bash
 # Без домена (DOMAIN не задан) сервис будет доступен по IP-адресу сервера без HTTPS.
 set -euo pipefail
-# Весь сценарий внутри функции: при запуске через «curl … | bash» он прочитан целиком до начала работы,
+# Весь сценарий обёрнут в функцию. При запуске через «curl … | bash» bash читает его целиком до начала работы,
 # и команды, которые читают стандартный ввод, не съедают его остаток.
 main() {
   REPO=${REPO:-https://github.com/vaelself/hackathon.git}
@@ -37,12 +37,12 @@ main() {
     chmod 600 .env
   fi
 
-  # Статус читается целиком, без конвейера: при pipefail «ufw status | grep -q» может вернуть ошибку
+  # Статус читается целиком, без конвейера. При pipefail «ufw status | grep -q» может вернуть ошибку
   # даже при совпадении, и порты остались бы закрытыми.
   if command -v ufw >/dev/null 2>&1; then
     firewall=$(ufw status 2>/dev/null || true)
     case "$firewall" in
-      *"Status: active"*) ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; echo "Брандмауэр: открыты порты 80 и 443" ;;
+      *"Status: active"*) ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; echo "В брандмауэре открыты порты 80 и 443" ;;
     esac
   fi
 
@@ -66,7 +66,7 @@ main() {
   echo "  Маршруты API:                     $ADDRESS/api"
   echo "  Запрос к базе:                    cd $DIR && docker compose exec app node server/sql.js"
 
-  # Проверка снаружи контейнера, через Caddy: так проверяется весь путь запроса, а не только сервис.
+  # Проверка идёт снаружи контейнера через Caddy, чтобы проверить весь путь запроса, а не только сервис.
   echo
   echo "== Проверка"
   ok=0

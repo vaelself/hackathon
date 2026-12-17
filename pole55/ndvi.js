@@ -115,7 +115,7 @@ export function comparator(scenes, { onPair } = {}) {
     render()
   }
 
-  // Первое появление: снимок проявляется полосой, как проход спутника.
+  // При первом показе снимок прорисовывается по столбцам слева направо.
   function reveal() {
     if (revealed) return
     revealed = true

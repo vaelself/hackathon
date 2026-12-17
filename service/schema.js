@@ -1,6 +1,6 @@
 // Таблицы сервиса. Тот же состав описан на SQL в docs/schema.sql; тест сверяет оба описания.
-// Запись «имя: таблица» в refs — внешний ключ на первичный ключ id другой таблицы.
-// json — столбцы со списком или объектом (в SQL хранятся текстом JSON), bool — признаки да или нет (в SQL 0 и 1).
+// Запись «имя: таблица» в refs задаёт внешний ключ на первичный ключ id другой таблицы.
+// В json перечислены столбцы со списком или объектом (в SQL хранятся текстом JSON), в bool признаки да или нет (в SQL 0 и 1).
 export const schema = {
   sources: { columns: ['id', 'system', 'owner', 'access', 'mode', 'holds'], refs: {} },
   farms: { columns: ['id', 'name', 'region', 'district', 'simulated'], refs: {}, bool: ['simulated'] },

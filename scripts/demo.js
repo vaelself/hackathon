@@ -15,8 +15,8 @@ if (mode === undefined) {
   const rubles = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', minimumFractionDigits: 0 })
   const money = kopecks => rubles.format(kopecks / 100)
   console.log(`# ${card.hazard} · ${card.district}, ${card.region}`)
-  console.log(`\nНачало засухи в районе — ${day(card.hazard_start_district)}. Режим ЧС ввели ${day(card.emergency_order_date)}.`)
-  console.log(`По открытым данным — **${card.assessment}**. Нет границ застрахованного поля, полиса и подтверждения ущерба.\n`)
+  console.log(`\nЗасуха в районе началась ${day(card.hazard_start_district)}. Режим ЧС ввели ${day(card.emergency_order_date)}.`)
+  console.log(`По открытым данным статус события **${card.assessment}**. Нет границ застрахованного поля, полиса и подтверждения ущерба.\n`)
   console.log('Медиана NDVI по участку наблюдения\n')
   for (const scene of scenes) {
     console.log(`- ${day(scene.date)} · ${scene.ndviMedian.toFixed(3).replace('.', ',')}`)

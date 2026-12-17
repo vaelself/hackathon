@@ -234,7 +234,7 @@ test('Ловушки · загрузка в браузере, журнал и т
   await page.locator('#team').fill('Контроль | тест')
   await page.locator('#uploaded-result summary').click()
   const info = await displayed(page, '#uploaded-result')
-  assert.match(info, /NOT_ENOUGH_DATA EVIDENCE_MISSING.*0 ₽ → 0 ₽.*WAITING_DATA.*U3.*FIELD.*Независимых источников — 2/)
+  assert.match(info, /NOT_ENOUGH_DATA EVIDENCE_MISSING.*0 ₽ → 0 ₽.*WAITING_DATA.*U3.*FIELD.*Независимых источников: 2/)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375)
   assert.deepEqual(requests, [])
   const { results } = await getDownload(page, '#export-traps')

@@ -6,7 +6,7 @@ import { summarizeRain } from '../service/rain.js'
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const json = path => JSON.parse(read(path))
 
-// Суточные осадки из CSV с заголовком: дата в первом столбце, миллиметры в названном столбце.
+// Читает суточные осадки из CSV с заголовком. Дата стоит в первом столбце, миллиметры в столбце name.
 function column(path, name) {
   const [head, ...lines] = read(path).trim().split(/\r?\n/)
   const index = head.split(',').indexOf(name)

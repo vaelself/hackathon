@@ -1,5 +1,5 @@
 // Сверка Solidity-версии с JS-ядром. Одни и те же заявки проходят через submit из src/wallet.js
-// и через submit контракта в EVM. Сравнивается ответ целиком, любое расхождение — код выхода 1.
+// и через submit контракта в EVM. Сравнивается ответ целиком, при любом расхождении код выхода 1.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { id } from 'ethers'
 import { createContract } from '../src/wallet.js'
@@ -7,7 +7,7 @@ import { reference } from '../src/reference.js'
 import { applyPatch } from '../src/traps.js'
 import { compile, createChain, embed, encodeInput, file, readResult, settings, sizeLimit } from './lib.mjs'
 
-// Дата рассмотрения — срез справочника. Передаётся и в JS, и в контракт.
+// Датой рассмотрения служит срез справочника. Она передаётся и в JS, и в контракт.
 const AS_OF = reference.asOf
 const MAX_SAFE = Number.MAX_SAFE_INTEGER
 
@@ -46,7 +46,7 @@ const another = (input, eventId) => {
   return input
 }
 
-// ── Набор входов. want — ожидание, с которым сверяется JS-ядро до сравнения с контрактом.
+// ── Набор входов. В want задано ожидание, с которым сверяется JS-ядро до сравнения с контрактом.
 
 const cases = []
 const single = (group, name, input, want, extra = {}) => cases.push({ group, name, steps: [{ input, want }], ...extra })
@@ -100,7 +100,7 @@ const held = { decision: 'MANUAL_REVIEW', state: 'MANUAL_REVIEW', rule: 'DOUBLE_
 chain('одно поле, один аванс за сезон', [
   { label: 'первая заявка', input: scenario('01'), want: paid },
   { label: 'новый номер события', input: another(scenario('01'), 'DEMO-DROUGHT-2026-B'), want: held },
-  { label: 'номер события с пробелом в конце — та же заявка', input: another(scenario('01'), 'DEMO-DROUGHT-2026 '), want: replay },
+  { label: 'номер события с пробелом в конце даёт ту же заявку', input: another(scenario('01'), 'DEMO-DROUGHT-2026 '), want: replay },
   { label: 'второй полис на то же поле', input: renamed(scenario('01'), 'DEMO-55-002'), want: held },
   { label: 'номер поля с пробелом в конце', input: another(renamed(scenario('01'), 'DEMO-55-003', 'DEMO-FIELD-01 '), 'DEMO-DROUGHT-2026-C'), want: held },
   { label: 'повтор задержанной заявки', input: another(scenario('01'), 'DEMO-DROUGHT-2026-B'), want: { ...held, duplicate: true } },
@@ -168,7 +168,7 @@ const districtLimit = value => ref => {
   ref.sownAreaHa['Оконешниковский район'] = { value, year: 2026 }
   return () => delete ref.sownAreaHa['Оконешниковский район']
 }
-// Район без записи о территории и без записи УГМС: действует только посевная площадь региона.
+// Для района без записи о территории и без записи УГМС действует только посевная площадь региона.
 const elsewhere = (areaHa, district = 'Черлакский район') => fit(edit(input => {
   Object.assign(input.policy, { district, areaHa })
   for (const record of input.evidence) if (record.districts[0] !== '*') record.districts = [district]
@@ -176,7 +176,7 @@ const elsewhere = (areaHa, district = 'Черлакский район') => fit(
 edge('площадь ровно на пределе региона', elsewhere(regionLimit), 'ALL_CONFIRMED')
 edge('площадь на 1 га больше предела', elsewhere(regionLimit + 1), 'AREA')
 edge('площадь на 1 м² больше предела', elsewhere(regionLimit + 0.0001), 'AREA')
-// Вся территория района: поле не может быть больше.
+// Поле не может быть больше всей территории района.
 const territory = reference.districtAreaHa['Оконешниковский район'].value
 edge('площадь ровно на границе территории района', fit(vary({ policy: { areaHa: territory } })), 'ALL_CONFIRMED')
 edge('площадь на 1 га больше территории района', fit(vary({ policy: { areaHa: territory + 1 } })), 'AREA')
@@ -256,7 +256,7 @@ edge('agriculturalUse строкой', vary({ policy: { agriculturalUse: 'да' 
 edge('полис другой программы', vary({ policy: { program: 'Урожай' } }), 'COVERAGE')
 edge('риск не покрыт полисом', vary({ event: { risk: 'Град' } }), 'COVERAGE')
 
-// ── Второй круг: то, что изменилось в ядре после слияния с веткой команды.
+// ── Второй круг. Изменения ядра после слияния с веткой команды.
 
 const own = () => load('data/traps/own.json')
 const actAs = (input, origin) => {
@@ -273,13 +273,13 @@ for (const [name, origin] of [
   ['ссылка на публикацию вместо номера', 'http://publication.pravo.gov.ru/document/5500202608040002'],
 ]) edge('акт записан иначе · ' + name, actAs(own(), origin), 'PERIOD')
 for (const [name, origin, rule] of [
-  ['1108-р — другой номер', '1108-р', 'EVIDENCE_MISSING'],
-  ['108-ра — буква вплотную справа', '108-ра', 'EVIDENCE_MISSING'],
-  ['приказ108-р — буква вплотную слева', 'приказ108-р', 'EVIDENCE_MISSING'],
-  ['№108-р без пробела — знак номера считается разделителем', 'акт №108-р', 'ALL_CONFIRMED'],
-  ['#108-р — решётка вместо знака номера', 'акт #108-р', 'ALL_CONFIRMED'],
-  ['акт № 108-Р. — знаки вокруг и заглавная', 'акт № 108-Р.', 'ALL_CONFIRMED'],
-  ['2108-р и 108-р — второе вхождение подходит', '2108-р и 108-р', 'ALL_CONFIRMED'],
+  ['1108-р, другой номер', '1108-р', 'EVIDENCE_MISSING'],
+  ['108-ра, буква вплотную справа', '108-ра', 'EVIDENCE_MISSING'],
+  ['приказ108-р, буква вплотную слева', 'приказ108-р', 'EVIDENCE_MISSING'],
+  ['№108-р без пробела, знак номера считается разделителем', 'акт №108-р', 'ALL_CONFIRMED'],
+  ['#108-р, решётка вместо знака номера', 'акт #108-р', 'ALL_CONFIRMED'],
+  ['акт № 108-Р., знаки вокруг и заглавная', 'акт № 108-Р.', 'ALL_CONFIRMED'],
+  ['2108-р и 108-р, подходит второе вхождение', '2108-р и 108-р', 'ALL_CONFIRMED'],
 ]) edge('псевдоним акта · ' + name, vary({ evidence: { ACT: { origin } } }), rule)
 
 // Акт вне справочника положительно не принимается.
@@ -301,7 +301,7 @@ edge('дата отмены из заявки не читается', edit(input
   doc(input, 'ACT').revokedAt = '2026-09-30'
 }), 'PERIOD')
 
-edge('акт отменён, а второй акт вне зоны — отказ по зоне',
+edge('акт отменён, второй акт вне зоны, отказ по зоне',
   edit(input => { Object.assign(input, own()); input.evidence.push({ ...otherZone, id: 'ACT2' }) }), 'ZONE')
 
 // Пересказ акта в U3 при любой записи.
@@ -319,7 +319,7 @@ edge('покрытие начинается накануне введения Ч
 edge('полис оформлен в день введения ЧС, покрытие с 01.05', vary({ policy: { issuedAt: '2026-08-04' },
   event: { date: '2026-08-10' }, evidence: { FIELD: { date: '2026-08-12' }, POLICY: { date: '2026-08-04' } } }), 'COVERAGE')
 
-// Наблюдение УГМС: написание района и риска.
+// Наблюдение УГМС при другом написании района и риска.
 const bought = (district, risk) => vary({ policy: { district, issuedAt: '2026-07-01', start: '2026-07-01', risks: [risk] }, event: { risk } })
 edge('район с пробелом в конце', bought('Оконешниковский район ', 'Почвенная засуха'), 'HAZARD')
 edge('район строчными с двойным пробелом', bought('оконешниковский  район', 'Почвенная засуха'), 'HAZARD')
@@ -350,7 +350,7 @@ edge('сезон 2027 года, запись УГМС за 2026 год не пр
   return input
 })(), 'ALL_CONFIRMED', { tune: season2027, asOf: '2027-12-01' })
 
-// Район без записи УГМС: ориентир — начало явлений по преамбуле акта, 01.06.2026.
+// Для района без записи УГМС ориентиром служит начало явлений по преамбуле акта, 01.06.2026.
 const cherlak = day => fit(edit(input => {
   Object.assign(input.policy, { district: 'Черлакский район', issuedAt: day, start: day })
   doc(input, 'POLICY').date = day
@@ -360,7 +360,7 @@ edge('район без записи УГМС, полис от 01.07', cherlak('
 edge('район без записи УГМС, полис от 01.06', cherlak('2026-06-01'), 'HAZARD')
 edge('район без записи УГМС, полис от 31.05', cherlak('2026-05-31'), 'ALL_CONFIRMED')
 
-// DOUBT: проверенный документ не учтён либо запись реестра внесена не в день оформления.
+// DOUBT ставится, если проверенный документ не учтён либо запись реестра внесена не в день оформления.
 const negative = change => edit(input => input.evidence.push({ ...scenario('05').evidence.at(-1), id: 'ND', ...change }))
 edge('no_damage без eventId', negative({ eventId: undefined }), 'DOUBT')
 edge('no_damage без fieldId', negative({ fieldId: undefined }), 'DOUBT')
@@ -400,7 +400,7 @@ edge('asOf на день позже среза', base(), 'INPUT', { asOf: '2026-
 edge('asOf несуществующей датой', base(), 'INPUT', { asOf: '2026-02-29' })
 edge('asOf числом', base(), 'INPUT', { asOf: 2026 })
 edge('asOf словом', base(), 'INPUT', { asOf: 'завтра' })
-edge('asOf не передан — берётся срез', base(), 'ALL_CONFIRMED', { asOf: null })
+edge('asOf не передан, берётся срез', base(), 'ALL_CONFIRMED', { asOf: null })
 edge('asOf не передан, заключение датировано будущим',
   vary({ evidence: { FIELD: { date: '2027-01-15' } } }), 'EVIDENCE_MISSING', { asOf: null })
 
@@ -414,17 +414,17 @@ for (const district of ['constructor', '__proto__', 'toString']) {
 
 // ── Третий круг: срок уведомления, условия договора по реестру, территория района, порог источников, уровень ЧС.
 
-// Письменное уведомление — три рабочих дня после дня, когда страхователь узнал о событии.
+// Письменное уведомление подаётся в течение трёх рабочих дней после дня, когда страхователь узнал о событии.
 const told = (knownAt, reportedAt, input = base()) => {
   Object.assign(input.event, { knownAt, reportedAt })
   return input
 }
-// 10.07.2026 — пятница, срок истекает в среду 15.07.
+// 10.07.2026 приходится на пятницу, срок истекает в среду 15.07.
 edge('уведомление в последний день срока', told('2026-07-10', '2026-07-15'), 'ALL_CONFIRMED')
 edge('уведомление на день позже срока', told('2026-07-10', '2026-07-16'), 'NOTICE')
 edge('уведомление в день события', told('2026-07-10', '2026-07-10'), 'ALL_CONFIRMED')
 edge('уведомление датировано раньше, чем узнал', told('2026-07-10', '2026-07-09'), 'ALL_CONFIRMED')
-// 10.06.2026 — среда, 12.06 — праздник, затем выходные: срок истекает во вторник 16.06.
+// 10.06.2026 приходится на среду, 12.06 праздник, затем выходные, поэтому срок истекает во вторник 16.06.
 const june = () => fit(vary({ event: { date: '2026-06-10' } }))
 const inCherlak = input => {
   input.policy.district = 'Черлакский район'
@@ -451,7 +451,7 @@ const noticeDays = days => ref => {
 edge('срок пять рабочих дней, уведомление 17.07', told('2026-07-10', '2026-07-17'), 'ALL_CONFIRMED', { tune: noticeDays(5) })
 edge('срок пять рабочих дней, уведомление 20.07', told('2026-07-10', '2026-07-20'), 'NOTICE', { tune: noticeDays(5) })
 
-// Условия договора подтверждает реестр: заявка расходится с прежней записью.
+// Условия договора подтверждает реестр. В этих входах заявка расходится с записью реестра.
 edge('страховая сумма в заявке в 100 раз больше, чем в реестре', vary({ policy: { sumKopecks: 20000000000 } }), 'DOUBT')
 edge('начало страхования в заявке раньше, чем в реестре', vary({ policy: { start: '2026-04-29' } }), 'DOUBT')
 edge('окончание страхования в заявке позже, чем в реестре', vary({ policy: { end: '2026-10-31' } }), 'DOUBT')
@@ -537,7 +537,7 @@ function fromJs(receipt) {
   }
 }
 
-// ids — идентификаторы документов той подачи, по которой заявка рассчитана.
+// В ids передаются идентификаторы документов той подачи, по которой рассчитана заявка.
 function fromSolidity(sent, ids) {
   const receipt = sent.result[0]
   const result = readResult(receipt.result, enums)
@@ -555,7 +555,7 @@ function fromSolidity(sent, ids) {
   }
 }
 
-// Журнал событий и просмотр без записи должны говорить то же, что и ответ submit.
+// Журнал событий и просмотр без записи должны совпадать с ответом submit.
 function inner(sent, preview, balance) {
   const notes = []
   const receipt = sent.result[0]
@@ -567,7 +567,7 @@ function inner(sent, preview, balance) {
     if (events('Duplicate').length !== 1 || sent.logs.length !== 1) notes.push('журнал повтора')
     return notes
   }
-  // Кошелёк меняет только решение при DOUBLE_CLAIM: расчёт до этого давал выплату.
+  // При DOUBLE_CLAIM кошелёк меняет только решение, расчёт до этого давал выплату.
   const expected = receipt.result.toArray(true)
   if (Number(receipt.result.rule) === enums.Rule.indexOf('DOUBLE_CLAIM')) {
     expected.splice(0, 4, BigInt(enums.Decision.indexOf('PAY_ADVANCE')), BigInt(enums.State.indexOf('ADVANCE_PAID')),
@@ -605,7 +605,7 @@ for (const item of cases) {
   const lastIds = new Map()
 
   for (const [index, step] of item.steps.entries()) {
-    // asOf: null в описании входа — не передавать дату рассмотрения совсем.
+    // Значение asOf: null в описании входа означает, что дата рассмотрения не передаётся.
     const input = item.asOf === null ? structuredClone(step.input) : { ...step.input, asOf: item.asOf ?? AS_OF }
     const claim = JSON.stringify([input.policy?.id, input.event?.id].map(value => typeof value === 'string' ? value.trim() : value))
     let js
@@ -641,14 +641,14 @@ for (const item of cases) {
 // ── Отчёт.
 
 const matched = rows.filter(row => row.match).length
-const summary = 'Сверка: входов ' + rows.length + ', совпало ' + matched + ', расхождений ' + (rows.length - matched)
+const summary = 'Сверено входов ' + rows.length + ', совпало ' + matched + ', расхождений ' + (rows.length - matched)
 const mark = row => row.match ? 'да' : 'НЕТ · ' + row.differs.join(', ')
 
 console.log('вход | JS | Solidity | совпало')
 for (const row of rows) console.log([row.number + ' ' + row.input, cell(row.js), cell(row.solidity), mark(row)].join(' | '))
 console.log('\nsolc ' + compiled.version + ' · optimizer ' + settings.optimizer.runs + ' · viaIR ' + settings.viaIR +
   ' · evmVersion ' + settings.evmVersion)
-console.log('Байткод ' + compiled.size + ' из ' + sizeLimit + ' байт · газ submit для сценария 01 — ' + gas.submit01)
+console.log('Байткод ' + compiled.size + ' из ' + sizeLimit + ' байт · газ submit для сценария 01: ' + gas.submit01)
 console.log(summary)
 
 const compared = ['решение', 'состояние', 'правило', 'аванс', 'начисление', 'баланс', 'признак повтора',
@@ -685,7 +685,7 @@ const legend = 'В ячейках: решение · состояние · пр�
 writeFileSync(new URL('results.md', import.meta.url), [
   '# Сверка Solidity-версии с JS-ядром',
   '',
-  'Файл собран командой `npm run check`. Каждая строка — одна подача заявки в `submit` из [src/wallet.js](../src/wallet.js) и в `submit` контракта [Pole55.sol](Pole55.sol), развёрнутого в EVM внутри процесса. Дата рассмотрения `asOf` — ' + AS_OF + ', если в названии входа не указана другая.',
+  'Файл собран командой `npm run check`. Каждая строка соответствует одной подаче заявки в `submit` из [src/wallet.js](../src/wallet.js) и в `submit` контракта [Pole55.sol](Pole55.sol), развёрнутого в EVM внутри процесса. Дата рассмотрения `asOf` равна ' + AS_OF + ', если в названии входа не указана другая.',
   '',
   '**' + summary + '.**',
   '',
@@ -710,7 +710,7 @@ const required = rows.filter(row => !row.input.startsWith('Граница') &&
   (!row.input.startsWith('Цепочка') || row.input.startsWith('Цепочка · 04 → 01 → 01')))
 embed('results', [
   '',
-  '**' + summary + '.** Дата рассмотрения `asOf` — ' + AS_OF + '.',
+  '**' + summary + '.** Дата рассмотрения `asOf` равна ' + AS_OF + '.',
   '',
   ...facts,
   '',
@@ -721,7 +721,7 @@ embed('results', [
     return '| ' + [title, own.length, own.filter(row => row.match).length].join(' | ') + ' |'
   }),
   '',
-  'Обязательные входы. ' + legend + ' Все ' + rows.length + ' строк — в [results.md](results.md).',
+  'Обязательные входы. ' + legend + ' Полная таблица из ' + rows.length + ' строк лежит в [results.md](results.md).',
   '',
   ...head,
   ...required.map(line),

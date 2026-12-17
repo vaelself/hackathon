@@ -1,5 +1,5 @@
-// Запрос к базе сервиса только на чтение. На сервере: docker compose exec app node server/sql.js "SELECT …"
-// Без аргумента выполняется пример: путь каждого рубля от заявки и полиса до перевода и партии.
+// Выполняет запрос к базе сервиса только на чтение. На сервере: docker compose exec app node server/sql.js "SELECT …"
+// Без аргумента выполняется пример, который прослеживает путь каждого рубля от заявки и полиса до перевода и партии.
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 

@@ -1,4 +1,4 @@
-# Поле 55: сервис, API и интерфейс в одном контейнере. База SQLite лежит в томе /data.
+# Контейнер «Поле 55» содержит сервис, API и интерфейс. База SQLite лежит в томе /data.
 FROM node:22-bookworm-slim
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=5525 POLE55_DB=/data/pole55.db NODE_OPTIONS=--no-warnings=ExperimentalWarning
 WORKDIR /app

@@ -18,7 +18,7 @@ export function h(tag, attrs = {}, ...children) {
   return node
 }
 
-// replaceChildren без пустых значений: встроенный метод превращает null в текст.
+// Встроенный replaceChildren превращает null в текст, поэтому пустые значения отбрасываются.
 export function fill(node, ...children) {
   node.replaceChildren(...children.flat(Infinity).filter(child => child !== null && child !== undefined && child !== false))
   return node
@@ -32,7 +32,7 @@ export const number = (value, digits = 3) => value.toFixed(digits).replace('.', 
 export const signed = (value, digits = 3) => (value > 0 ? '+' : '') + number(value, digits)
 
 export function date(iso, { year = false } = {}) {
-  // Чужая заявка может прислать что угодно: нераспознанное значение показываем как есть.
+  // В чужой заявке дата может быть в любом виде. Нераспознанное значение выводится как есть.
   if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return String(iso)
   const [y, m, d] = iso.split('-').map(Number)
   return d + ' ' + months[m - 1] + (year ? ' ' + y : '')

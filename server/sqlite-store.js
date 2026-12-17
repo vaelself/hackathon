@@ -1,6 +1,6 @@
 // Хранилище сервиса в SQLite. Тот же интерфейс, что у хранилища в памяти (service/store.js),
-// поэтому сервис не знает, где лежат данные. Таблицы создаются по docs/schema.sql, ограничения
-// CHECK, UNIQUE и внешние ключи проверяет сама база. Нужен Node.js 22.13 или новее: в более ранних версиях модуль node:sqlite закрыт флагом.
+// поэтому код сервиса не зависит от места хранения данных. Таблицы создаются по docs/schema.sql, ограничения
+// CHECK, UNIQUE и внешние ключи проверяет сама база. Нужен Node.js 22.13 или новее, в более ранних версиях модуль node:sqlite закрыт флагом.
 import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { lastNumber } from '../service/store.js'
@@ -91,7 +91,7 @@ export function createSqliteStore(schema, path = ':memory:', { readOnly = false 
         for (const table of Object.keys(schema).reverse()) prepare('DELETE FROM ' + table).run()
       })
     },
-    // Вложенные вызовы идут внутри одной транзакции: откат отменяет всё.
+    // Вложенные вызовы идут внутри одной транзакции, и откат отменяет их все.
     transaction(fn) {
       if (depth > 0) return fn()
       db.exec('BEGIN IMMEDIATE')
@@ -108,7 +108,7 @@ export function createSqliteStore(schema, path = ':memory:', { readOnly = false 
       }
     },
     snapshot: () => ({ counters: {}, tables: Object.fromEntries(Object.keys(schema).map(table => [table, api.all(table)])) }),
-    // Только чтение: запрос, который меняет данные, база не выполнит.
+    // Разрешены только запросы на чтение, запрос с изменением данных отклоняется.
     query(sql, ...params) {
       const statement = db.prepare(sql)
       if (!statement.sourceSQL.trim().toUpperCase().startsWith('SELECT') && !statement.sourceSQL.trim().toUpperCase().startsWith('WITH')) {

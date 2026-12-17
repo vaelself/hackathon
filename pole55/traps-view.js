@@ -8,7 +8,7 @@ import { reference } from '../src/reference.js'
 function check(input) {
   const receipt = createContract().submit(input)
   const rule = receipt.log.at(-1).rule
-  // Ошибка чтения — не обнаружение ловушки: контракт просто не понял заявку.
+  // Ошибка чтения не считается обнаружением ловушки: контракт не распознал поля заявки.
   return { receipt, rule, unread: rule === 'INPUT', caught: receipt.decision !== 'PAY_ADVANCE' && receipt.balanceKopecks === 0 }
 }
 
@@ -88,7 +88,7 @@ export function trapsView(data, { openInClaim }) {
         h('p', { class: 'trap-hint' }, 'Это образец формата, заявка № 01 из проекта. В результаты обмена он не попадает.'))
     } else if (result.unread) {
       theirsOut.replaceChildren(outcome(result),
-        h('p', { class: 'trap-hint' }, 'Контракт не узнал поля заявки, поэтому это ещё не проверка ловушки. Перенесите значения в поля policy, event и evidence, оригинал сохраните рядом.'))
+        h('p', { class: 'trap-hint' }, 'Контракт не распознал поля заявки, поэтому ловушка ещё не проверена. Перенесите значения в поля policy, event и evidence, оригинал сохраните рядом.'))
     } else {
       rows.theirs = { ...result, name: theirsName, input }
       theirsOut.replaceChildren(outcome(result),
@@ -115,7 +115,7 @@ export function trapsView(data, { openInClaim }) {
     h('h2', {}, 'Ловушка другой команды'),
     h('p', { class: 'lead' }, data.trapTheirs
       ? 'Получена от: ' + data.trapTheirs.source + '. Файл уже прогнан через контракт. Другой файл можно перетащить сюда.'
-      : 'Файл пока не получен. Когда придёт, перетащите его сюда: контракт ответит сразу.'),
+      : 'Файл пока не получен. Когда он придёт, перетащите его сюда, и контракт сразу его проверит.'),
     theirsOut, editor,
     h('div', { class: 'row' },
       h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => fileInput.click() }, 'Выбрать файл'),

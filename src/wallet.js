@@ -3,7 +3,7 @@ import { reference as defaults } from './reference.js'
 import { isText } from './evidence.js'
 
 // Один экземпляр на учебный кошелёк. Нет сети и постоянного хранилища.
-// reference — справочник и параметры продукта. По умолчанию действуют условия кейса.
+// Параметр reference задаёт справочник и параметры продукта. По умолчанию действуют условия кейса.
 export function createContract({ reference = defaults } = {}) {
   const claims = new Map()
   const fields = new Map()
@@ -22,7 +22,7 @@ export function createContract({ reference = defaults } = {}) {
 
     let result = evaluate(input, reference)
     // Одно поле получает аванс один раз за сезон. Новый номер события или второй полис
-    // на то же поле не открывают вторую выплату: такую заявку разбирает человек.
+    // на то же поле не открывают вторую выплату. Такую заявку разбирает человек.
     const fieldId = input?.policy?.fieldId
     const field = isText(fieldId) && isText(input?.event?.date) ? fieldId.trim() + ' ' + input.event.date.slice(0, 4) : null
     const earlier = result.decision === 'PAY_ADVANCE' && field ? fields.get(field) : null

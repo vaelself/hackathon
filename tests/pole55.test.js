@@ -15,7 +15,7 @@ test('Собранные pole55/data.js и pole55.html соответствую�
   execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/build-pole55.js', import.meta.url)), '--check'], { stdio: 'pipe' })
 })
 
-test('Файл для показа автономен: нет внешних скриптов, стилей, шрифтов и запросов', () => {
+test('Файл для показа автономен и не обращается к внешним скриптам, стилям, шрифтам и адресам', () => {
   assert.ok(!/<script[^>]+src=/i.test(page))
   assert.ok(!/<link[^>]+href=/i.test(page))
   assert.ok(!/url\(\s*['"]?(https?:|\/\/|fonts\/)/i.test(page))
@@ -68,7 +68,7 @@ test('В интерфейс не попадают ожидаемые ответ�
   assert.ok(!JSON.stringify(DATA.trapVariants).includes('"decision"'))
 })
 
-test('Собранный сценарий страницы разбирается движком: сборщик не оставил формы, которую браузер не примет', async () => {
+test('Собранный сценарий страницы разбирается движком и не содержит import и export', async () => {
   const { Script } = await import('node:vm')
   const script = /<script type="module">\n([\s\S]*?)<\/script>/.exec(page)[1]
   assert.doesNotThrow(() => new Script(script, { filename: 'pole55.html' }))

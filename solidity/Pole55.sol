@@ -2,9 +2,9 @@
 pragma solidity ^0.8.20;
 
 // Поле 55 · аванс по агрострахованию при ЧС. Правила те же, что в src/contract.js, src/evidence.js
-// и src/wallet.js. Учебный контракт: настоящие деньги не переводятся, баланс кошелька — число в копейках.
-// Названия приходят как keccak256 от нормализованного текста, даты — как число ГГГГММДД.
-// Ноль означает «не заполнено». Номер акта, ссылка и риск приходят текстом: по ним идёт поиск.
+// и src/wallet.js. Контракт учебный, настоящие деньги не переводятся, баланс кошелька хранится числом в копейках.
+// Названия передаются как keccak256 от нормализованного текста, а даты как число ГГГГММДД.
+// Ноль означает «не заполнено». Номер акта, ссылка и риск передаются текстом, потому что по ним идёт поиск.
 contract Pole55 {
     enum Decision { NOT_ENOUGH_DATA, NO_PAY, MANUAL_REVIEW, PAY_ADVANCE }
     enum State { POLICY_ACTIVE, EVENT_REPORTED, CHECKING, ADVANCE_PAID, REJECTED, WAITING_DATA, MANUAL_REVIEW }
@@ -13,7 +13,7 @@ contract Pole55 {
         NONE, INPUT, COVERAGE, ACT_CONFLICT, ZONE, PERIOD, HAZARD, AREA, FIELD_CONFLICT,
         NO_DAMAGE, EVIDENCE_MISSING, SOURCES_MISSING, NOTICE, DOUBT, ALL_CONFIRMED, DOUBLE_CLAIM
     }
-    // Итог проверки одного документа. NOTICE — промежуточный: сообщение ждёт сверки с актом.
+    // Итог проверки одного документа. Итог NOTICE промежуточный, сообщение ждёт сверки с актом.
     enum Check { UNVERIFIED, EXCLUDED, NOTICE, OUTSIDE_ZONE, OUTSIDE_PERIOD, NOT_COVERED, NO_DAMAGE, ACCEPTED }
     // Итог по условию U1–U3.
     enum Cond { NOT_CHECKED, MISSING, CONFIRMED, NEGATIVE, CONFLICT }
@@ -42,7 +42,7 @@ contract Pole55 {
         bytes32 idKey;
         string risk; // нормализованный текст
         uint32 date;
-        // Срок письменного уведомления. Даты необязательны: 0 — не указана.
+        // Срок письменного уведомления. Даты необязательны, 0 означает, что дата не указана.
         uint32 knownAt; // когда страхователь узнал о событии
         uint32 reportedAt; // когда сообщил страховщику
         uint32 noticeDeadline; // последний день срока в рабочих днях от knownAt
@@ -65,8 +65,8 @@ contract Pole55 {
         bytes32 policyId;
         bytes32 fieldId;
         bytes32 eventId;
-        uint32 observedAt; // день съёмки или осмотра, 0 — не указан
-        uint32 shotAt; // дата из имени сцены в ссылке, 0 — нет
+        uint32 observedAt; // день съёмки или осмотра, 0 если не указан
+        uint32 shotAt; // дата из имени сцены в ссылке, 0 если её нет
         // Условия договора по записи реестра (U2) и дата события по заключению (U3).
         uint64 sumKopecks;
         uint32 start;
@@ -82,7 +82,7 @@ contract Pole55 {
         uint64 amountKopecks;
         uint8 independent; // число независимых источников
         uint64 sources; // какие документы засчитаны как независимые, бит = номер в заявке
-        uint32 gaps; // чего не хватает, см. GAP_*
+        uint32 gaps; // недостающие данные, см. GAP_*
         uint8[3] accepted; // принято документов по U1, U2, U3
         Cond[3] conditions;
     }
@@ -104,9 +104,9 @@ contract Pole55 {
         bytes32 region;
         bytes32[] districts;
         bytes32 landUse;
-        uint32 revokedAt; // 0 — режим не отменён
-        uint32 phenomenaFrom; // начало опасных явлений по преамбуле, 0 — не указано
-        bytes32 level; // уровень режима ЧС, 0 — не указан
+        uint32 revokedAt; // 0, если режим не отменён
+        uint32 phenomenaFrom; // начало опасных явлений по преамбуле, 0 если не указано
+        bytes32 level; // уровень режима ЧС, 0 если не указан
     }
 
     // Наблюдение гидрометслужбы по району за сезон.
@@ -122,7 +122,7 @@ contract Pole55 {
         Act[] acts;
         bytes32[] origin;
         bytes32[] url;
-        uint256[] act; // для принятого акта — номер записи справочника + 1
+        uint256[] act; // номер записи справочника + 1 для принятого акта
     }
 
     struct Flags {
@@ -159,7 +159,7 @@ contract Pole55 {
     bytes32 constant ANY_DISTRICT = bytes32(type(uint256).max); // «*», все районы региона
     uint64 constant MAX_KOPECKS = 9007199254740991; // 2^53 − 1, предел целых в JS-версии
     uint256 constant MAX_EVIDENCE = 64;
-    // Биты gaps. 0–2 — условия U1–U3, 3 — независимые источники, с 8-го — поля входа.
+    // Биты gaps: 0–2 для условий U1–U3, 3 для независимых источников, с 8-го для полей входа.
     uint32 constant GAP_SOURCES = 8;
     uint32 constant FIELD = 256;
     uint256 constant NOWHERE = type(uint256).max;
@@ -167,14 +167,14 @@ contract Pole55 {
     address public immutable owner;
     uint64 public balanceKopecks;
     uint32 public asOfLimit; // дата среза справочника, позже неё заявки не рассматриваются
-    uint8 public minSources = 2; // сколько независимых источников нужно для выплаты
+    uint8 public minSources = 2; // число независимых источников для выплаты
 
     Act[] public acts;
     Hazard[] private hazards;
     mapping(bytes32 => uint64) public sownAreaM2; // район или регион → посевная площадь
     mapping(bytes32 => uint64) public districtAreaM2; // район → вся территория
     mapping(bytes32 => bool) public damageMethod; // чем можно подтвердить ущерб на поле
-    mapping(bytes32 => Result) private results; // ключ — полис и событие
+    mapping(bytes32 => Result) private results; // ключ из полиса и события
     mapping(bytes32 => State[]) private history;
     mapping(bytes32 => bytes32) public fieldClaim; // поле и сезон → заявка, дошедшая до выплаты или человека
 
@@ -295,7 +295,7 @@ contract Pole55 {
             results[key] = receipt.result;
             receipt.history = path;
         } else {
-            // Без идентификаторов заявку не к чему привязать. Отвечаем, но не храним.
+            // Заявку без идентификаторов не к чему привязать. Ответ возвращается, но не сохраняется.
             receipt.history = new State[](4);
             receipt.history[1] = State.EVENT_REPORTED;
             receipt.history[2] = State.CHECKING;
@@ -309,7 +309,7 @@ contract Pole55 {
     }
 
     // Одно поле получает аванс один раз за сезон. Новый номер события или второй полис
-    // на то же поле не открывают вторую выплату: такую заявку разбирает человек.
+    // на то же поле не открывают вторую выплату. Такую заявку разбирает человек.
     function _oncePerSeason(Result memory result, bytes32 key, bool keyed, bytes32 season) private {
         bytes32 earlier = result.decision == Decision.PAY_ADVANCE ? fieldClaim[season] : bytes32(0);
         if (earlier != 0 && earlier != key) {
@@ -329,9 +329,9 @@ contract Pole55 {
         emit StateChanged(key, next);
     }
 
-    // ── Решение. Чистый расчёт без изменения баланса.
+    // ── Решение. Расчёт без изменения баланса.
 
-    // asOf — дата рассмотрения, 0 — взять дату среза. Позже среза проверку перенести нельзя.
+    // asOf задаёт дату рассмотрения, при 0 берётся дата среза. Перенести проверку позже среза нельзя.
     // Время блока не используется, чтобы прогон повторялся.
     function evaluate(Policy memory policy, Event memory incident, Evidence[] memory evidence, uint32 asOf)
         public view returns (Result memory result, Check[] memory checks)
@@ -381,17 +381,17 @@ contract Pole55 {
             result.gaps = GAP_SOURCES;
             return _decide(result, Decision.NOT_ENOUGH_DATA, Rule.SOURCES_MISSING, 0);
         }
-        // Опоздание с письменным уведомлением не отказ, а вопрос к человеку.
+        // Опоздание с письменным уведомлением не ведёт к отказу, заявку разбирает человек.
         if (incident.knownAt != 0 && incident.reportedAt != 0 && incident.reportedAt > incident.noticeDeadline) {
             return _decide(result, Decision.MANUAL_REVIEW, Rule.NOTICE, 0);
         }
-        // Последняя проверка перед выплатой: документы, которые контракт не смог учесть или сверить с заявкой.
+        // Последняя проверка перед выплатой ищет документы, которые расчёт не учёл или не смог сверить с заявкой.
         if (flags.doubt) return _decide(result, Decision.MANUAL_REVIEW, Rule.DOUBT, 0);
         _decide(result, Decision.PAY_ADVANCE, Rule.ALL_CONFIRMED, policy.sumKopecks);
     }
 
     // Наблюдение по району за сезон события. Риск сверяется по корню слова.
-    // Для района без записи ориентир — начало явлений по преамбуле принятого акта.
+    // Для района без записи ориентиром служит начало явлений по преамбуле принятого акта.
     function _hazard(Flags memory flags, Policy memory policy, Event memory incident) private view returns (bool) {
         Hazard[] memory list = hazards;
         for (uint256 i = 0; i < list.length; i++) {
@@ -473,7 +473,7 @@ contract Pole55 {
             uint32 date = pack.acts[pack.act[i] - 1].date;
             if (introduced == 0 || date < introduced) introduced = date;
         }
-        // Покрытие началось, когда режим ЧС уже был введён. Риск известен, покрытия нет.
+        // Если покрытие началось в день введения режима ЧС или позже, риск уже известен и покрытия нет.
         if (introduced != 0 && (policy.issuedAt >= introduced || policy.start >= introduced)) {
             for (uint256 i = 0; i < n; i++) {
                 if (evidence[i].condition == 2 && checks[i] == Check.ACCEPTED) checks[i] = Check.NOT_COVERED;
@@ -607,7 +607,7 @@ contract Pole55 {
         return false;
     }
 
-    // Условия договора подтверждает реестр страховщика, дату события — обследование, а не заявка.
+    // Условия договора сверяются с реестром страховщика, дата события с обследованием. Заявка должна с ними совпасть.
     function _agrees(Evidence memory record, Policy memory policy, Event memory incident) private pure returns (bool) {
         if (record.condition == 2) {
             return record.date == policy.issuedAt && record.sumKopecks == policy.sumKopecks &&
@@ -753,7 +753,7 @@ contract Pole55 {
         return NOWHERE;
     }
 
-    // Вхождение целым словом: вплотную нет цифры, латинской или русской буквы.
+    // Вхождение целым словом, если вплотную к нему нет цифры, латинской или русской буквы.
     function _hasWord(bytes memory text, bytes memory word) private pure returns (bool) {
         uint256 at = _find(text, word, 0);
         while (at != NOWHERE) {

@@ -50,14 +50,14 @@ export function seasonChart(season, card, keyDates) {
       const at = x(dayOfYear(iso))
       svg.append(
         h('line', { class: 'chart-mark', x1: at, x2: at, y1: pad.top - 8, y2: height - pad.bottom }),
-        // На узком экране даты не помещаются рядом: подписи короче, без месяца.
+        // На узком экране полные даты не помещаются, поэтому дата пишется числами.
         h('text', { class: 'chart-mark-label', x: at - 5, y: pad.top - 12, 'text-anchor': anchor },
           width < 560 ? label + ' ' + iso.slice(8, 10).replace(/^0/, '') + '.' + iso.slice(5, 7) : label + ' ' + date(iso)))
     }
 
     lines = []
     for (const [year, points] of Object.entries(years)) {
-      // Интервалы длиннее 12 дней рисуем пунктиром: между пролётами наблюдений нет.
+      // Интервалы длиннее 12 дней рисуются пунктиром, потому что между пролётами наблюдений нет.
       let solid = ''
       let dashed = ''
       points.forEach((point, index) => {

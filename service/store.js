@@ -1,5 +1,5 @@
 // Небольшое табличное хранилище с первичными и внешними ключами. Работает в памяти,
-// сервер сохраняет снимок в файл. Схема совместима с PostgreSQL и SQLite: docs/schema.sql.
+// сервер сохраняет снимок в файл. Схема совместима с PostgreSQL и SQLite, её SQL лежит в docs/schema.sql.
 export function createStore(schema, snapshot) {
   const tables = Object.fromEntries(Object.keys(schema).map(name => [name, new Map()]))
   const counters = {}
@@ -20,7 +20,7 @@ export function createStore(schema, snapshot) {
   }
 
   const api = {
-    // Следующий номер не меньше уже занятого: снимок без счётчиков не даст повторов.
+    // Следующий номер больше уже занятых, поэтому снимок без счётчиков не даёт повторов.
     nextId(table, prefix) {
       counters[table] = Math.max(counters[table] ?? 0, lastNumber([...tables[table].keys()], prefix)) + 1
       return prefix + '-' + String(counters[table]).padStart(4, '0')
@@ -44,7 +44,7 @@ export function createStore(schema, snapshot) {
     all: table => [...tables[table].values()].map(row => structuredClone(row)),
     find: (table, test) => [...tables[table].values()].filter(test).map(row => structuredClone(row)),
     count: table => tables[table].size,
-    // Всё или ничего: при ошибке внутри fn хранилище возвращается к состоянию до вызова.
+    // При ошибке внутри fn хранилище возвращается к состоянию до вызова.
     transaction(fn) {
       if (depth > 0) return fn()
       const before = api.snapshot()
@@ -70,7 +70,7 @@ export function createStore(schema, snapshot) {
   }
   if (snapshot) {
     Object.assign(counters, snapshot.counters)
-    // Порядок таблиц в схеме — от справочников к зависимым, поэтому ключи проверяются при восстановлении.
+    // В схеме таблицы идут от справочников к зависимым, поэтому ключи проверяются при восстановлении.
     for (const name of Object.keys(schema)) for (const row of snapshot.tables[name] ?? []) api.insert(name, row)
   }
   return api

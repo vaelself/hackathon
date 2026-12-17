@@ -37,7 +37,7 @@ export function createClient() {
       history.replaceState(null, '', url)
     }
     key = sessionStorage.getItem('pole55-key') ?? ''
-  } catch { /* хранилище вкладки недоступно: ключа нет */ }
+  } catch { /* хранилище вкладки недоступно, страница работает без ключа */ }
 
   // Проверка сервера выполняется один раз и только когда страница открыта по HTTP.
   // Если сервер не принимает изменения от этой вкладки, страница работает в своей песочнице и общую базу не трогает.
@@ -48,7 +48,7 @@ export function createClient() {
           const response = await fetch('api/health', { cache: 'no-store', headers: key ? { 'x-pole55-key': key } : {} })
           const health = response.ok ? await response.json() : null
           if (health?.status === 'ok' && health.writable !== false) mode = 'http'
-        } catch { /* сервера нет: остаёмся на встроенных данных */ }
+        } catch { /* сервер недоступен, запросы обрабатываются на встроенных данных */ }
       }
       return mode
     })()

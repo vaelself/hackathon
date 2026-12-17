@@ -21,7 +21,7 @@ export function createLedger(store, { categories }) {
       amount_kopecks: amountKopecks, purpose, category, claim_id: claimId, batch_id: batchId, at,
       prev_hash: last?.hash ?? '0'.repeat(64) }
     row.hash = sha256(row.prev_hash + body(row))
-    // Сначала запись в журнал: она проверяет внешние ключи. Если запись не прошла, остатки не меняются.
+    // Сначала строка пишется в журнал, при вставке проверяются внешние ключи. Если запись не прошла, остатки не меняются.
     const saved = store.insert('transfers', row)
     store.update('wallets', from, { balance_kopecks: source.balance_kopecks - amountKopecks })
     store.update('wallets', to, { balance_kopecks: store.get('wallets', to).balance_kopecks + amountKopecks })
@@ -56,8 +56,8 @@ export function createLedger(store, { categories }) {
   }
 
   // Сверка в три слоя: цепочка хэшей, остатки по журналу, отметки об оплате партий.
-  // У цепочки нет внешней опоры: полный пересчёт всех хэшей сверка не заметит. В настоящей системе
-  // последний хэш фиксирует платформа цифрового рубля, здесь этого нет.
+  // У цепочки нет внешней опоры, поэтому полный пересчёт всех хэшей сверка не обнаружит. В настоящей системе
+  // последний хэш фиксирует платформа цифрового рубля, в модели этого нет.
   function verify() {
     let prev = '0'.repeat(64)
     const transfers = store.all('transfers')
