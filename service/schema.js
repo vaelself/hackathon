@@ -27,4 +27,7 @@ export const schema = {
   refs: { from_wallet: 'wallets', to_wallet: 'wallets', claim_id: 'claims', batch_id: 'batches' } },
   refusals: { columns: ['id', 'wallet_id', 'seller_id', 'category', 'amount_kopecks', 'batch_id', 'reason', 'at'],
     refs: { wallet_id: 'wallets' } },
+  // Заявки, введённые вручную в разделе «Проверка заявки». Решение сервис пересчитывает сам, форма хранится целиком.
+  assessments: { columns: ['id', 'policy_id', 'region', 'district', 'event_date', 'decision', 'rule', 'amount_kopecks', 'form', 'weather', 'history', 'saved_at'],
+    refs: {}, json: ['form', 'weather', 'history'] },
 }

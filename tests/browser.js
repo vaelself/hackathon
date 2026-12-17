@@ -317,13 +317,13 @@ async function openService(t, address, width = 1366) {
   })
   await page.goto(address, { timeout: 30000, waitUntil: 'commit' })
   await page.locator('html[data-ready="true"]').waitFor({ state: 'attached', timeout: 30000 })
-  assert.equal(await page.locator('[data-view]').count(), 7)
+  assert.equal(await page.locator('[data-view]').count(), 8)
   return page
 }
 
 const tab = (page, name) => page.locator('[data-view="' + name + '"]').click()
 
-test('Главная страница · семь разделов, даты наблюдений, пять решений и обе ловушки', async t => {
+test('Главная страница · восемь разделов, даты наблюдений, пять решений и обе ловушки', async t => {
   const page = await openService(t, url)
   assert.match(await displayed(page, '.event h1'), /Оконешниковский/)
   await tab(page, 'data')
@@ -399,4 +399,32 @@ test('HTTP · отчёт с сайта совпадает с записями SQ
   await page.locator('.svc-purchases').waitFor()
   assert.match(await displayed(page, '.svc-kpis'), /420 000 ₽/)
   assert.match(await displayed(page, '.svc-mode'), /HTTP/)
+})
+
+test('Проверка заявки · пример из формы получает аванс, заявка сохраняется в браузере', async t => {
+  const page = await openService(t, new URL('../pole55.html', import.meta.url).href)
+  await tab(page, 'check')
+  await page.getByRole('button', { name: 'Заполнить примером' }).click()
+  await page.getByRole('button', { name: 'Принять решение' }).click()
+  assert.match(await displayed(page, '.ck-result'), /Аванс перечислен.*600 000.*PAY_ADVANCE · ALL_CONFIRMED|PAY_ADVANCE · ALL_CONFIRMED.*Аванс перечислен.*600 000/s)
+  assert.match(await displayed(page, '.ck-result'), /Независимых источников: 3 из 3/)
+  await page.getByLabel('Действует по').fill('2026-06-30')
+  await page.getByRole('button', { name: 'Принять решение' }).click()
+  assert.match(await displayed(page, '.ck-result'), /NO_PAY · COVERAGE/)
+  await page.getByRole('button', { name: 'Сохранить' }).click()
+  assert.match(await displayed(page, '.ck-saved'), /DEMO-55-001 · Оконешниковский район · Отказ/)
+})
+
+test('Проверка заявки · пакет из шаблона CSV получает решение по каждой заявке', async t => {
+  const page = await openService(t, new URL('../pole55.html', import.meta.url).href)
+  await tab(page, 'check')
+  const keys = ['policyId', 'insurer', 'region', 'district', 'crop', 'areaHa', 'issuedAt', 'start', 'end', 'sumRub', 'eventDate',
+    'actNumber', 'actPub', 'actDate', 'actVerified', 'policyVerified', 'surveyState', 'surveyDate', 'surveyVerified']
+  const row = ['DEMO-55-001', 'Страховщик', 'Омская область', 'Оконешниковский район', 'Пшеница', '80', '2026-04-28', '2026-05-01', '2026-09-30',
+    '2000000', '2026-07-10', '108-р', '5500202608040002', '2026-08-04', 'да', 'да', 'damage', '2026-08-12', 'да']
+  const late = row.slice(); late[0] = 'DEMO-55-002'; late[8] = '2026-06-30'
+  await page.locator('input[aria-label="Файл с заявками"]').setInputFiles({ name: 'paket.csv', mimeType: 'text/csv',
+    buffer: Buffer.from([keys, row, late].map(cells => cells.join(';')).join('\n')) })
+  await page.locator('.ck-table').waitFor()
+  assert.match(await displayed(page, '.ck-batch-out'), /Проверено заявок: 2.*Выплата: 1.*Отказ: 1.*600 000/)
 })

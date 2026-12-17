@@ -915,6 +915,54 @@ summary { cursor: pointer; font-weight: 600; }
 @media (max-width: 900px) { .rain-events { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 550px) { .rain-events { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
+<style>
+/* Раздел «Проверка заявки» */
+.ck { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.ck-side { display: grid; gap: 18px; position: sticky; top: 72px; }
+.ck-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.ck-group { border: 1px solid var(--stroke); border-radius: 12px; padding: 12px 14px 14px; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; align-content: start; }
+.ck-group legend { font-weight: 650; padding: 0 6px; }
+.ck-field { display: grid; gap: 4px; font-size: 13px; color: var(--sub); }
+.ck-field.is-wide { grid-column: 1 / -1; }
+.ck-field input, .ck-field select { font: inherit; font-size: 15px; color: var(--ink, #10231d); padding: 8px 10px; border: 1px solid var(--stroke); border-radius: 10px; background: #fff; min-width: 0; }
+.ck-field input:focus-visible, .ck-field select:focus-visible { outline: 2px solid var(--forest-3); outline-offset: 1px; }
+.ck-tick { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.ck-tick input { width: 18px; height: 18px; accent-color: var(--forest); }
+.ck-actions { margin-top: 16px; }
+.ck-status { min-height: 1.4em; margin-top: 8px; }
+.ck-verdict { background: var(--tone-bg); color: var(--tone); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; }
+.ck-verdict b { font-size: 18px; }
+.ck-verdict p { margin: 0; color: inherit; }
+.ck-code { font-family: ui-monospace, monospace; font-size: 12px; opacity: .85; }
+.ck-conditions { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 6px; }
+.ck-conditions li { display: flex; gap: 8px; }
+.ck-conditions .is-gap { color: var(--sub); }
+.ck-mark { width: 18px; font-weight: 700; color: var(--pay); }
+.ck-conditions .is-gap .ck-mark { color: var(--sub); }
+.ck-result h3 { font-size: 14px; margin: 12px 0 4px; }
+.ck-result ul { margin: 0; padding-left: 18px; }
+.ck-warn { color: var(--wait); background: var(--wait-bg); border-radius: 10px; padding: 10px 12px; }
+.ck-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.ck-numbers dt { font-size: 12px; color: var(--sub); }
+.ck-numbers dd { margin: 0; font-weight: 650; font-size: 16px; }
+.ck-saved { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.ck-saved li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ck-remove { border: 0; background: none; color: var(--no); text-decoration: underline; padding: 4px; }
+@media (max-width: 1100px) { .ck { grid-template-columns: 1fr; } .ck-side { position: static; } }
+@media (max-width: 720px) { .ck-groups, .ck-group { grid-template-columns: 1fr; } }
+.ck-wide { grid-column: 1 / -1; margin: -4px 0 0; }
+.ck-docs { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: 14px; }
+.ck-docs .is-ok b { color: var(--pay); }
+.ck-docs .is-gap b { color: var(--wait); }
+.ck-batch { grid-column: 1 / -1; }
+.ck-file { position: relative; overflow: hidden; cursor: pointer; }
+.ck-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.ck-file:focus-within { outline: 2px solid var(--forest-3); outline-offset: 2px; }
+.ck-batch-out { margin-top: 14px; }
+.ck-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ck-table th, .ck-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--stroke); vertical-align: top; }
+.ck-table th { color: var(--sub); font-weight: 600; }
+</style>
 </head>
 <body>
 <header class="bar">
@@ -930,6 +978,7 @@ summary { cursor: pointer; font-weight: 600; }
     <button type="button" role="tab" data-view="traps">Ловушки</button>
     <button type="button" role="tab" data-view="rules">Правила</button>
     <button type="button" role="tab" data-view="extras">Сверх задания</button>
+    <button type="button" role="tab" data-view="check">Проверка заявки</button>
   </nav>
   <p class="bar-note">Кейс № 24. Расчёт выполняет контракт, данные полиса учебные</p>
 </header>
@@ -3167,6 +3216,9 @@ const schema = {
   refs: { from_wallet: 'wallets', to_wallet: 'wallets', claim_id: 'claims', batch_id: 'batches' } },
   refusals: { columns: ['id', 'wallet_id', 'seller_id', 'category', 'amount_kopecks', 'batch_id', 'reason', 'at'],
     refs: { wallet_id: 'wallets' } },
+  // Заявки, введённые вручную в разделе «Проверка заявки». Решение сервис пересчитывает сам, форма хранится целиком.
+  assessments: { columns: ['id', 'policy_id', 'region', 'district', 'event_date', 'decision', 'rule', 'amount_kopecks', 'form', 'weather', 'history', 'saved_at'],
+    refs: {}, json: ['form', 'weather', 'history'] },
 }
 
 return { schema }
@@ -3820,6 +3872,119 @@ const products = [
 
 return { products }
 })()
+__modules["service/intake.js"] = (() => {
+// Заявка, которую страховщик вводит в разделе «Проверка заявки», превращается во вход контракта и справочник для неё.
+// Акт, которого нет в справочнике, добавляется только в справочник этой заявки.
+const { reference } = __modules["src/reference.js"]
+const text = value => String(value ?? '').trim()
+const list = value => text(value).split(/[,;\n]/).map(item => item.trim()).filter(Boolean)
+
+// Обязательные поля формы. Контракт сам проверит даты и суммы, здесь только то, без чего вход не собрать.
+function missingFields(form) {
+  const labels = {
+    region: 'регион', district: 'район', crop: 'культура', areaHa: 'площадь поля', policyId: 'номер полиса', insurer: 'страховщик',
+    issuedAt: 'дата оформления полиса', start: 'начало полиса', end: 'окончание полиса', sumRub: 'страховая сумма', eventDate: 'дата гибели посевов',
+  }
+  return Object.entries(labels).filter(([key]) => !text(form[key])).map(([, label]) => label)
+}
+
+function buildCase(form, today) {
+  const region = text(form.region)
+  const district = text(form.district)
+  const fieldId = text(form.fieldId) || 'FIELD-' + text(form.policyId)
+  const eventId = 'EVENT-' + fieldId + '-' + text(form.eventDate)
+  const policy = {
+    id: text(form.policyId), fieldId, region, district, agriculturalUse: true, crop: text(form.crop),
+    areaHa: Number(String(form.areaHa).replace(',', '.')), program: form.program ? 'ЧС' : 'другая',
+    risks: [text(form.risk)], issuedAt: text(form.issuedAt), start: text(form.start), end: text(form.end),
+    sumKopecks: Math.round(Number(String(form.sumRub).replace(/\s/g, '').replace(',', '.')) * 100), advanceShare: 0.3,
+  }
+  const event = { id: eventId, date: text(form.eventDate), risk: text(form.risk) }
+  if (text(form.knownAt)) event.knownAt = text(form.knownAt)
+  if (text(form.reportedAt)) event.reportedAt = text(form.reportedAt)
+
+  const evidence = []
+  const acts = { ...reference.acts }
+  const actKey = text(form.actPub) || text(form.actNumber)
+  if (actKey && text(form.actDate)) {
+    const districts = form.actZone === 'all' ? ['*'] : list(form.actDistricts)
+    const url = text(form.actPub) ? 'http://publication.pravo.gov.ru/document/' + text(form.actPub) : 'urn:act:' + text(form.actNumber)
+    evidence.push({
+      id: 'ACT', condition: 'U1', issuer: text(form.actSigner) || 'Орган власти: ' + region, method: 'legal_act', origin: actKey, url,
+      date: text(form.actDate), region, districts, landUse: 'agricultural_production',
+      status: form.actVerified ? 'verified' : 'unverified', finding: 'emergency',
+    })
+    // Акт, которого нет в справочнике, добавляется в справочник этой заявки со сроком и уровнем из формы.
+    // Акты, уже сверенные с публикацией, справочник не перезаписывает.
+    if (!acts[actKey] && text(form.actPub)) {
+      acts[actKey] = {
+        number: text(form.actNumber) || actKey, aliases: text(form.actNumber) ? [text(form.actNumber)] : [], level: form.actLevel,
+        date: text(form.actDate), region, districts, landUse: 'agricultural_production', url,
+        ...(text(form.actRevokedAt) ? { revokedAt: text(form.actRevokedAt), revokedNumber: 'отмена' } : {}),
+        ...(text(form.actFrom) ? { phenomenaFrom: text(form.actFrom) } : {}),
+      }
+    }
+  }
+  evidence.push({
+    id: 'POLICY', condition: 'U2', issuer: text(form.insurer), method: 'policy_register', origin: policy.id, url: 'urn:policy:' + policy.id,
+    date: policy.issuedAt, region, districts: [district], policyId: policy.id, status: form.policyVerified ? 'verified' : 'unverified',
+    finding: 'policy_record', sumKopecks: policy.sumKopecks, start: policy.start, end: policy.end, areaHa: policy.areaHa,
+  })
+  if (form.surveyState !== 'none' && text(form.surveyDate)) {
+    evidence.push({
+      id: 'SURVEY', condition: 'U3', issuer: text(form.surveyBy) || 'Комиссия по обследованию', method: form.surveyMethod,
+      origin: 'SURVEY-' + fieldId, url: 'urn:survey:' + fieldId, date: text(form.surveyDate), region, districts: [district],
+      fieldId, eventId, status: form.surveyVerified ? 'verified' : 'unverified', finding: form.surveyState,
+      ...(form.surveyState === 'damage' ? { damageDate: event.date } : {}),
+    })
+  }
+  const asOf = today > reference.asOf ? today : reference.asOf
+  const ref = { ...reference, asOf, acts, minIndependentSources: Number(form.threshold) === 2 ? 2 : 3 }
+  return { input: { asOf, policy, event, evidence }, ref }
+}
+
+return { missingFields, buildCase }
+})()
+__modules["service/registry.js"] = (() => {
+// Реестр актов о режиме ЧС из выгрузок портала publication.pravo.gov.ru: Омская область с 2015 года и регионы 2026 года.
+// Акт об отмене связывается с последним незакрытым актом о введении режима того же региона и органа.
+// Это допущение: в заголовке акта об отмене номер отменяемого акта не указан, связь проверяет страховщик.
+const intro = /^\s*(о введении режима чрезвычайной ситуации|об установлении (регионального|межмуниципального|муниципального|федерального|межрегионального)?.{0,40}уровня реагирования)/i
+const cancel = /^\s*об отмене режима чрезвычайной ситуации/i
+
+function levelOf(name) {
+  const text = name.toLowerCase()
+  if (text.includes('федеральн')) return 'federal'
+  if (text.includes('межрегиональн')) return 'interregional'
+  if (text.includes('регионального')) return 'regional'
+  if (text.includes('межмуниципальн')) return 'intermunicipal'
+  if (text.includes('муниципальн')) return 'municipal'
+  return 'regional'
+}
+
+const days = (from, to) => (Date.parse(to) - Date.parse(from)) / 86400000
+const issuerOf = title => String(title ?? '').split(/\s+от\s+\d/)[0].trim()
+
+function emergencyRegistry({ acts, regions }) {
+  const rows = new Map()
+  for (const item of acts?.items ?? []) rows.set(item.eoNumber, { ...item, region: 'Омская область' })
+  for (const item of regions?.items ?? []) if (!rows.has(item.eoNumber)) rows.set(item.eoNumber, item)
+  const all = [...rows.values()].map(item => ({
+    region: item.region, number: item.number, date: item.documentDate, pub: item.eoNumber,
+    name: String(item.name ?? '').replace(/\s+/g, ' ').trim(), issuer: issuerOf(item.title),
+    url: item.url ?? 'http://publication.pravo.gov.ru/document/' + item.eoNumber,
+  })).sort((a, b) => a.date.localeCompare(b.date))
+  const intros = all.filter(row => intro.test(row.name)).map(row => ({ ...row, level: levelOf(row.name) }))
+  // Каждый акт об отмене закрывает самый поздний ещё не закрытый режим того же региона и органа не старше года.
+  for (const end of all.filter(row => cancel.test(row.name))) {
+    const open = intros.filter(row => !row.revokedAt && row.region === end.region && row.issuer === end.issuer && row.date <= end.date && days(row.date, end.date) <= 366).at(-1)
+    if (open) Object.assign(open, { revokedAt: end.date, revokedNumber: end.number, revokedPub: end.pub })
+  }
+  return intros.reverse()
+}
+
+return { emergencyRegistry }
+})()
 __modules["service/claims.js"] = (() => {
 const { createStore } = __modules["service/store.js"]
 const { schema } = __modules["service/schema.js"]
@@ -3837,6 +4002,9 @@ const { createContract } = __modules["src/wallet.js"]
 const { reference } = __modules["src/reference.js"]
 const { addWorkingDays } = __modules["src/calendar.js"]
 const { targetRules } = __modules["src/target-wallet.js"]
+const { evaluate } = __modules["src/contract.js"]
+const { buildCase, missingFields } = __modules["service/intake.js"]
+const { emergencyRegistry } = __modules["service/registry.js"]
 // Продукт «аванс после выезда эксперта» использует те же правила контракта, но требует три независимых источника.
 const product = { ...reference, minIndependentSources: 3 }
 
@@ -4174,14 +4342,64 @@ function createService(datasets, snapshot, { store: given } = {}) {
 
   // Возвращает показ к начальному состоянию с пустыми заявками и исходными остатками.
   function reset() {
+    // Заявки из раздела «Проверка заявки» не относятся к учебному показу и переживают сброс.
+    const kept = store.all('assessments')
     store.clear()
+    for (const row of kept) store.insert('assessments', row)
     seed()
     contract = createContract({ reference: product })
     return { status: 'ok', claims: 0 }
   }
 
+  // Решение по заявке, введённой вручную. Сервис сам собирает вход контракта из формы и сам принимает решение.
+  function assess(body, keep) {
+    const form = body?.form
+    if (!form || typeof form !== 'object' || Array.isArray(form)) throw fail(400, 'Нужна форма заявки в поле form')
+    const gaps = missingFields(form)
+    if (gaps.length) throw fail(400, 'Заполните поля: ' + gaps.join(', '))
+    const { input, ref } = buildCase(form, new Date().toISOString().slice(0, 10))
+    const result = evaluate(input, ref)
+    // Срок письменного уведомления по п. 8.6.3.1 правил НСА: три рабочих дня со дня, когда хозяйство узнало о событии.
+    const known = input.event.knownAt
+    const deadline = known && isDate(known) ? addWorkingDays(known, ref.noticeWorkingDays ?? 3) : null
+    const out = {
+      decision: result.decision, state: result.state, rule: result.log.at(-1)?.rule, amountKopecks: result.amountKopecks,
+      reasons: result.reasons, missing: result.missing, evidenceByCondition: result.evidenceByCondition,
+      independentCount: result.independentCount, required: ref.minIndependentSources,
+      documents: result.log.filter(entry => entry.rule === 'EVIDENCE')
+        .map(entry => ({ id: entry.evidenceIds[0], condition: entry.condition, result: entry.result, reason: entry.reason ?? null })),
+      conditions: result.log.filter(entry => ['U1', 'U2', 'U3'].includes(entry.rule)).map(entry => ({ code: entry.rule, result: entry.result })),
+      notice: deadline ? { deadline, late: Boolean(input.event.reportedAt && input.event.reportedAt > deadline) } : null,
+      input,
+    }
+    if (!keep) return out
+    const weather = body.weather && typeof body.weather === 'object' && !Array.isArray(body.weather) ? body.weather : null
+    const at = new Date().toISOString()
+    const row = { policy_id: input.policy.id, region: input.policy.region, district: input.policy.district,
+      event_date: input.event.date, decision: out.decision, rule: out.rule, amount_kopecks: out.amountKopecks, form, weather, saved_at: at }
+    const step = { at, decision: out.decision, rule: out.rule, amountKopecks: out.amountKopecks }
+    // Повторное сохранение той же заявки, например после выезда эксперта, пересчитывает решение и дописывает историю.
+    if (typeof keep === 'string') {
+      const earlier = assessmentOf(keep)
+      store.update('assessments', keep, { ...row, history: [...earlier.history, step] })
+      return { ...out, id: keep, history: [...earlier.history, step] }
+    }
+    const id = store.nextId('assessments', 'AS')
+    store.insert('assessments', { id, ...row, history: [step] })
+    return { ...out, id, history: [step] }
+  }
+  const assessmentOf = id => {
+    const row = store.get('assessments', id)
+    if (!row) throw fail(404, 'Заявка ' + id + ' не найдена')
+    return row
+  }
+
   return {
     store, ledger, dossier, stateReport, packageOf,
+    evaluateForm: body => assess(body, false), saveAssessment: atomic(body => assess(body, true)),
+    updateAssessment: atomic((id, body) => { assessmentOf(id); return assess(body, id) }),
+    assessments: () => store.all('assessments').slice().reverse(), assessment: assessmentOf,
+    emergencyRegistry: () => emergencyRegistry(datasets),
     openClaim: atomic(openClaim), runStep: atomic(runStep), spend: atomic(spend), reset: atomic(reset),
     trace: claimId => trace(claimId),
     claims: () => store.all('claims'), sources: () => store.all('sources'), rules: () => nsaRules,
@@ -4209,6 +4427,7 @@ const routes = [
   ['GET', '/api/rules/nsa', 'Пункты правил НСА и проверки, которые их исполняют'],
   ['GET', '/api/products', 'Продукты для агрострахования: работающие и предложенные'],
   ['GET', '/api/schema', 'Таблицы хранилища и связи между ними'],
+  ['GET', '/api/registry/emergency', 'Акты о введении режима ЧС по регионам с датой отмены, если она найдена'],
   ['GET', '/api/registry/acts', 'Распоряжения о режимах ЧС с портала правовой информации и счёт по годам'],
   ['GET', '/api/weather/:year', 'Сверка сезона с погодой по ряду NASA POWER'],
   ['GET', '/api/monitoring/:year', 'Мониторинг сезона: УГМС, осадки по девяти рядам, почва, индекс засухи, MODIS, Sentinel-2 и общий вывод'],
@@ -4225,6 +4444,11 @@ const routes = [
   ['GET', '/api/wallets', 'Кошельки цифрового рубля'],
   ['GET', '/api/ledger', 'Переводы и сверка цепочки хэшей'],
   ['GET', '/api/traceability', 'Продавцы и партии в системах прослеживаемости'],
+  ['POST', '/api/assessments/evaluate', 'Решение контракта по заявке из формы, без сохранения: form'],
+  ['GET', '/api/assessments', 'Заявки, сохранённые в разделе «Проверка заявки»'],
+  ['POST', '/api/assessments', 'Проверить и сохранить заявку из формы: form, weather'],
+  ['GET', '/api/assessments/:id', 'Сохранённая заявка: форма, решение, погода, история решений'],
+  ['POST', '/api/assessments/:id', 'Обновить сохранённую заявку, например после выезда эксперта: решение пересчитывается, история дописывается'],
   ['POST', '/api/reset', 'Вернуть учебную базу к начальному состоянию'],
   ['GET', '/api/report/state', 'Отчёт для государства: субсидия, аванс, покупки по категориям, остаток'],
 ]
@@ -4248,6 +4472,7 @@ function handle(service, method, path, body = {}) {
     if (is('GET', 'api', 'products')) return ok(service.products())
     if (is('GET', 'api', 'schema')) return ok(service.schema())
     if (is('GET', 'api', 'registry', 'acts')) return ok(service.emergencyActs())
+    if (is('GET', 'api', 'registry', 'emergency')) return ok(service.emergencyRegistry())
     if (is('GET', 'api', 'monitoring', ':year')) {
       const date = new URLSearchParams(path.split('?')[1]).get('date')
       return ok(service.monitoring(year(parts[2]), date ?? undefined))
@@ -4266,6 +4491,11 @@ function handle(service, method, path, body = {}) {
     if (is('GET', 'api', 'wallets')) return ok(service.wallets())
     if (is('GET', 'api', 'ledger')) return ok({ transfers: service.transfers(), chain: service.ledger.verify() })
     if (is('GET', 'api', 'traceability')) return ok({ sellers: service.sellers(), batches: service.batches() })
+    if (is('POST', 'api', 'assessments', 'evaluate')) return ok(service.evaluateForm(body))
+    if (is('GET', 'api', 'assessments')) return ok(service.assessments())
+    if (is('POST', 'api', 'assessments')) return ok(service.saveAssessment(body), 201)
+    if (is('GET', 'api', 'assessments', ':id')) return ok(service.assessment(parts[2]))
+    if (is('POST', 'api', 'assessments', ':id')) return ok(service.updateAssessment(parts[2], body))
     if (is('POST', 'api', 'reset')) return ok(service.reset())
     if (is('GET', 'api', 'report', 'state')) return ok(service.stateReport())
     return { status: 404, body: { error: 'Нет такого маршрута: ' + method + ' ' + path } }
@@ -5989,6 +6219,410 @@ function rulesView(DATA, client) {
 
 return { rulesView }
 })()
+__modules["pole55/check-form.js"] = (() => {
+// Пустая форма и пример заполнения для раздела «Проверка заявки».
+const emptyForm = {
+  region: '', district: '', crop: '', areaHa: '', lat: '', lon: '', fieldId: '',
+  policyId: '', insurer: '', issuedAt: '', start: '', end: '', sumRub: '', risk: 'Почвенная засуха', program: true, policyVerified: false,
+  eventDate: '', knownAt: '', reportedAt: '',
+  actNumber: '', actPub: '', actDate: '', actSigner: '', actLevel: 'regional', actZone: 'all', actDistricts: '', actRevokedAt: '', actFrom: '', actVerified: false,
+  surveyState: 'none', surveyDate: '', surveyBy: '', surveyMethod: 'commission_act', surveyVerified: false,
+  threshold: '3',
+}
+
+// Пример заполнения: учебное поле в Оконешниковском районе и настоящий акт № 108-р.
+const exampleForm = {
+  ...emptyForm,
+  region: 'Омская область', district: 'Оконешниковский район', crop: 'Яровая пшеница', areaHa: '80', lat: '54.7666', lon: '75.1815', fieldId: 'DEMO-FIELD-01',
+  policyId: 'DEMO-55-001', insurer: 'Страховщик (учебный)', issuedAt: '2026-04-28', start: '2026-05-01', end: '2026-09-30', sumRub: '2000000', policyVerified: true,
+  eventDate: '2026-07-10', knownAt: '2026-07-10', reportedAt: '2026-07-13',
+  actNumber: '108-р', actPub: '5500202608040002', actDate: '2026-08-04', actSigner: 'Губернатор Омской области, и. о. Р. Р. Мингазов',
+  actRevokedAt: '2026-09-24', actFrom: '2026-06-01', actVerified: true,
+  surveyState: 'damage', surveyDate: '2026-08-12', surveyBy: 'Комиссия по обследованию посевов (учебная)', surveyVerified: true,
+}
+
+return { emptyForm, exampleForm }
+})()
+__modules["pole55/openmeteo.js"] = (() => {
+// Погода у поля из открытого архива Open-Meteo (реанализ ERA5). Запрос идёт из браузера, сервер не нужен.
+// Сервис сравнивает осадки и водный баланс за окно перед датой гибели посевов с тем же окном в прошлые годы.
+const ARCHIVE = 'https://archive-api.open-meteo.com/v1/archive'
+const FIRST_YEAR = 1991
+
+const shift = (iso, days) => {
+  const date = new Date(iso + 'T00:00:00Z')
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
+}
+
+function archiveUrl(lat, lon, eventDate) {
+  const params = new URLSearchParams({
+    latitude: String(lat), longitude: String(lon), start_date: FIRST_YEAR + '-01-01', end_date: eventDate,
+    daily: 'precipitation_sum,et0_fao_evapotranspiration', timezone: 'auto',
+  })
+  return ARCHIVE + '?' + params
+}
+
+async function fetchArchive(lat, lon, eventDate, { timeoutMs = 25000 } = {}) {
+  // Без ответа за 25 секунд запрос прерывается, страница сообщает об ошибке и не зависает.
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  let response
+  try {
+    response = await fetch(archiveUrl(lat, lon, eventDate), { signal: controller.signal })
+  } catch (error) {
+    throw new Error(error.name === 'AbortError' ? 'архив Open-Meteo не ответил за ' + timeoutMs / 1000 + ' секунд' : 'нет связи с архивом Open-Meteo')
+  } finally {
+    clearTimeout(timer)
+  }
+  if (!response.ok) throw new Error('Open-Meteo ответил кодом ' + response.status)
+  const body = await response.json()
+  if (!body?.daily?.time?.length) throw new Error('Open-Meteo не вернул суточных данных для этой точки')
+  return body
+}
+
+// Окно в 60 дней, которое заканчивается датой гибели посевов. Для каждого года берутся те же календарные дни.
+function analyze(daily, eventDate, days = 60) {
+  const index = new Map(daily.time.map((day, i) => [day, i]))
+  const year = Number(eventDate.slice(0, 4))
+  const monthDay = eventDate.slice(5)
+  const rows = []
+  for (let y = FIRST_YEAR; y <= year; y++) {
+    const end = y + '-' + monthDay
+    if (!index.has(end)) continue
+    let rain = 0, et0 = 0, filled = 0
+    for (let k = 0; k < days; k++) {
+      const i = index.get(shift(end, -k))
+      if (i === undefined) continue
+      const p = daily.precipitation_sum[i], e = daily.et0_fao_evapotranspiration[i]
+      if (p === null || e === null || p === undefined || e === undefined) continue
+      rain += p; et0 += e; filled++
+    }
+    if (filled >= days * 0.9) rows.push({ year: y, rain, et0, balance: rain - et0 })
+  }
+  const now = rows.find(row => row.year === year)
+  const past = rows.filter(row => row.year !== year)
+  if (!now || past.length < 10) return null
+  const normRain = past.reduce((sum, row) => sum + row.rain, 0) / past.length
+  const normBalance = past.reduce((sum, row) => sum + row.balance, 0) / past.length
+  const rank = [...rows].sort((a, b) => a.balance - b.balance).findIndex(row => row.year === year) + 1
+  const share = normRain > 0 ? now.rain / normRain : null
+  const driest = Math.max(1, Math.round(rows.length * 0.1))
+  const signal = (share !== null && share <= 0.7) || rank <= driest
+  return {
+    from: shift(eventDate, -(days - 1)), to: eventDate, days, years: rows.length, firstYear: rows[0].year,
+    rain: now.rain, normRain, share, et0: now.et0, balance: now.balance, normBalance, rank, signal,
+  }
+}
+
+return { archiveUrl, fetchArchive, analyze }
+})()
+__modules["pole55/check-view.js"] = (() => {
+// Раздел «Проверка заявки»: страховщик вводит настоящую заявку, сервис собирает из неё вход контракта и принимает
+// решение по тем же 14 правилам. Погода у поля загружается из архива Open-Meteo. Заявки сохраняются через API:
+// на сервере в SQLite, в автономном файле в памяти вкладки.
+const { h, fill, money, number, date } = __modules["pole55/dom.js"]
+const { decisions, rules } = __modules["pole55/labels.js"]
+const { emptyForm, exampleForm } = __modules["pole55/check-form.js"]
+const { fetchArchive, analyze } = __modules["pole55/openmeteo.js"]
+const conditionNames = {
+  U1: 'Режим ЧС введён, хозяйство в зоне акта',
+  U2: 'Полис действует и покрывает риск',
+  U3: 'Ущерб этому полю подтверждён',
+}
+const methods = [
+  ['commission_act', 'Акт комиссии'], ['field_survey', 'Обследование поля'], ['insurer_monitoring', 'Мониторинг страховщика'],
+  ['satellite_assessment', 'Спутниковая оценка специалиста'],
+]
+const documentResults = {
+  accepted: 'принят', unverified: 'не проверен', excluded: 'исключён', notice: 'учтён как сообщение', outside_zone: 'вне зоны ЧС',
+  outside_period: 'вне срока режима', not_covered: 'не покрывает событие', no_damage: 'ущерб не найден',
+}
+const levels = [['regional', 'Региональный'], ['interregional', 'Межрегиональный'], ['federal', 'Федеральный'],
+  ['municipal', 'Муниципальный'], ['intermunicipal', 'Межмуниципальный'], ['local', 'Локальный']]
+
+// Пакет заявок: CSV с разделителем «;» и строкой заголовков из ключей формы или JSON-массив форм.
+const truthy = value => ['1', 'true', 'да', 'yes'].includes(String(value).trim().toLowerCase())
+const booleans = ['program', 'policyVerified', 'actVerified', 'surveyVerified']
+function parseBatch(text) {
+  const trimmed = text.trim()
+  if (trimmed.startsWith('[')) return JSON.parse(trimmed).map(row => ({ ...emptyForm, ...row }))
+  const lines = trimmed.split(/\r?\n/).filter(line => line.trim())
+  const split = line => line.split(';').map(cell => cell.trim().replace(/^"(.*)"$/, '$1').replace(/""/g, '"'))
+  const head = split(lines[0])
+  return lines.slice(1).map(line => {
+    const cells = split(line)
+    const row = { ...emptyForm }
+    head.forEach((key, i) => { if (key in emptyForm) row[key] = booleans.includes(key) ? truthy(cells[i]) : (cells[i] ?? '') })
+    return row
+  })
+}
+const csvCell = value => /[;"\n]/.test(String(value)) ? '"' + String(value).replace(/"/g, '""') + '"' : String(value)
+const csv = rows => '\ufeff' + rows.map(row => row.map(csvCell).join(';')).join('\r\n')
+function download(name, text, type) {
+  const link = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name })
+  document.body.append(link); link.click(); link.remove()
+}
+
+function checkView(client) {
+  const form = { ...emptyForm }
+  const inputs = {}
+  let weather = null
+  let registry = []
+  let currentId = null
+  let currentHistory = []
+  const registrySelect = h('select', { 'aria-label': 'Акт из реестра pravo.gov.ru' })
+  const registryNote = h('p', { class: 'fine ck-wide' })
+  function renderRegistry() {
+    const region = String(form.region ?? '').trim().toLowerCase()
+    const rows = region ? registry.filter(row => row.region.toLowerCase() === region) : registry
+    fill(registrySelect, h('option', { value: '' }, rows.length ? 'Выберите акт, ' + rows.length + ' в реестре' : 'Для этого региона актов в реестре нет'),
+      rows.map(row => h('option', { value: row.pub }, row.region + ' · № ' + row.number + ' от ' + date(row.date, { year: true }))))
+  }
+  registrySelect.addEventListener('change', () => {
+    const row = registry.find(item => item.pub === registrySelect.value)
+    if (!row) return
+    Object.assign(form, {
+      region: form.region || row.region, actNumber: row.number, actPub: row.pub, actDate: row.date, actSigner: row.issuer || 'Высшее должностное лицо: ' + row.region,
+      actLevel: row.level, actZone: 'all', actRevokedAt: row.revokedAt ?? '', actVerified: true,
+    })
+    sync()
+    registryNote.textContent = row.name + '. ' + (row.revokedAt
+      ? 'Отмена найдена в реестре: № ' + row.revokedNumber + ' от ' + date(row.revokedAt, { year: true }) + '. Сверьте её с публикацией.'
+      : 'Акт об отмене в реестре не найден. Если режим отменён, укажите дату отмены.') + ' Зона ЧС по умолчанию вся область, уточните по тексту акта.'
+  })
+
+  function bind(key, node) {
+    inputs[key] = node
+    const read = () => { form[key] = node.type === 'checkbox' ? node.checked : node.value }
+    node.addEventListener('input', read)
+    node.addEventListener('change', read)
+    return node
+  }
+  const field = (label, key, attrs = {}) => h('label', { class: 'ck-field' + (attrs.wide ? ' is-wide' : '') },
+    h('span', {}, label), bind(key, h('input', { type: attrs.type ?? 'text', ...(attrs.placeholder ? { placeholder: attrs.placeholder } : {}),
+      ...(attrs.step ? { step: attrs.step } : {}), ...(attrs.inputmode ? { inputmode: attrs.inputmode } : {}) })))
+  const tick = (label, key) => h('label', { class: 'ck-tick' }, bind(key, h('input', { type: 'checkbox' })), h('span', {}, label))
+  const choose = (label, key, options) => h('label', { class: 'ck-field' }, h('span', {}, label),
+    bind(key, h('select', {}, options.map(([value, title]) => h('option', { value }, title)))))
+
+  function sync() {
+    for (const [key, node] of Object.entries(inputs)) {
+      if (node.type === 'checkbox') node.checked = Boolean(form[key])
+      else node.value = form[key] ?? ''
+    }
+  }
+
+  const groups = h('div', { class: 'ck-groups' },
+    h('fieldset', { class: 'ck-group' }, h('legend', {}, 'Хозяйство и поле'),
+      field('Регион', 'region', { placeholder: 'Омская область' }), field('Район', 'district', { placeholder: 'Оконешниковский район' }),
+      field('Культура', 'crop', { placeholder: 'Яровая пшеница' }), field('Площадь поля, га', 'areaHa', { inputmode: 'decimal' }),
+      field('Широта центра поля', 'lat', { inputmode: 'decimal', placeholder: '54.7666' }), field('Долгота центра поля', 'lon', { inputmode: 'decimal', placeholder: '75.1815' }),
+      field('Номер поля', 'fieldId', { placeholder: 'кадастровый или внутренний' })),
+    h('fieldset', { class: 'ck-group' }, h('legend', {}, 'Полис'),
+      field('Номер полиса', 'policyId'), field('Страховщик', 'insurer'),
+      field('Оформлен', 'issuedAt', { type: 'date' }), field('Действует с', 'start', { type: 'date' }), field('Действует по', 'end', { type: 'date' }),
+      field('Страховая сумма, ₽', 'sumRub', { inputmode: 'decimal' }), field('Риск', 'risk'),
+      tick('Программа на случай ЧС', 'program'), tick('Полис сверен с реестром страховщика', 'policyVerified')),
+    h('fieldset', { class: 'ck-group' }, h('legend', {}, 'Событие и уведомление'),
+      field('Дата гибели посевов', 'eventDate', { type: 'date' }), field('Хозяйство узнало о событии', 'knownAt', { type: 'date' }),
+      field('Письменное уведомление страховщику', 'reportedAt', { type: 'date' })),
+    h('fieldset', { class: 'ck-group' }, h('legend', {}, 'Акт о режиме ЧС'),
+      h('label', { class: 'ck-field is-wide' }, h('span', {}, 'Акт из реестра pravo.gov.ru'), registrySelect), registryNote,
+      field('Номер распоряжения', 'actNumber', { placeholder: '108-р' }), field('Номер опубликования на pravo.gov.ru', 'actPub', { placeholder: '5500202608040002' }),
+      field('Дата акта', 'actDate', { type: 'date' }), field('Кто подписал', 'actSigner'),
+      choose('Уровень режима', 'actLevel', levels), choose('Зона ЧС', 'actZone', [['all', 'Вся территория региона'], ['list', 'Перечисленные районы']]),
+      field('Районы в зоне через запятую', 'actDistricts', { wide: true }), field('Режим отменён', 'actRevokedAt', { type: 'date' }),
+      field('Явление наблюдается с', 'actFrom', { type: 'date' }), tick('Акт сверен с официальной публикацией', 'actVerified')),
+    h('fieldset', { class: 'ck-group' }, h('legend', {}, 'Обследование поля'),
+      choose('Результат', 'surveyState', [['none', 'Обследования ещё не было'], ['damage', 'Гибель посевов подтверждена'], ['no_damage', 'Ущерб не найден']]),
+      field('Дата акта обследования', 'surveyDate', { type: 'date' }), field('Кто обследовал', 'surveyBy'),
+      choose('Способ', 'surveyMethod', methods), tick('Акт обследования проверен страховщиком', 'surveyVerified'),
+      choose('Нужно независимых источников', 'threshold', [['3', 'Три: аванс после выезда эксперта'], ['2', 'Два: условие кейса']])))
+
+  const result = h('div', { class: 'ck-result', 'aria-live': 'polite' })
+  const batchOut = h('div', { class: 'ck-batch-out', 'aria-live': 'polite' })
+  let batchRows = []
+  async function runBatch(text) {
+    let forms
+    try { forms = parseBatch(text) } catch (error) { fill(batchOut, h('p', { class: 'ck-warn' }, 'Файл не прочитан: ' + error.message)); return }
+    if (!forms.length) { fill(batchOut, h('p', { class: 'ck-warn' }, 'В файле нет заявок.')); return }
+    batchRows = []
+    for (const item of forms) {
+      try {
+        const out = await client.post('/api/assessments/evaluate', { form: item })
+        batchRows.push({ form: item, out })
+      } catch (error) {
+        batchRows.push({ form: item, error: error.message })
+      }
+    }
+    const counts = {}
+    for (const row of batchRows) { const key = row.error ? 'ошибка' : decisions[row.out.decision].short; counts[key] = (counts[key] ?? 0) + 1 }
+    const total = batchRows.reduce((sum, row) => sum + (row.out?.amountKopecks ?? 0), 0)
+    fill(batchOut,
+      h('p', {}, 'Проверено заявок: ' + batchRows.length + '. ' + Object.entries(counts).map(([key, n]) => key + ': ' + n).join(', ') + '. Авансы к выплате: ' + money(total) + '.'),
+      h('div', { class: 'dv-scroll' }, h('table', { class: 'ck-table' },
+        h('thead', {}, h('tr', {}, ['Полис', 'Район', 'Решение', 'Правило', 'Аванс', 'Основание'].map(title => h('th', {}, title)))),
+        h('tbody', {}, batchRows.map(row => h('tr', {},
+          h('td', {}, row.form.policyId || '—'), h('td', {}, row.form.district || '—'),
+          h('td', {}, row.error ? 'Ошибка' : decisions[row.out.decision].short), h('td', {}, row.error ? '—' : row.out.rule),
+          h('td', {}, row.error ? '—' : money(row.out.amountKopecks)), h('td', {}, row.error ?? row.out.reasons.join('; '))))))),
+      h('div', { class: 'row ck-actions' },
+        h('button', { type: 'button', class: 'btn btn-quiet', onclick() {
+          download('pole55-paket-resheniya.csv', csv([['Полис', 'Регион', 'Район', 'Дата события', 'Решение', 'Правило', 'Аванс, ₽', 'Основание'],
+            ...batchRows.map(row => [row.form.policyId, row.form.region, row.form.district, row.form.eventDate, row.error ? 'ERROR' : row.out.decision,
+              row.error ? '' : row.out.rule, row.error ? '' : (row.out.amountKopecks / 100).toFixed(2).replace('.', ','), row.error ?? row.out.reasons.join('; ')])]), 'text/csv')
+        } }, 'Скачать решения CSV'),
+        h('button', { type: 'button', class: 'btn btn-quiet', async onclick(event) {
+          const button = event.currentTarget; button.disabled = true
+          let saved = 0
+          for (const row of batchRows.filter(item => !item.error)) {
+            try { await client.post('/api/assessments', { form: row.form }); saved++ } catch { /* заявка с ошибкой пропускается */ }
+          }
+          await renderSaved(); button.textContent = 'Сохранено: ' + saved
+        } }, 'Сохранить все')))
+  }
+  const batchFile = h('input', { type: 'file', accept: '.csv,.json,text/csv,application/json', 'aria-label': 'Файл с заявками' })
+  batchFile.addEventListener('change', async () => { const file = batchFile.files[0]; if (file) await runBatch(await file.text()); batchFile.value = '' })
+  const weatherBox = h('div', { class: 'ck-weather', 'aria-live': 'polite' })
+  const savedList = h('ol', { class: 'ck-saved' })
+  const status = h('p', { class: 'fine ck-status' })
+  const savedNote = h('p', { class: 'fine' })
+
+  async function decide({ keep = false } = {}) {
+    let out
+    const path = !keep ? '/api/assessments/evaluate' : currentId ? '/api/assessments/' + currentId : '/api/assessments'
+    try {
+      out = await client.post(path, keep ? { form, weather } : { form })
+      if (out.id) { currentId = out.id; currentHistory = out.history ?? [] }
+    } catch (error) {
+      fill(result, h('div', { class: 'ck-verdict tone-wait' }, h('b', {}, 'Заявку не удалось проверить'), h('p', {}, error.message)))
+      return null
+    }
+    const label = decisions[out.decision]
+    const rule = out.rule
+    const ruleTitle = rules.find(([code]) => code === rule)?.[1] ?? rule
+    const need = out.required
+    fill(result,
+      h('div', { class: 'ck-verdict tone-' + label.tone },
+        h('span', { class: 'ck-code' }, out.decision + ' · ' + rule),
+        h('b', {}, label.title + (out.amountKopecks ? ', ' + money(out.amountKopecks) : '')),
+        h('p', {}, ruleTitle)),
+      h('ul', { class: 'ck-conditions' }, Object.entries(conditionNames).map(([code, name]) => {
+        const ok = out.evidenceByCondition[code].length > 0
+        return h('li', { class: ok ? 'is-ok' : 'is-gap' }, h('span', { class: 'ck-mark' }, ok ? '✓' : '·'), h('span', {}, code + '. ' + name))
+      })),
+      h('p', {}, 'Независимых источников: ' + out.independentCount + ' из ' + need + '.'),
+      currentId ? h('p', { class: 'fine' }, 'Заявка ' + currentId + (currentHistory.length > 1 ? '. История решений: ' +
+        currentHistory.map(step => new Date(step.at).toLocaleDateString('ru-RU') + ' ' + (decisions[step.decision]?.short ?? step.decision)).join(' → ') : '') + '.') : '',
+      out.notice ? h('p', { class: out.notice.late ? 'ck-warn' : '' }, 'Срок письменного уведомления по п. 8.6.3.1: ' + date(out.notice.deadline, { year: true }) +
+        (out.notice.late ? '. Уведомление подано позже срока.' : '.')) : '',
+      h('h3', {}, 'Проверка документов'),
+      h('ul', { class: 'ck-docs' }, out.documents.map(doc => h('li', { class: doc.result === 'accepted' ? 'is-ok' : 'is-gap' },
+        h('b', {}, doc.id + ' · ' + doc.condition + ' · ' + (documentResults[doc.result] ?? doc.result)), doc.reason ? h('span', {}, '. ' + doc.reason) : ''))),
+      out.reasons.length ? h('div', {}, h('h3', {}, 'Основание'), h('ul', {}, out.reasons.map(reason => h('li', {}, reason)))) : '',
+      out.missing.length ? h('div', {}, h('h3', {}, 'Чего не хватает'), h('ul', {}, out.missing.map(item => h('li', {}, String(item))))) : '',
+      weather?.signal === false && out.decision === 'PAY_ADVANCE'
+        ? h('p', { class: 'ck-warn' }, 'Погода у поля не показывает засухи в окне перед датой гибели посевов. Перед выплатой сверьте дату и причину ущерба с актом обследования.') : '')
+    return { input: out.input, out }
+  }
+
+  async function loadWeather() {
+    const lat = Number(String(form.lat).replace(',', '.')), lon = Number(String(form.lon).replace(',', '.'))
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || !form.eventDate) {
+      fill(weatherBox, h('p', { class: 'ck-warn' }, 'Укажите широту, долготу центра поля и дату гибели посевов.'))
+      return
+    }
+    fill(weatherBox, h('p', { class: 'fine' }, 'Загружаем суточный архив Open-Meteo с 1991 года…'))
+    try {
+      const body = await fetchArchive(lat, lon, form.eventDate)
+      weather = analyze(body.daily, form.eventDate)
+      if (!weather) throw new Error('В архиве мало данных для сравнения с прошлыми годами')
+      const w = weather
+      fill(weatherBox,
+        h('div', { class: 'ck-verdict ' + (w.signal ? 'tone-pay' : 'tone-review') },
+          h('b', {}, w.signal ? 'Погода подтверждает засуху у поля' : 'Погода не показывает засухи у поля'),
+          h('p', {}, 'Окно ' + date(w.from) + ' – ' + date(w.to, { year: true }) + ', ' + w.days + ' дней.')),
+        h('dl', { class: 'ck-numbers' },
+          h('div', {}, h('dt', {}, 'Осадки'), h('dd', {}, number(w.rain, 1) + ' мм')),
+          h('div', {}, h('dt', {}, 'Средние осадки за ' + (w.years - 1) + ' лет'), h('dd', {}, number(w.normRain, 1) + ' мм')),
+          h('div', {}, h('dt', {}, 'Доля от средних'), h('dd', {}, w.share === null ? 'нет данных' : Math.round(w.share * 100) + ' %')),
+          h('div', {}, h('dt', {}, 'Водный баланс, осадки минус испарение'), h('dd', {}, number(w.balance, 1) + ' мм')),
+          h('div', {}, h('dt', {}, 'Место по сухости'), h('dd', {}, w.rank + ' из ' + w.years))),
+        h('p', { class: 'fine' }, h('a', { href: 'https://www.openstreetmap.org/?mlat=' + lat + '&mlon=' + lon + '#map=13/' + lat + '/' + lon, target: '_blank', rel: 'noopener' }, 'Точка поля на карте'), '. Источник: архив Open-Meteo, реанализ ERA5, точка ' + lat + ', ' + lon + '. Признак засухи: осадки не больше 70 % от средних или водный баланс среди 10 % самых сухих лет с ' + w.firstYear + ' года.'))
+    } catch (error) {
+      weather = null
+      fill(weatherBox, h('p', { class: 'ck-warn' }, 'Не удалось загрузить погоду: ' + error.message + '. Проверьте подключение к интернету и повторите.'))
+    }
+  }
+
+  async function renderSaved() {
+    let list = []
+    try { list = await client.get('/api/assessments') } catch { /* список недоступен, раздел работает без него */ }
+    fill(savedList, list.length ? list.map(item => h('li', {},
+      h('button', { type: 'button', class: 'btn btn-quiet', onclick() {
+        Object.assign(form, emptyForm, item.form); currentId = item.id; currentHistory = item.history ?? []; weather = item.weather ?? null
+        sync(); decide(); status.textContent = 'Открыта заявка ' + item.id + '. «Сохранить» запишет новую версию с пересчётом решения.'
+      } },
+        item.id + ' · ' + item.policy_id + ' · ' + item.district + ' · ' + (decisions[item.decision]?.short ?? item.decision)),
+      h('span', { class: 'fine' }, ' ' + new Date(item.saved_at).toLocaleString('ru-RU')))) : h('li', { class: 'fine' }, 'Сохранённых заявок пока нет.'))
+    savedNote.textContent = client.mode() === 'http'
+      ? 'Заявки хранятся в базе SQLite на сервере.'
+      : 'Автономный режим: заявки хранятся в этой вкладке до перезагрузки. Чтобы сохранить файл, нажмите «Скачать JSON».'
+  }
+
+  const actions = h('div', { class: 'row ck-actions' },
+    h('button', { type: 'button', class: 'btn btn-primary', onclick: decide }, 'Принять решение'),
+    h('button', { type: 'button', class: 'btn btn-quiet', onclick: loadWeather }, 'Проверить погоду у поля'),
+    h('button', { type: 'button', class: 'btn btn-quiet', async onclick() {
+      const done = await decide({ keep: true }); if (!done) return
+      await renderSaved(); status.textContent = (done.out.history?.length > 1 ? 'Заявка ' + done.out.id + ' обновлена, решение пересчитано.' : 'Заявка сохранена под номером ' + done.out.id + '.')
+    } }, 'Сохранить'),
+    h('button', { type: 'button', class: 'btn btn-quiet', async onclick() {
+      const done = await decide(); if (!done) return
+      const blob = new Blob([JSON.stringify({ ...done.input, decision: done.out, weather }, null, 2)], { type: 'application/json' })
+      const link = h('a', { href: URL.createObjectURL(blob), download: 'zayavka-' + (form.policyId || 'pole55') + '.json' })
+      document.body.append(link); link.click(); link.remove()
+    } }, 'Скачать JSON'))
+
+  const node = h('section', { class: 'ck' },
+    h('div', { class: 'card' },
+      h('div', { class: 'card-head' },
+        h('div', {}, h('h2', {}, 'Проверка заявки'),
+          h('p', { class: 'lead' }, 'Введите данные поля, полиса, акта о ЧС и обследования. Контракт примет решение по тем же 14 правилам, что и в демо. Погода у поля загружается из открытого архива Open-Meteo.')),
+        h('div', { class: 'row' },
+          h('button', { type: 'button', class: 'btn btn-quiet', onclick() { Object.assign(form, exampleForm); currentId = null; sync(); fill(result); fill(weatherBox); weather = null; status.textContent = '' } }, 'Заполнить примером'),
+          h('button', { type: 'button', class: 'btn btn-quiet', onclick() { Object.assign(form, emptyForm); currentId = null; sync(); fill(result); fill(weatherBox); weather = null; status.textContent = '' } }, 'Новая заявка'))),
+      groups, actions, status),
+    h('div', { class: 'ck-side' },
+      h('div', { class: 'card' }, h('h2', {}, 'Решение контракта'), result),
+      h('div', { class: 'card' }, h('h2', {}, 'Погода у поля'), weatherBox),
+      h('div', { class: 'card' }, h('h2', {}, 'Сохранённые заявки'), savedNote, savedList)),
+    h('div', { class: 'card ck-batch' },
+      h('h2', {}, 'Пакетная проверка'),
+      h('p', { class: 'lead' }, 'После введения режима ЧС страховщику приходят десятки заявок. Загрузите их одним файлом: CSV с разделителем «;» и строкой заголовков из ключей формы или JSON-массив форм. Контракт примет решение по каждой.'),
+      h('div', { class: 'row' },
+        h('label', { class: 'btn btn-primary ck-file' }, 'Загрузить файл', batchFile),
+        h('button', { type: 'button', class: 'btn btn-quiet', onclick() {
+          const keys = Object.keys(emptyForm)
+          const other = { ...exampleForm, policyId: 'DEMO-55-002', fieldId: 'DEMO-FIELD-02', end: '2026-06-30' }
+          const third = { ...exampleForm, policyId: 'DEMO-55-003', fieldId: 'DEMO-FIELD-03', surveyState: 'none', surveyDate: '' }
+          download('pole55-shablon-zayavok.csv', csv([keys, ...[exampleForm, other, third].map(row => keys.map(key => booleans.includes(key) ? (row[key] ? 'да' : 'нет') : row[key]))]), 'text/csv')
+        } }, 'Скачать шаблон CSV')),
+      batchOut))
+
+  sync()
+  async function show() {
+    renderSaved()
+    if (registry.length) return
+    try { registry = await client.get('/api/registry/emergency'); renderRegistry() } catch { /* реестр недоступен, акт вводится вручную */ }
+  }
+  inputs.region.addEventListener('change', renderRegistry)
+  return { node, show }
+}
+
+return { checkView }
+})()
 __modules["pole55/app.js"] = (() => {
 const { h } = __modules["pole55/dom.js"]
 const { DATA } = __modules["pole55/data.js"]
@@ -6000,6 +6634,7 @@ const { createClient } = __modules["pole55/client.js"]
 const { serviceView } = __modules["pole55/service-view.js"]
 const { dataView } = __modules["pole55/data-view.js"]
 const { rulesView } = __modules["pole55/rules-view.js"]
+const { checkView } = __modules["pole55/check-view.js"]
 const root = document.getElementById('app')
 const tabs = [...document.querySelectorAll('[data-view]')]
 const views = {}
@@ -6034,6 +6669,7 @@ views.extras = extrasView(DATA)
 views.data = dataView(DATA, client)
 views.service = serviceView(DATA, client)
 views.rules = rulesView(DATA, client)
+views.check = checkView(client)
 root.replaceChildren(...tabs.map(tab => views[tab.dataset.view].node))
 
 for (const tab of tabs) tab.addEventListener('click', () => go(tab.dataset.view))

@@ -11,6 +11,7 @@ import { schema } from '../service/schema.js'
 import { sha256 } from '../service/sha256.js'
 import { parsePower, seasonSummary, crossCheck } from '../service/weather.js'
 import { handle, routes } from '../service/api.js'
+import { exampleForm } from '../pole55/check-form.js'
 import { nsaRules } from '../service/nsa.js'
 import { sources, traceability } from '../service/connectors.js'
 import { products } from '../service/products.js'
@@ -222,11 +223,13 @@ test('Каждый описанный маршрут сервиса отвеча
   assert.equal(created.status, 201)
   const id = created.body.claim.id
   for (const step of ['acts', 'policy', 'monitoring']) handle(service, 'POST', '/api/claims/' + id + '/steps/' + step)
+  const assessment = handle(service, 'POST', '/api/assessments', { form: exampleForm }).body.id
   for (const [method, route] of routes) {
     if (route === '/api/reset') continue
-    const path = route.replace(':id', id).replace(':step', 'survey').replace(':year', '2026')
+    const path = route.startsWith('/api/assessments/:id') ? '/api/assessments/' + assessment
+      : route.replace(':id', id).replace(':step', 'survey').replace(':year', '2026')
     const body = route.endsWith('/spend') ? { sellerId: 'DEMO-SELLER-03', category: 'Топливо', amountKopecks: 100 }
-      : route.endsWith(':step') ? { finding: 'damage' } : {}
+      : route.endsWith(':step') ? { finding: 'damage' } : route.startsWith('/api/assessments') ? { form: exampleForm } : {}
     const result = handle(service, method, path, body)
     assert.ok(result.status < 300, method + ' ' + route + ' → ' + result.status + ' ' + JSON.stringify(result.body).slice(0, 120))
   }
