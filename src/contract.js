@@ -95,13 +95,18 @@ export function evaluate(input, ref = reference) {
     checks.find(check => check.result === 'outside_period')
   if (outside) {
     if (evidenceByCondition.U1.length) {
-      return decide('MANUAL_REVIEW', 'ACT_CONFLICT', ['Акты расходятся по зоне или сроку действия ЧС'])
+      return decide('MANUAL_REVIEW', 'ACT_CONFLICT', ['В актах указаны разные границы зоны ЧС или сроки её действия'])
     }
     return decide('NO_PAY', outside.result === 'outside_zone' ? 'ZONE' : 'PERIOD', [outside.reason])
   }
-  // Наблюдение гидрометслужбы по району за сезон события. Название риска сверяется по корню слова.
-  const hazard = ref.hazards.find(entry => same(entry.region, policy.region) && same(entry.district, policy.district) &&
-    norm(event.risk).includes(entry.riskIncludes ?? norm(entry.risk)) && entry.from.slice(0, 4) === event.date.slice(0, 4))
+  // В одном распоряжении для разных районов могут быть указаны разные явления.
+  const local = ref.hazards.filter(entry => same(entry.region, policy.region) && same(entry.district, policy.district) &&
+    entry.from.slice(0, 4) === event.date.slice(0, 4))
+  const hazard = local.find(entry => [entry.risk, ...(entry.aliases ?? [])].some(name => same(name, event.risk)))
+  if (local.length && !hazard && evidenceByCondition.U1.length) {
+    return decide('MANUAL_REVIEW', 'HAZARD', ['В заявке указан риск «' + event.risk + '». В сводке УГМС по району указано «' +
+      local.map(entry => entry.risk).join('», «') + '». Страховщик должен сверить причину ущерба с актом комиссии'])
+  }
   // Для остальных районов ориентиром служит начало явлений по преамбуле принятого акта.
   const act = checks.find(check => check.act?.phenomenaFrom)?.act
   if (!hazard && act && policy.issuedAt >= act.phenomenaFrom) {
@@ -149,7 +154,7 @@ export function evaluate(input, ref = reference) {
       [needed === 2 ? 'Нужны два первоисточника от разных организаций с разными методами проверки'
         : 'Нужно независимых первоисточников: ' + needed + '. Сейчас ' + independentCount], ['independentSources'])
   }
-  // П. 8.6.3.1 правил НСА. Опоздание с письменным уведомлением не ведёт к отказу, заявку разбирает человек.
+  // П. 8.6.3.1 правил НСА. Опоздание с письменным уведомлением не ведёт к отказу, причину задержки проверяет страховщик.
   if (event.knownAt !== undefined && event.reportedAt !== undefined) {
     const deadline = addWorkingDays(event.knownAt, ref.noticeWorkingDays ?? 3)
     if (event.reportedAt > deadline) {

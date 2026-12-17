@@ -285,3 +285,19 @@
   .rl-routes td::before { content: none; }
   .rl-routes td:nth-child(n + 3) { grid-column: 1 / -1; }
 }
+
+/* Сравнение осадков на дату события и за неделю до неё */
+.rain-pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.rain-pick input { color: var(--ink); background: var(--surface); border: 1px solid var(--stroke); padding: 8px 12px; border-radius: 10px; font: inherit; }
+.rain-events { display: grid; gap: 6px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.rain-events .btn { display: grid; white-space: normal; gap: 4px; padding: 10px 6px; font-size: 15px; }
+.rain-events small { font-size: 12px; font-weight: 450; }
+.rain-events [aria-pressed=true] { background: var(--forest); color: white; }
+.rain-events [aria-pressed=true] small { color: var(--lime); }
+.rain-output { display: grid; gap: 12px; min-width: 0; }
+.rain-fact { background: #e8f3f8; color: #194c6a; padding: 12px 16px; border-radius: 12px; }
+.rain-fact p { margin-top: 4px; font-size: 14px; }
+.rain-wet { color: #136ba1; }
+.rain-days { font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { .rain-events { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 550px) { .rain-events { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

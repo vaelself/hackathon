@@ -13,18 +13,18 @@
 | `POST /api/claims` | `policyId`, `eventDate`, `knownAt`, `reportedAt`. Все поля необязательны, по умолчанию берутся учебный полис и событие 10.07.2026 | 201, досье заявки |
 | `GET /api/claims` | | Список заявок |
 | `GET /api/claims/:id` | | Досье: шаги с галочками, документы, решения контракта, переводы |
-| `POST /api/claims/:id/steps/:step` | Для `survey`: `finding` со значением `damage` или `no_damage` и `date` | Досье после шага. Шаги идут по порядку: `acts`, `policy`, `monitoring`, `survey` |
+| `POST /api/claims/:id/steps/:step` | Для `survey`: `finding` со значением `damage` или `no_damage` и датами `date` и `damageDate` | Досье после шага. Шаги идут по порядку: `acts`, `policy`, `monitoring`, `survey` |
 | `GET /api/claims/:id/package` | | Пакет в формате контракта: `policy`, `event`, `evidence[]` |
 | `GET /api/claims/:id/trace` | | След заявки через связанные таблицы: полис, поле, документы с источниками, решение, переводы и оплаченные партии |
-| `POST /api/claims/:id/spend` | `sellerId`, `category`, `amountKopecks`, `batchId` | `ok: true` и перевод либо `ok: false` и причина отказа |
+| `POST /api/claims/:id/spend` | `sellerId`, `category`, `amountKopecks`, `batchId`, необязательная дата `at` | `ok: true` и перевод либо `ok: false` и причина отказа |
 
 ```bash
-curl -X POST http://127.0.0.1:5525/api/claims -d '{}'
-curl -X POST http://127.0.0.1:5525/api/claims/CL-0001/steps/acts
-curl -X POST http://127.0.0.1:5525/api/claims/CL-0001/steps/policy
-curl -X POST http://127.0.0.1:5525/api/claims/CL-0001/steps/monitoring
-curl -X POST http://127.0.0.1:5525/api/claims/CL-0001/steps/survey -d '{"finding":"damage"}'
-curl -X POST http://127.0.0.1:5525/api/claims/CL-0001/spend \
+curl -H 'Content-Type: application/json' -X POST http://127.0.0.1:5525/api/claims -d '{}'
+curl -H 'Content-Type: application/json' -X POST http://127.0.0.1:5525/api/claims/CL-0001/steps/acts
+curl -H 'Content-Type: application/json' -X POST http://127.0.0.1:5525/api/claims/CL-0001/steps/policy
+curl -H 'Content-Type: application/json' -X POST http://127.0.0.1:5525/api/claims/CL-0001/steps/monitoring
+curl -H 'Content-Type: application/json' -X POST http://127.0.0.1:5525/api/claims/CL-0001/steps/survey -d '{"finding":"damage"}'
+curl -H 'Content-Type: application/json' -X POST http://127.0.0.1:5525/api/claims/CL-0001/spend \
   -d '{"sellerId":"DEMO-SELLER-01","category":"Семена","amountKopecks":18000000,"batchId":"SEED-2026-000184"}'
 curl http://127.0.0.1:5525/api/report/state
 ```
@@ -67,6 +67,12 @@ curl http://127.0.0.1:5525/api/report/state
 | `GET /api/ledger` | Переводы и результат сверки цепочки хэшей |
 | `GET /api/traceability` | Продавцы и партии |
 | `GET /api/report/state` | Субсидия, аванс, покупки по категориям с партиями, остаток, отказы |
+
+## Осадки и даты
+
+`GET /api/monitoring/2026?date=2026-08-04` возвращает обзор сезона и блок `rainAtDate`. Доступен период с 1 мая по 30 сентября 2026 года. По умолчанию используется учебная дата ущерба 10 июля. Каждая строка содержит осадки в миллиметрах за сутки (`mm`), за семь дней с этой датой включительно (`weekMm`) и за тот же день прошлого года (`previousMm`). Пропуск обозначается `null`. Недельная сумма возвращается только при семи измерениях. В `wet` входят только станции с осадками больше нуля, в `reporting` все станции с наблюдением за сутки. Сеточные оценки в эти два счётчика не входят.
+
+Заявление принимается за сезон 2026 года. Дата гибели не может быть позже даты акта обследования. Покупка до даты перечисления аванса возвращает 400, баланс и журнал переводов остаются прежними. Для каждого оплаченного товара `GET /api/report/state` содержит `claimId` и `transfer`. Состав документов и осадки по этой заявке доступны в `GET /api/claims/:id/trace`.
 
 ## Служебные
 

@@ -43,6 +43,7 @@ export function createClient() {
   // Если сервер не принимает изменения от этой вкладки, страница работает в своей песочнице и общую базу не трогает.
   function init() {
     ready ??= (async () => {
+      if (location.hostname.endsWith('.github.io')) return mode
       if (location.protocol === 'http:' || location.protocol === 'https:') {
         try {
           const response = await fetch('api/health', { cache: 'no-store', headers: key ? { 'x-pole55-key': key } : {} })

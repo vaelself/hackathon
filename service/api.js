@@ -44,7 +44,10 @@ export function handle(service, method, path, body = {}) {
     if (is('GET', 'api', 'products')) return ok(service.products())
     if (is('GET', 'api', 'schema')) return ok(service.schema())
     if (is('GET', 'api', 'registry', 'acts')) return ok(service.emergencyActs())
-    if (is('GET', 'api', 'monitoring', ':year')) return ok(service.monitoring(year(parts[2])))
+    if (is('GET', 'api', 'monitoring', ':year')) {
+      const date = new URLSearchParams(path.split('?')[1]).get('date')
+      return ok(service.monitoring(year(parts[2]), date ?? undefined))
+    }
     if (is('GET', 'api', 'vegetation')) return ok(service.vegetation())
     if (is('GET', 'api', 'neighbours')) return ok(service.neighbours())
     if (is('GET', 'api', 'hazards')) return ok(service.hazards())

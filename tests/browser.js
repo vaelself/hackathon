@@ -49,7 +49,7 @@ async function visit(t, width = 1366) {
     await page.close()
     assert.deepEqual(errors, [])
   })
-  await page.goto(url, { timeout: 30000 })
+  await page.goto(url + '#claim', { timeout: 30000 })
   await page.locator('#decision').waitFor()
   return page
 }
@@ -299,4 +299,104 @@ test('Ловушки · перетаскивание, повреждённый J
   await page.locator('#uploaded-result h3').waitFor()
   assert.match(await displayed(page, '#uploaded-result'), /INPUT.*Проверьте поля/)
   assert.equal(await page.locator('#export-table').isVisible(), false)
+})
+
+async function openService(t, address, width = 1366) {
+  const page = await context.newPage()
+  await page.setViewportSize({ width, height: 820 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('response', response => {
+    if (response.status() >= 400) errors.push(response.status() + ' ' + response.url())
+  })
+  page.setDefaultTimeout(8000)
+  t.after(async () => {
+    await page.close()
+    assert.deepEqual(errors, [])
+  })
+  await page.goto(address, { timeout: 30000, waitUntil: 'commit' })
+  await page.locator('html[data-ready="true"]').waitFor({ state: 'attached', timeout: 30000 })
+  assert.equal(await page.locator('[data-view]').count(), 7)
+  return page
+}
+
+const tab = (page, name) => page.locator('[data-view="' + name + '"]').click()
+
+test('Главная страница · семь разделов, даты наблюдений, пять решений и обе ловушки', async t => {
+  const page = await openService(t, url)
+  assert.match(await displayed(page, '.event h1'), /Оконешниковский/)
+  await tab(page, 'data')
+  await page.locator('.rain-days').waitFor()
+  assert.match(await displayed(page, '.rain-fact'), /10 июля.*1 из 6/)
+  await page.locator('.rain-events button').filter({ hasText: 'Режим ЧС' }).click()
+  await page.locator('.rain-fact').filter({ hasText: '4 августа' }).waitFor()
+  assert.match(await displayed(page, '.rain-fact'), /4 из 4/)
+  assert.equal(await page.locator('.rain-days tbody tr').count(), 9)
+  assert.match(await displayed(page, '.rain-days'), /Нет данных/)
+  await tab(page, 'claim')
+  for (const [id, target] of Object.entries(targets)) {
+    await page.keyboard.press(id[1])
+    await page.getByRole('button', { name: 'Проверить заявку', exact: true }).click()
+    await page.locator('.claim .wallet-credit').waitFor()
+    assert.match(await displayed(page, '.claim .verdict-code'), new RegExp(target.decision + '.*' + rules[Number(id) - 1]))
+    assert.equal(await displayed(page, '.claim .wallet-credit'), target.amountKopecks ? '600 000 ₽' : '0 ₽')
+  }
+  await tab(page, 'traps')
+  await page.locator('.trap-own .btn-primary').click()
+  assert.match(await displayed(page, '.two-rows tbody'), /NO_PAY.*PERIOD.*0 ₽.*NO_PAY.*COVERAGE.*0 ₽/)
+  await tab(page, 'rules')
+  await page.locator('.rl-table').first().waitFor()
+  await tab(page, 'extras')
+  await page.locator('.extras').waitFor()
+  await tab(page, 'service')
+  await page.locator('.svc-score-text').waitFor()
+})
+
+async function checkAdvance(page) {
+  await tab(page, 'service')
+  for (const [step, count] of Object.entries({ notice: 0, acts: 1, policy: 2, monitoring: 2, survey: 3 })) {
+    const selector = '[data-step="' + step + '"]'
+    await page.locator(selector + ' [data-focus="action"]').click()
+    await page.locator(selector + '.is-done').waitFor()
+    assert.equal(await displayed(page, '.svc-score-text strong'), count + ' из 3')
+    assert.equal(await page.locator('.svc-outcome.is-paid:visible').count(), Number(count === 3))
+  }
+  assert.match(await displayed(page, '.svc-outcome'), /PAY_ADVANCE.*600 000 ₽/)
+  await page.locator('[data-focus="buy-0"]').click()
+  await page.locator('.svc-purchases').waitFor()
+  await page.locator('[data-focus="buy-3"]').click()
+  await page.locator('.svc-refusals').waitFor()
+  assert.match(await displayed(page, '.svc-kpis'), /48 000 ₽.*600 000 ₽.*180 000 ₽.*420 000 ₽/)
+  assert.match(await displayed(page, '.svc-trace'), /DEMO-55-001.*DEMO-FIELD-01.*CL-0001.*SEED-2026-000184/)
+  const report = await getDownload(page, '.svc-report-card button')
+  assert.equal(report.simulated, true)
+  assert.equal(report.trace.transfers[1].batch.id, 'SEED-2026-000184')
+  assert.equal(report.stateReport.purchases[0].transfer, report.trace.transfers[1].id)
+  assert.equal(report.stateReport.refusals.length, 1)
+  assert.equal(report.stateReport.remainderKopecks, 42000000)
+  assert.equal(report.stateReport.chain.ok, true)
+}
+
+test('Автономный файл · выплата, покупка с партией, отказ и выгрузка на узком экране', async t => {
+  const page = await openService(t, new URL('../pole55.html', import.meta.url).href, 390)
+  await tab(page, 'data')
+  await page.locator('.rain-days').waitFor()
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+  await checkAdvance(page)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+})
+
+test('HTTP · отчёт с сайта совпадает с записями SQLite после перезагрузки', async t => {
+  const { start } = await import('../server/index.js')
+  const local = await start({ port: 0, db: ':memory:' })
+  if (!local.server.listening) await once(local.server, 'listening')
+  t.after(() => local.server.close())
+  const page = await openService(t, 'http://127.0.0.1:' + local.server.address().port + '/')
+  await checkAdvance(page)
+  assert.equal(local.service.stateReport().remainderKopecks, 42000000)
+  await page.reload()
+  await page.locator('.svc-purchases').waitFor()
+  assert.match(await displayed(page, '.svc-kpis'), /420 000 ₽/)
+  assert.match(await displayed(page, '.svc-mode'), /HTTP/)
 })

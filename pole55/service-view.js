@@ -21,7 +21,8 @@ const stepResults = {
   ok: { tone: 'pay', icon: 'check', label: null, said: 'выполнен' },
   signal: { tone: 'pay', icon: 'check', label: 'признаки засухи есть', said: 'выполнен, признаки засухи есть' },
   late: { tone: 'no', icon: 'alert', label: 'срок пропущен', said: 'выполнен, срок уведомления пропущен' },
-  mixed: { tone: 'wait', icon: 'differ', label: 'данные не совпадают', said: 'выполнен, данные источников не совпадают' },
+  mixed: { tone: 'wait', icon: 'differ', label: 'нет акта по полю', said: 'выполнен, ожидается акт по полю' },
+  unverified: { tone: 'wait', icon: 'dash', label: 'снимок нескольких полей', said: 'выполнен, ожидается акт по полю' },
   no_signal: { tone: 'mute', icon: 'dash', label: 'признаков засухи нет', said: 'выполнен, признаков засухи нет' },
   no_damage: { tone: 'review', icon: 'cross', label: 'ущерб не найден', said: 'выполнен, ущерб не найден' },
 }
@@ -70,7 +71,7 @@ const lower = text => text.charAt(0).toLowerCase() + text.slice(1)
 
 export function serviceView(DATA, client) {
   const state = {
-    ready: false, busy: false, sources: new Map(), product: null, productTitle: null,
+    ready: false, busy: false, sources: new Map(), product: null,
     dossier: null, wallets: [], ledger: null, report: null, sellers: [], batches: [],
     late: false, attempts: [], error: null, moneyError: null,
     fresh: null, freshAttempt: false, verified: false, seenSeq: null,
@@ -102,10 +103,11 @@ export function serviceView(DATA, client) {
   const required = () => state.dossier?.requiredSources ?? state.product?.minIndependentSources ?? 0
   const claimPath = () => '/api/claims/' + encodeURIComponent(state.dossier.claim.id)
 
-  async function moneyData() {
-    const [wallets, ledger, report, trace] = await Promise.all([client.get('/api/wallets'), client.get('/api/ledger'),
-      client.get('/api/report/state'), client.get('/api/traceability')])
-    return { wallets, ledger, report, sellers: trace.sellers, batches: trace.batches }
+  async function moneyData(dossier = state.dossier) {
+    const [wallets, ledger, report, registry, trace] = await Promise.all([client.get('/api/wallets'), client.get('/api/ledger'),
+      client.get('/api/report/state'), client.get('/api/traceability'),
+      dossier ? client.get('/api/claims/' + encodeURIComponent(dossier.claim.id) + '/trace') : null])
+    return { wallets, ledger, report, sellers: registry.sellers, batches: registry.batches, trace }
   }
 
   async function load() {
@@ -116,11 +118,10 @@ export function serviceView(DATA, client) {
         const [sources, products] = await Promise.all([client.get('/api/sources'), client.get('/api/products')])
         state.sources = new Map(sources.map(source => [source.id, source]))
         state.product = products.find(item => item.id === 'advance') ?? null
-        state.productTitle = state.product?.title ?? null
       }
       const claims = await client.get('/api/claims')
       const dossier = claims.length ? await client.get('/api/claims/' + encodeURIComponent(claims.at(-1).id)) : null
-      const fresh = await moneyData()
+      const fresh = await moneyData(dossier)
       if (turn !== loads || state.busy) return
       // Если заявку сменили или сбросили в другом окне, попытки покупок прежней заявки не показываются.
       if (dossier?.claim.id !== state.dossier?.claim.id) state.attempts = []
@@ -216,7 +217,7 @@ export function serviceView(DATA, client) {
     if (state.busy) return
     state.moneyError = null
     try {
-      state.ledger = await client.get('/api/ledger')
+      Object.assign(state, await moneyData())
       state.verified = true
     } catch (error) {
       state.moneyError = error.message
@@ -234,14 +235,13 @@ export function serviceView(DATA, client) {
 
   function renderHead() {
     const count = required()
-    const name = state.productTitle ? 'Продукт «' + lower(state.productTitle) + '»' : 'Продукт'
-    lead.textContent = name + ' платит, когда условия подтвердили ' + count + ' ' + sourcesWord(count) +
-      '. Полис, хозяйство, продавцы и партии учебные, акты и наблюдения настоящие.'
+    lead.textContent = 'Для аванса нужны ' + count + ' ' + sourcesWord(count) +
+      '. УГМС и областные распоряжения дают сведения о засухе. Полис, акт осмотра и платежи учебные.'
     const http = client.mode() === 'http'
     modeTag.textContent = http ? 'Сервер по HTTP' : 'Встроенный сервис'
     modeTag.title = http
       ? 'Запросы идут на сервер проекта, состояние хранится на нём'
-      : 'Сервер не запущен, поэтому те же маршруты работают внутри страницы'
+      : 'Заявки и покупки хранятся в памяти этой вкладки'
     modeTag.classList.toggle('is-http', http)
   }
 
@@ -275,7 +275,7 @@ export function serviceView(DATA, client) {
       h('b', {}, meta.title),
       h('span', {}, ruleLabel(decision.rule)),
       decision.missing?.length
-        ? h('span', { class: 'svc-missing' }, 'Не хватает: ' + decision.missing.map(key => lower(conditions[key]?.name ?? key)).join(', '))
+        ? h('span', { class: 'svc-missing' }, 'Осталось проверить ' + decision.missing.map(key => lower(conditions[key]?.name ?? key)).join(', '))
         : null,
       meter(decision.independent_count, before, fresh))
   }
@@ -306,12 +306,12 @@ export function serviceView(DATA, client) {
     const fresh = state.fresh === step.id
     const result = check ? stepResults[check.result] ?? { tone: 'mute', icon: 'dash', label: String(check.result), said: 'выполнен' } : null
     const decision = dossier?.decisions.filter(entry => entry.after_step === step.id).at(-1)
-    // Число источников, насчитанное контрактом до этого шага. Новые деления счётчика появляются с анимацией.
+    // Выделяем только те подтверждения, которые добавились на этом шаге.
     const earlier = list.slice(0, index).map(item => item.id)
     const before = dossier?.decisions.filter(entry => earlier.includes(entry.after_step)).at(-1)?.independent_count ?? 0
     let side = null
     if (decision) side = decisionBox(decision, before, fresh)
-    else if (check) side = h('p', { class: 'svc-side-note' }, 'Контракт запустится, когда придут первые документы')
+    else if (check) side = h('p', { class: 'svc-side-note' }, 'Заявление зарегистрировано. Срок уведомления проверен')
     else if (current) side = stepActions(step)
     return h('li', { class: 'svc-step' + (check ? ' is-done tone-' + result.tone : current ? ' is-current' : '') + (fresh ? ' is-fresh' : ''),
       'data-step': step.id },
@@ -339,7 +339,7 @@ export function serviceView(DATA, client) {
     const meta = last ? decisionMeta(last.decision) : null
     const end = paid ? { tone: 'pay', text: 'Аванс переведён' }
       : finished && meta ? { tone: meta.tone, text: meta.title + ', аванса нет' }
-        : { tone: null, text: 'Аванс ждёт' }
+        : { tone: null, text: 'Аванс не перечислен' }
     return h('div', { class: 'svc-score' },
       h('p', { class: 'svc-score-text' }, h('strong', {}, count + ' из ' + total), ' ', plural(total, ['независимого источника', 'независимых источников', 'независимых источников'])),
       h('span', { class: 'svc-score-ticks', 'aria-hidden': 'true' }, Array.from({ length: total }, (_, index) =>
@@ -370,7 +370,7 @@ export function serviceView(DATA, client) {
       h('header', { class: 'svc-path-head' },
         h('div', {},
           h('h2', {}, 'Путь заявки'),
-          h('p', { class: 'svc-passport' }, state.dossier ? passport() : 'Заявки ещё нет. Каждый шаг запрашивает свои источники и ставит одну отметку.')),
+          h('p', { class: 'svc-passport' }, state.dossier ? passport() : 'Начните с заявления фермера. Затем проверьте режим ЧС, полис и акт комиссии.')),
         score()),
       state.error ? h('p', { class: 'svc-error', role: 'alert' }, state.error) : null,
       h('ol', { class: 'svc-steps' }, list.map(stepRow)))
@@ -518,7 +518,7 @@ export function serviceView(DATA, client) {
       icon(chain.ok ? 'check' : 'alert'),
       chain.ok
         ? 'Цепочка из ' + chain.checked + ' ' + records + ' сходится'
-        : 'Цепочка нарушена на записи ' + chain.brokenAt + '. До неё сошлось записей: ' + chain.checked,
+        : 'Сверка не пройдена. ' + chain.problem,
       state.verified ? h('span', { class: 'svc-chain-when' }, 'проверено сейчас') : null)
   }
 
@@ -548,6 +548,13 @@ export function serviceView(DATA, client) {
           h('tbody', {}, rows))))
   }
 
+  function exportReport() {
+    const payload = { simulated: true, trace: state.trace, stateReport: state.report }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }))
+    h('a', { href: url, download: 'pole55-' + state.trace.claim.id + '.json' }).click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
   function reportCard() {
     const { report } = state
     const total = report.advanceKopecks
@@ -563,8 +570,12 @@ export function serviceView(DATA, client) {
     for (const refusal of report.refusals) reasons.set(refusal.reason, (reasons.get(refusal.reason) ?? 0) + 1)
     const count = report.refusals.length
     return h('section', { class: 'card svc-report-card' },
-      h('h2', {}, 'Отчёт для государства'),
-      h('p', { class: 'lead' }, 'Бюджет оплатил часть премии, поэтому отчёт показывает расходы аванса по категориям, продавцам и партиям.'),
+      h('header', { class: 'card-head' }, h('h2', {}, 'Отчёт для государства'),
+        h('button', { type: 'button', class: 'btn btn-quiet', onclick: exportReport }, 'Скачать отчёт JSON')),
+      h('p', { class: 'svc-trace' }, ['Полис ' + state.trace.policy.id, 'Поле ' + state.trace.field.id,
+        'Заявка ' + state.trace.claim.id, 'Решение ' + state.trace.decision.id, ...state.trace.transfers.map(t =>
+          t.id + ' · ' + (t.category ?? 'Аванс') + (t.batch ? ' · ' + t.batch.id : ''))].map(item => h('span', {}, item))),
+      h('p', { class: 'lead' }, 'Бюджет субсидировал страховую премию. Страховщик перечислил аванс на восстановление производства.'),
       h('dl', { class: 'svc-kpis' },
         h('div', {}, h('dt', {}, 'Субсидия на премию'), h('dd', {}, money(report.subsidyKopecks))),
         h('div', {}, h('dt', {}, 'Аванс на целевой кошелёк'), h('dd', {}, money(report.advanceKopecks))),
@@ -589,14 +600,14 @@ export function serviceView(DATA, client) {
                 h('thead', {}, h('tr', {}, ['Дата', 'Категория и продавец', 'Сумма', 'Партия', 'Система прослеживаемости'].map((name, index) =>
                   h('th', { class: index === 2 ? 'num' : null }, name)))),
                 h('tbody', {}, report.purchases.map(row => h('tr', {},
-                  h('td', { class: 'svc-nowrap' }, day(row.at)),
+                  h('td', { class: 'svc-nowrap' }, day(row.at), h('small', {}, row.claimId + ' · ' + row.transfer)),
                   h('td', {}, row.category, h('small', {}, row.seller ?? '')),
                   h('td', { class: 'num' }, money(row.amountKopecks)),
                   h('td', {}, row.batch ? [h('span', { class: 'mono' }, row.batch.id), h('small', {}, row.batch.product)] : '—'),
                   h('td', {}, row.system ? systemOf(row.system) : 'партия не требуется'))))))
             : h('p', { class: 'fine' }, 'Покупок пока нет.'))),
       h('p', { class: 'fine svc-honest' }, (report.chain.ok ? 'Цепочка переводов сходится. ' : 'Цепочка переводов нарушена. ') +
-        'Платформа цифрового рубля и ФГИС здесь представлены учебной моделью в формате настоящих систем, подключения к ним нет.'))
+        'Отчёт остаётся в демо. Банк России и ведомства его не получают.'))
   }
 
   function renderMoney() {
@@ -609,13 +620,13 @@ export function serviceView(DATA, client) {
     moneyBox.className = 'svc-money ' + (active ? 'is-active' : 'is-idle')
     fill(moneyBox,
       h('header', { class: 'svc-money-head' },
-        h('h2', {}, 'Цифровой рубль'),
+        h('h2', {}, 'Цифровой рубль · учебные операции'),
         h('p', { class: 'lead' }, active
           ? 'Аванс лежит на целевом кошельке. Потратить его можно только на восстановление производства, и каждая покупка попадает в журнал и в отчёт.'
           : finished
-            ? 'Аванса нет, поэтому целевой кошелёк пуст и покупать не на что. Покупки, журнал и отчёт откроются после выплаты.'
+            ? 'По этой заявке аванс не перечислен. Покупки за его счёт недоступны.'
             : 'Целевой кошелёк пока пуст. Покупки, журнал и отчёт откроются, когда контракт переведёт аванс.'),
-        h('p', { class: 'fine' }, 'Платформа цифрового рубля и ФГИС здесь представлены учебной моделью в формате настоящих систем. Подключения к ним нет.')),
+        h('p', { class: 'fine' }, 'Учебный кошелёк. Переводы и проверка партий выполняются без подключения к платформе Банка России и ФГИС.')),
       flowCard(active),
       active ? [spendCard(), ledgerCard(), reportCard()] : null)
   }

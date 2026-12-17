@@ -113,7 +113,7 @@ contract Pole55 {
     struct Hazard {
         bytes32 region;
         bytes32 district;
-        string risk; // корень названия риска
+        string risk; // нормализованное название риска или его вариант из справочника
         uint32 from;
     }
 
@@ -362,7 +362,7 @@ contract Pole55 {
             if (result.accepted[0] != 0) return _decide(result, Decision.MANUAL_REVIEW, Rule.ACT_CONFLICT, 0);
             return _decide(result, Decision.NO_PAY, flags.zone ? Rule.ZONE : Rule.PERIOD, 0);
         }
-        if (_hazard(flags, policy, incident)) return _decide(result, Decision.MANUAL_REVIEW, Rule.HAZARD, 0);
+        if (_hazard(flags, policy, incident, result.accepted[0] > 0)) return _decide(result, Decision.MANUAL_REVIEW, Rule.HAZARD, 0);
         // Сначала вся территория района, затем посевная площадь района или региона.
         uint64 limit = districtAreaM2[policy.district];
         if (limit != 0 && policy.areaM2 > limit) return _decide(result, Decision.MANUAL_REVIEW, Rule.AREA, 0);
@@ -390,16 +390,18 @@ contract Pole55 {
         _decide(result, Decision.PAY_ADVANCE, Rule.ALL_CONFIRMED, policy.sumKopecks);
     }
 
-    // Наблюдение по району за сезон события. Риск сверяется по корню слова.
-    // Для района без записи ориентиром служит начало явлений по преамбуле принятого акта.
-    function _hazard(Flags memory flags, Policy memory policy, Event memory incident) private view returns (bool) {
+    // Отдельные записи справочника задают допустимые варианты названия явления.
+    function _hazard(Flags memory flags, Policy memory policy, Event memory incident, bool hasAct) private view returns (bool) {
         Hazard[] memory list = hazards;
+        bool local;
         for (uint256 i = 0; i < list.length; i++) {
             if (list[i].region != policy.region || list[i].district != policy.district ||
-                list[i].from / 10000 != incident.date / 10000 ||
-                _find(bytes(incident.risk), bytes(list[i].risk), 0) == NOWHERE) continue;
+                list[i].from / 10000 != incident.date / 10000) continue;
+            local = true;
+            if (keccak256(bytes(incident.risk)) != keccak256(bytes(list[i].risk))) continue;
             return policy.issuedAt > list[i].from || incident.date < list[i].from;
         }
+        if (local && hasAct) return true;
         return flags.phenomenaFrom != 0 && policy.issuedAt >= flags.phenomenaFrom;
     }
 

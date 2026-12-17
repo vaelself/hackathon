@@ -1,6 +1,4 @@
-// Дистанционный мониторинг сезона по семи источникам с общим выводом. Данные о погоде и почве показывают,
-// была ли засуха, данные о растительности показывают, видна ли гибель посевов.
-// Акт обследования они не заменяют. По мониторингу определяют, насколько срочно нужен выезд.
+// Сводка за весь сезон. Признаки засухи и состояние растительности оцениваются отдельно.
 import { crossCheck } from './weather.js'
 import { hazardsOf } from './hazards.js'
 import { rainCheck, soilCheck } from './rain.js'
@@ -63,7 +61,7 @@ export function monitor(datasets, year) {
         { severe: 'засуха сильная', moderate: 'засуха умеренная', none: 'засухи нет' }[rain.spei.level] },
     { source: 'stations', label: 'Осадки июня, ' + rain.sources.length + ' рядов', says: rain.verdict === 'dry' ? 'yes' : rain.verdict === 'not_dry' ? 'no' : 'partly',
       text: 'Осадки июня ниже 70 % нормы в ' + rain.dryJune + ' из ' + rain.judged + ' рядов с нормой' +
-        (dryNames.length ? ' (' + dryNames.join(', ') + ')' : '') + '. В июле дефицита нет ни в одном ряду' },
+        (dryNames.length ? ' (' + dryNames.join(', ') + ')' : '') + '. В июле ниже порога ' + rain.dryJuly + ' из ' + rain.judgedJuly + ' рядов с нормой' },
     { source: 'weather', says: weather.verdict === 'confirms' ? 'yes' : weather.verdict === 'contradicts' ? 'no' : 'partly',
       text: 'По MERRA-2 ' + (weather.signals.heat ? 'жара рекордная' : 'жара обычная') + ', ' +
         (weather.signals.rainDeficit ? 'осадков за июнь и июль мало' : 'в сумме за июнь и июль дефицита осадков нет') },

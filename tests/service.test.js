@@ -106,6 +106,8 @@ test('Заявка проходит пять шагов, четыре галоч
     ['NOT_ENOUGH_DATA', 'EVIDENCE_MISSING', 2], ['PAY_ADVANCE', 'ALL_CONFIRMED', 3]])
   const dossier = service.dossier(id)
   assert.equal(dossier.requiredSources, 3)
+  assert.deepEqual(dossier.decisions.map(d => d.at), ['2026-08-05', '2026-08-05', '2026-08-06', '2026-08-12'])
+  assert.equal(dossier.documents.find(d => d.condition === 'U2').doc_date, '2026-04-28')
   assert.equal(dossier.nextStep, null)
   assert.equal(dossier.claim.status, 'ADVANCE_PAID')
   assert.equal(dossier.transfers.length, 1)
@@ -113,14 +115,14 @@ test('Заявка проходит пять шагов, четыре галоч
   assert.equal(service.store.get('wallets', 'W-FARM-TARGET').balance_kopecks, 60000000)
   assert.equal(service.store.get('wallets', 'W-FARM').balance_kopecks, 0)
   const monitoring = dossier.steps.find(step => step.id === 'monitoring').check
-  assert.equal(monitoring.result, 'mixed')
-  assert.match(monitoring.note, /не совпадают.*3 из 5.*УГМС.*1-м месте по сухости из 46.*−1,59.*2 из 5.*\+1,24 σ.*−0,168/)
+  assert.equal(monitoring.result, 'unverified')
+  assert.match(monitoring.note, /УГМС.*1-м месте по сухости из 46.*−1,59.*2 из 5.*10.07.2026.*1 из 6.*−0,168.*DEMO-FIELD-01/)
   // Запись мониторинга лежит в досье, но в независимые источники не входит.
   assert.equal(dossier.documents.find(row => row.method === 'satellite_assessment').status, 'unverified')
   assert.throws(() => service.runStep(id, 'survey', { finding: 'damage' }), /уже выполнен/)
 })
 
-test('Шаги идут по порядку, а отрицательный акт обследования передаёт заявку человеку', () => {
+test('Шаги идут по порядку, а отрицательный акт обследования останавливает аванс', () => {
   const service = createService(datasets)
   const id = service.openClaim().claim.id
   assert.throws(() => service.runStep(id, 'survey', { finding: 'damage' }), /Сначала нужен шаг «Режим ЧС подтверждён»/)
@@ -242,7 +244,8 @@ test('Каждый описанный маршрут сервиса отвеча
   assert.equal(code('POST', '/api/claims', null), 400)
   // Неверное заявление не оставляет пустой заявки.
   for (const body of [{ eventDate: '10.07.2026' }, { eventDate: 5 }, { knownAt: 'x' }, { eventDate: '2026-02-30' },
-    { knownAt: '2026-07-01' }, { reportedAt: '2026-07-01' }, { eventDate: '2027-01-01' }]) {
+    { knownAt: '2026-07-01' }, { reportedAt: '2026-07-01' }, { eventDate: '2027-01-01' },
+    { eventDate: '2026-19-39' }, { eventDate: '2025-07-10', reportedAt: '2025-07-12' }]) {
     assert.equal(code('POST', '/api/claims', body), 400, JSON.stringify(body))
   }
   assert.equal(service.claims().length, 0)
@@ -253,14 +256,15 @@ test('В акте обследования принимаются только �
   const id = service.openClaim().claim.id
   for (const step of ['acts', 'policy', 'monitoring']) service.runStep(id, step)
   for (const options of [{}, { finding: 'NO DAMAGE' }, { finding: 'no-damage' }, { finding: null }, { finding: 123 }, { finding: 'garbage' },
-    { finding: 'damage', date: 5 }, { finding: 'damage', date: '2026-07-01' }, { finding: 'damage', damageDate: 'вчера' }]) {
+    { finding: 'damage', date: 5 }, { finding: 'damage', date: '2026-07-01' }, { finding: 'damage', damageDate: 'вчера' },
+    { finding: 'damage', damageDate: '2026-08-13' }]) {
     assert.throws(() => service.runStep(id, 'survey', options), error => error.status === 400, JSON.stringify(options))
   }
   assert.equal(service.dossier(id).documents.length, 4)
   assert.equal(service.store.get('wallets', 'W-FARM-TARGET').balance_kopecks, 0)
   // Регистр и пробелы не мешают распознать вывод « NO_DAMAGE », и выплаты нет.
   assert.equal(service.runStep(id, 'survey', { finding: ' NO_DAMAGE ' }).decisions.at(-1).rule, 'NO_DAMAGE')
-  // Комиссия установила другую дату гибели, и контракт передаёт заявку человеку.
+  // Комиссия установила другую дату гибели, и заявку проверяет страховщик.
   const other = createService(datasets)
   const second = other.openClaim().claim.id
   for (const step of ['acts', 'policy', 'monitoring']) other.runStep(second, step)
@@ -273,6 +277,11 @@ test('При покупке заявку и кошелёк задаёт серв
   const before = service.wallets()
   const pay = { sellerId: 'DEMO-SELLER-03', category: 'Топливо', amountKopecks: 10000000 }
   assert.equal(handle(service, 'POST', '/api/claims/NOPE/spend', pay).status, 404)
+  const early = handle(service, 'POST', '/api/claims/' + id + '/spend', { ...pay, at: '2026-08-11' })
+  assert.equal(early.status, 400)
+  assert.match(early.body.error, /аванс/)
+  assert.deepEqual(service.wallets(), before)
+  assert.equal(service.stateReport().purchases.length, 0)
   // Поля claimId и walletId в теле игнорируются, потому что перевод привязан к заявке из пути.
   const result = handle(service, 'POST', '/api/claims/' + id + '/spend', { ...pay, claimId: 'NOPE', walletId: 'W-INSURER', at: '2026-08-21' })
   assert.equal(result.body.ok, true)
@@ -298,6 +307,16 @@ test('Сервер по HTTP проводит заявку от заявлени
   try {
     assert.equal((await call('GET', '/api/health')).body.status, 'ok')
     assert.equal((await call('GET', '/api')).body.length, routes.length)
+    const rain = (await call('GET', '/api/monitoring/2026?date=2026-08-04')).body.rainAtDate
+    assert.deepEqual([rain.from, rain.date, rain.previous, rain.reporting, rain.wet],
+      ['2026-07-29', '2026-08-04', '2025-08-04', 4, 4])
+    const station = rain.rows.find(row => row.id === 'station-29605')
+    assert.deepEqual([station.mm, station.weekMm, station.previousMm], [10, 82, 6.1])
+    const gap = rain.rows.find(row => row.id === 'station-29706')
+    assert.deepEqual([gap.mm, gap.weekMm, gap.missing], [null, null, 4])
+    for (const date of ['2026-08-42', '2026-04-30', '2025-08-04', '']) {
+      assert.equal((await call('GET', '/api/monitoring/2026?date=' + date)).status, 400)
+    }
     const { body } = await call('POST', '/api/claims', {})
     for (const step of ['acts', 'policy', 'monitoring']) await call('POST', '/api/claims/' + body.claim.id + '/steps/' + step)
     const paid = await call('POST', '/api/claims/' + body.claim.id + '/steps/survey', { finding: 'damage' })
@@ -307,6 +326,11 @@ test('Сервер по HTTP проводит заявку от заявлени
     assert.equal(bought.body.ok, true)
     const report = (await call('GET', '/api/report/state')).body
     assert.equal(report.spentKopecks, 7000000)
+    const trace = (await call('GET', '/api/claims/' + body.claim.id + '/trace')).body
+    assert.equal(trace.rainAtEvent.date, '2026-07-10')
+    assert.equal(trace.rainAtEvent.wet, 1)
+    assert.equal(trace.documents.at(-1).condition, 'U3')
+    assert.equal(trace.transfers.at(-1).id, report.purchases[0].transfer)
     assert.equal(report.chain.ok, true)
     for (const text of ['не json', '"строка"', '[1]', 'null']) {
       const bad = await fetch(base + '/api/claims', { method: 'POST', headers: { 'content-type': 'application/json' }, body: text })

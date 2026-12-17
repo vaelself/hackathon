@@ -57,9 +57,11 @@ export async function start({ port = 5525, host = '127.0.0.1', file = null, db =
       response.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' })
       response.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body))
     }
-    let path
+    let path, search
     try {
-      path = new URL(request.url, 'http://localhost').pathname
+      const url = new URL(request.url, 'http://localhost')
+      path = url.pathname
+      search = url.search
     } catch {
       return send(400, { error: 'Адрес запроса не разобран' })
     }
@@ -88,7 +90,7 @@ export async function start({ port = 5525, host = '127.0.0.1', file = null, db =
         return send(400, { error: 'Тело запроса должно быть объектом JSON' })
       }
     }
-    const result = handle(service, request.method, path, body)
+    const result = handle(service, request.method, path + search, body)
     if (persist && request.method === 'POST' && result.status < 400) save()
     send(result.status, result.body)
   }

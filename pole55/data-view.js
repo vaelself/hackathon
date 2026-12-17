@@ -173,22 +173,14 @@ const says = {
   partly: ['частично', 'wait'],
   no: ['не подтверждает', 'no'],
 }
-const verdicts = {
-  mixed: 'Данные источников не совпадают. Решение примет эксперт после осмотра поля',
-  signal: 'Источники подтверждают признаки засухи. Ущерб на поле устанавливает эксперт на выезде',
-  no_signal: 'Источники не показывают признаков засухи. Ущерб на поле устанавливает только эксперт на выезде',
-}
-
 const groups = [
-  { ids: ['hydromet', 'era5', 'spei', 'stations', 'weather'], key: 'event', title: 'Засуха как явление', about: 'о погоде и почве', what: 'засуху', none: 'Засуху' },
-  { ids: ['modis', 'satellite'], key: 'damage', title: 'Гибель посевов', about: 'о растительности', what: 'гибель', none: 'Гибель' },
+  { ids: ['hydromet', 'era5', 'spei', 'stations', 'weather'], key: 'event', title: 'Почвенная засуха в районе', about: 'показателей указывают на засуху' },
+  { ids: ['modis', 'satellite'], key: 'damage', title: 'Гибель посевов', about: 'спутниковых рядов подтверждают гибель посевов' },
 ]
 
 function verdictCard(monitoring, system) {
-  const { scene, vegetation, votes, year, event, damage } = monitoring
+  const { scene, vegetation, votes, year } = monitoring
   const sourcesWord = ['источник', 'источника', 'источников']
-  // После «из N» слово стоит в родительном падеже.
-  const outOf = count => count === 1 ? 'источника' : 'источников'
   const vote = item => {
     const [text, tone] = says[item.says] ?? [item.says, 'mute']
     return h('li', { class: 'dv-vote tone-' + tone },
@@ -198,33 +190,26 @@ function verdictCard(monitoring, system) {
   }
   const grouped = groups.map(group => ({ ...group, votes: votes.filter(item => group.ids.includes(item.source)), count: monitoring[group.key] }))
   const rest = votes.filter(item => !groups.some(group => group.ids.includes(item.source)))
-  const moral = [
-    'Это два разных условия контракта.',
-    'Засуха как явление служит основанием режима ЧС, но не подтверждает ущерб. Её подтверждают ' + event.confirmed + ' из ' + event.of + ' ' + outOf(event.of) + ' о погоде и почве.',
-    'Ущерб на конкретном поле проверяется по условию U3. ' + (damage.confirmed === 0
-      ? 'Дистанционно он не подтверждается.'
-      : 'Его подтверждают ' + damage.confirmed + ' из ' + damage.of + ' ' + outOf(damage.of) + ' о растительности.'),
-    'Август ' + year + ' по MODIS ' + (vegetation.anomaly ? 'аномально низкий' : 'не ниже нормы') + ', NDVI ' + comma(vegetation.august, 3) + ' при среднем ' +
-      comma(vegetation.normalAugust, 3) + ' (' + signed(vegetation.z, 2) + ' σ). Спад с июня был глубже в ' + vegetation.yearsWithDeeperDrop + ' из ' +
-      vegetation.changeYears + ' прежних лет.',
-    'Sentinel-2 показывает ' + signed(scene.change) + ' с ' + date(scene.from) + ' по ' + date(scene.to) + ' против ' + signed(scene.lastChange) +
-      ' годом раньше. Сравнение всего двух сезонов ненадёжно, потому что на него влияет и смена культуры.',
-    'Поэтому запись мониторинга не засчитывается как подтверждение ущерба, и нужен акт обследования.',
+  const summary = [
+    'С ' + date(scene.from) + ' по ' + date(scene.to) + ' индекс NDVI по Sentinel-2 изменился на ' +
+      signed(scene.change) + '. Годом раньше за тот же период изменение составило ' + signed(scene.lastChange) + '.',
+    'По MODIS средний индекс за август ' + year + ' года составил ' + comma(vegetation.august, 3) +
+      ' при многолетнем среднем ' + comma(vegetation.normalAugust, 3) + ' (' + signed(vegetation.z, 2) + ' σ).',
+    'В ' + vegetation.yearsWithDeeperDrop + ' из ' + vegetation.changeYears + ' прошлых сезонов спад был сильнее. ' +
+      'На индекс влияют созревание зерновых и смена культуры.',
   ]
   return h('section', { class: 'dv-hero tone-' + (monitoring.verdict === 'mixed' ? 'wait' : monitoring.verdict === 'signal' ? 'pay' : 'mute') },
     h('p', { class: 'dv-eyebrow' }, 'Дистанционный мониторинг сезона ' + year + ', ' + votes.length + ' ' + plural(votes.length, sourcesWord)),
-    h('h1', {}, verdicts[monitoring.verdict] ?? monitoring.verdict),
-    h('p', { class: 'dv-hero-lead' }, 'Платить по этим данным без выезда нельзя. Мониторинг не заменяет акт обследования, он показывает, насколько срочно нужен выезд. ' +
-      'Данные проверяют два разных условия, и в сезоне ' + year + ' результаты по ним различаются.'),
+    h('h1', {}, 'Почвенная засуха в районе с ' + date(monitoring.hydromet.from)),
+    h('p', { class: 'dv-hero-lead' }, 'УГМС зафиксировало дефицит влаги в пахотном слое. На снимках видны сразу несколько полей. ' +
+      'Для выплаты по учебному полису комиссия должна установить, где и когда погибли посевы.'),
     h('div', { class: 'dv-questions' }, grouped.map(group => h('section', { class: 'dv-question is-' + group.key },
       h('h2', {}, group.title),
       h('p', { class: 'dv-answer' }, h('strong', {}, group.count.confirmed + ' из ' + group.count.of),
-        h('span', {}, outOf(group.count.of) + ' ' + group.about + (group.count.confirmed === 0
-          ? '. ' + group.none + ' не показывает ни один'
-          : ' ' + plural(group.count.confirmed, ['подтверждает', 'подтверждают', 'подтверждают']) + ' ' + group.what))),
+        h('span', {}, group.about)),
       h('ul', { class: 'dv-votes' }, group.votes.map(vote))))),
     rest.length ? h('ul', { class: 'dv-votes' }, rest.map(vote)) : null,
-    h('p', { class: 'dv-moral' }, moral.join(' ')))
+    h('p', { class: 'dv-moral' }, summary.join(' ')))
 }
 
 const rainKinds = { reanalysis: 'реанализ', 'gauge-grid': 'анализ по осадкомерам', station: 'метеостанция' }
@@ -253,6 +238,67 @@ function rainCalendar(rain, hydromet, year) {
   const months = h('div', { class: 'dv-cal-row', 'aria-hidden': 'true' }, h('span', { class: 'dv-cal-name' }),
     h('div', { class: 'dv-cal-months' }, h('span', { style: { flex: 30 } }, 'Июнь'), h('span', { style: { flex: 31 } }, 'Июль')))
   return h('div', { class: 'dv-cal' }, rows, ticks, months)
+}
+
+// Дата из учебной заявки служит начальной точкой. Просмотр другой даты не меняет договор.
+function rainByDate(monitoring, client, card) {
+  const { year, scene, hydromet, rainAtDate } = monitoring
+  const events = [
+    [hydromet.from, 'Начало засухи'],
+    [scene.from, 'Снимок Sentinel-2'],
+    [rainAtDate.date, 'Учебная заявка'],
+    [card.emergency_order_date, 'Режим ЧС'],
+    [scene.to, 'Снимок Sentinel-2'],
+    [card.cancellation_order_date, 'Отмена ЧС'],
+  ]
+  const output = h('div', { class: 'rain-output', 'aria-live': 'polite' })
+  const picker = h('input', { type: 'date', min: year + '-05-01', max: year + '-09-30', value: rainAtDate.date,
+    'aria-label': 'Дата осадков', onchange: event => selectDay(event.target.value) })
+  const buttons = events.map(([iso, label]) => h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => selectDay(iso) },
+    h('small', {}, label), date(iso)))
+  const mm = value => value === null ? 'Нет данных' : value.toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' мм'
+  function render(day) {
+    const stations = day.rows.filter(row => row.kind === 'station' && row.mm !== null).sort((a, b) => a.distanceKm - b.distanceKm)
+    const nearest = stations[0]
+    const title = !day.reporting ? 'Нет показаний станций' : day.wet
+      ? 'Осадки на ' + day.wet + ' из ' + day.reporting + ' станций'
+      : 'На станциях осадков не было'
+    const note = nearest ? 'Ближайшая станция с данными — ' + nearest.name.replace(/^Метеостанция /, '') +
+      ', ' + number(nearest.distanceKm, 1) + ' км от участка. Осадки за сутки — ' + mm(nearest.mm) + '.' : ''
+    fill(output,
+      h('div', { class: 'rain-fact' }, h('strong', {}, date(day.date) + ' · ' + title), h('p', {}, note)),
+      table([['Источник'], ['За сутки'], ['За 7 дней, ' + span(day.from, day.date)], [date(day.previous, { year: true })]],
+        day.rows.map(row => [
+          row.kind === 'station' ? row.name.replace(/^Метеостанция /, '') + ' · ' + number(row.distanceKm, 1) + ' км' : row.name,
+          h('strong', { class: row.mm > 0 ? 'rain-wet' : null }, mm(row.mm)),
+          row.missing ? 'Нет данных за ' + row.missing + ' ' + plural(row.missing, daysWord) : mm(row.weekMm),
+          mm(row.previousMm),
+        ]), 'rain-days'),
+      h('p', { class: 'fine' }, 'В первых трёх строках приведены оценки по сетке. Ни одна станция не стоит на самом поле. ' +
+        'Сумма за неделю включает выбранный день. При пропуске хотя бы за сутки сумма не рассчитывается.'))
+  }
+  let request = 0
+  async function selectDay(iso) {
+    const turn = ++request
+    picker.value = iso
+    buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(events[i][0] === iso)))
+    if (!iso || !picker.validity.valid) {
+      fill(output, 'Выберите дату с 1 мая по 30 сентября ' + year + ' года.')
+      return
+    }
+    if (iso === rainAtDate.date) return render(rainAtDate)
+    fill(output, 'Загрузка показаний за ' + date(iso))
+    try {
+      const result = await client.get('/api/monitoring/' + year + '?date=' + encodeURIComponent(iso))
+      if (turn === request) render(result.rainAtDate)
+    } catch (error) {
+      if (turn === request) fill(output, error.message)
+    }
+  }
+  selectDay(rainAtDate.date)
+  return h('section', { class: 'card dv-card rain-by-date' },
+    h('div', { class: 'rain-pick' }, h('h2', {}, 'Осадки по датам'), picker),
+    h('div', { class: 'rain-events' }, buttons), output)
 }
 
 function rainCard(monitoring) {
@@ -286,7 +332,7 @@ function rainCard(monitoring) {
   return h('section', { class: 'card dv-card' },
     h('h2', {}, 'Дожди в сезоне ' + year),
     h('p', { class: 'lead' }, 'Дефицит осадков зависит от ряда и месяца. Июнь суше 70 % нормы в ' + rain.dryJune + ' из ' + rain.judged + ' рядов с нормой, ' +
-      (rain.dryJuly === 0 ? 'в июле дефицита нет ни в одном.' : 'июль в ' + rain.dryJuly + ' из ' + rain.judged + '.') +
+      (rain.dryJuly === 0 ? 'в июле все ' + rain.judgedJuly + ' рядов с нормой выше порога.' : 'июль в ' + rain.dryJuly + ' из ' + rain.judgedJuly + '.') +
       ' Сумма за июнь и июль по MERRA-2 составляет ' + comma(season.precipitationMm, 1) + ' мм, это ' + weather.precipitationShare + ' % среднего. ' +
       'Такая сумма скрывает сухой июнь: ' + season.longestDrySpell + ' ' + plural(season.longestDrySpell, daysWord) + ' подряд без осадков больше 5 мм.'),
     h('h3', {}, 'Осадки июня и июля по ' + rain.sources.length + ' рядам'),
@@ -532,7 +578,7 @@ function hazardsCard(hazards, monitoring) {
     h('h2', {}, 'Опасные явления по годам, ' + hazards.from + '–' + hazards.to),
     h('p', { class: 'lead' }, now && now.events.length === 0
       ? 'В ' + year + ' году суточный ряд реанализа не достиг ни одного порога, хотя УГМС фиксирует явление «' + hydromet.hazard.toLowerCase() + '» с ' +
-        date(hydromet.from) + '. В этом данные реанализа и УГМС не совпадают.'
+        date(hydromet.from) + '. УГМС измеряет влагу в пахотном слое, реанализ оценивает погоду по площади ячейки.'
       : 'В ' + year + ' году в суточном ряду реанализа найдено: ' + (now?.events ?? []).map(event => title(event.kind).toLowerCase() + ' ' + describe(event)).join('; ') + '.'),
     h('div', { class: 'dv-scroll is-end' }, grid),
     h('p', { class: 'fine' }, 'Закрашенная клетка означает, что порог достигнут. Число в клетке показывает, сколько раз это случилось за сезон. Даты видны при наведении и в списке ниже. Всего ' +
@@ -630,7 +676,8 @@ export function dataView(DATA, client) {
       const system = id => sources.find(source => source.id === id)?.system ?? id
       const cards = [
         ['Вывод', verdictCard(monitoring, system)],
-        ['Дожди', rainCard(monitoring)],
+        ['Осадки по датам', rainByDate(monitoring, client, DATA.card)],
+        ['Дожди за сезон', rainCard(monitoring)],
         ['Почва и индекс засухи', soilCard(monitoring, system)],
         ['Растительность', vegetationCard(vegetation, monitoring)],
         ['Опасные явления', hazardsCard(hazards, monitoring)],

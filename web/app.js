@@ -7,7 +7,7 @@ const decisions = {
   PAY_ADVANCE: 'Аванс перечислен',
   NO_PAY: 'В выплате отказано',
   NOT_ENOUGH_DATA: 'Недостаточно данных',
-  MANUAL_REVIEW: 'Нужна ручная проверка',
+  MANUAL_REVIEW: 'Заявку проверит страховщик',
 }
 const methods = {
   legal_act: 'Правовой акт', official_notice: 'Ведомственное сообщение',

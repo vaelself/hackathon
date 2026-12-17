@@ -15,7 +15,7 @@ const views = {}
 const client = createClient()
 
 function go(name) {
-  if (!views[name]) name = 'event'
+  if (!Object.hasOwn(views, name)) name = 'event'
   for (const tab of tabs) {
     const on = tab.dataset.view === name
     tab.classList.toggle('is-on', on)
@@ -31,7 +31,7 @@ function go(name) {
 }
 
 views.claim = claimView(DATA)
-views.event = eventView(DATA, { goClaim: () => go('claim') })
+views.event = eventView(DATA, { goClaim: () => go('claim'), goService: () => go('service') })
 views.traps = trapsView(DATA, {
   openInClaim(input, label) {
     views.claim.setInput(input, label, label + '. Заявка открыта из раздела «Ловушки».')
@@ -49,7 +49,7 @@ for (const tab of tabs) tab.addEventListener('click', () => go(tab.dataset.view)
 addEventListener('hashchange', () => go(location.hash.slice(1)))
 addEventListener('keydown', event => {
   if (event.ctrlKey || event.metaKey || event.altKey) return
-  if (event.target.closest?.('textarea, input, dialog')) return
+  if (event.target.closest?.('textarea, input, select, dialog')) return
   const current = tabs.findIndex(tab => tab.classList.contains('is-on'))
   if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
     if (event.target.closest?.('[role="slider"]')) return

@@ -9,10 +9,10 @@
 | Компилятор | solc 0.8.30+commit.73712a01.Emscripten.clang |
 | Настройки | optimizer включён, runs 200, viaIR выключен, evmVersion prague |
 | EVM | @ethereumjs/vm, hardfork prague |
-| Размер байткода | 24 247 из 24 576 байт |
-| Газ `submit` для сценария 01 | 421 253 |
-| Газ развёртывания | 5 315 905 |
-| Газ загрузки справочника | 808 170 |
+| Размер байткода | 24 314 из 24 576 байт |
+| Газ `submit` для сценария 01 | 434 726 |
+| Газ развёртывания | 5 330 471 |
+| Газ загрузки справочника | 1 046 916 |
 
 В ячейках: решение · состояние · правило · аванс / начисление / баланс в копейках. В столбце «Совпало» учтены также признак повтора, число и состав независимых источников, число принятых документов и итог по U1–U3, перечень недостающего, история состояний, итог проверки каждого документа. Полные ответы обеих версий лежат в [results.json](results.json).
 
@@ -169,7 +169,7 @@
 | 149 | Граница · район строчными с двойным пробелом | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | да |
 | 150 | Граница · риск записан одним словом «Засуха» | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | да |
 | 151 | Граница · риск записан как «засуха почвенная» | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | да |
-| 152 | Граница · другой риск, событие раньше начала засухи | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
+| 152 | Граница · суховей указан для другого района | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | MANUAL_REVIEW · MANUAL_REVIEW · HAZARD · 0 / 0 / 0 | да |
 | 153 | Граница · программа и риск в другом написании | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
 | 154 | Граница · программа «Чс» с полноширинным пробелом, риск через «ё» | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |
 | 155 | Граница · сезон 2027 года, запись УГМС за 2026 год не применяется · asOf "2027-12-01" | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | PAY_ADVANCE · ADVANCE_PAID · ALL_CONFIRMED · 60000000 / 60000000 / 60000000 | да |

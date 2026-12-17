@@ -170,8 +170,9 @@ export function referenceCalls(reference) {
       !act.level ? ZERO : typeof act.level === 'string' ? id(act.level) : OTHER]]])
   }
   for (const hazard of reference.hazards) {
-    calls.push(['addHazard', [[named(hazard.region), named(hazard.district),
-      hazard.riskIncludes ?? norm(hazard.risk), date(hazard.from)]]])
+    for (const name of [hazard.risk, ...(hazard.aliases ?? [])]) {
+      calls.push(['addHazard', [[named(hazard.region), named(hazard.district), norm(name), date(hazard.from)]]])
+    }
   }
   for (const [district, entry] of Object.entries(reference.districtAreaHa ?? {})) {
     if (norm(district) === '' || seen.has('district ' + norm(district))) continue

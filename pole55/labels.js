@@ -3,7 +3,7 @@ export const decisions = {
   PAY_ADVANCE: { title: 'Аванс перечислен', tone: 'pay', short: 'Выплата' },
   NO_PAY: { title: 'В выплате отказано', tone: 'no', short: 'Отказ' },
   NOT_ENOUGH_DATA: { title: 'Нужны данные', tone: 'wait', short: 'Ожидание' },
-  MANUAL_REVIEW: { title: 'Решает человек', tone: 'review', short: 'Эксперт' },
+  MANUAL_REVIEW: { title: 'Проверка страховщика', tone: 'review', short: 'Эксперт' },
 }
 
 export const states = {
@@ -13,7 +13,7 @@ export const states = {
   ADVANCE_PAID: 'Аванс перечислен',
   REJECTED: 'Отказ',
   WAITING_DATA: 'Ждёт данные',
-  MANUAL_REVIEW: 'Передано человеку',
+  MANUAL_REVIEW: 'Передано страховщику',
 }
 
 export const stateTone = { ADVANCE_PAID: 'pay', REJECTED: 'no', WAITING_DATA: 'wait', MANUAL_REVIEW: 'review' }
@@ -22,17 +22,17 @@ export const stateTone = { ADVANCE_PAID: 'pay', REJECTED: 'no', WAITING_DATA: 'w
 export const rules = [
   ['INPUT', 'Поля заявки заполнены неверно', 'NOT_ENOUGH_DATA'],
   ['COVERAGE', 'Полис не покрывает событие', 'NO_PAY'],
-  ['ACT_CONFLICT', 'Акты расходятся по зоне ЧС', 'MANUAL_REVIEW'],
+  ['ACT_CONFLICT', 'В актах указаны разные территории или сроки', 'MANUAL_REVIEW'],
   ['ZONE', 'Хозяйство вне зоны ЧС', 'NO_PAY'],
   ['PERIOD', 'Событие позже отмены режима', 'NO_PAY'],
-  ['HAZARD', 'Даты расходятся с наблюдениями УГМС', 'MANUAL_REVIEW'],
+  ['HAZARD', 'Сверить риск и даты со сводкой УГМС', 'MANUAL_REVIEW'],
   ['AREA', 'Площадь больше района или посевной площади', 'MANUAL_REVIEW'],
-  ['FIELD_CONFLICT', 'Заключения об ущербе противоречат', 'MANUAL_REVIEW'],
-  ['NO_DAMAGE', 'ЧС есть, ущерб на поле не найден', 'MANUAL_REVIEW'],
+  ['FIELD_CONFLICT', 'В одном акте указан ущерб, в другом его нет', 'MANUAL_REVIEW'],
+  ['NO_DAMAGE', 'Обследование не выявило ущерба', 'MANUAL_REVIEW'],
   ['EVIDENCE_MISSING', 'Не все три условия подтверждены', 'NOT_ENOUGH_DATA'],
   ['SOURCES_MISSING', 'Независимых источников меньше, чем требует продукт', 'NOT_ENOUGH_DATA'],
   ['NOTICE', 'Письменное уведомление подано позже срока', 'MANUAL_REVIEW'],
-  ['DOUBT', 'Документ не учтён или условия не сходятся с реестром', 'MANUAL_REVIEW'],
+  ['DOUBT', 'Сверить документы с заявкой и реестром', 'MANUAL_REVIEW'],
   ['ALL_CONFIRMED', 'Все условия подтверждены', 'PAY_ADVANCE'],
 ]
 

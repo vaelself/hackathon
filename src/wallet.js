@@ -22,14 +22,14 @@ export function createContract({ reference = defaults } = {}) {
 
     let result = evaluate(input, reference)
     // Одно поле получает аванс один раз за сезон. Новый номер события или второй полис
-    // на то же поле не открывают вторую выплату. Такую заявку разбирает человек.
+    // на то же поле не открывают вторую выплату. Страховщик проверяет обе заявки.
     const fieldId = input?.policy?.fieldId
     const field = isText(fieldId) && isText(input?.event?.date) ? fieldId.trim() + ' ' + input.event.date.slice(0, 4) : null
     const earlier = result.decision === 'PAY_ADVANCE' && field ? fields.get(field) : null
     if (earlier && earlier.key !== key) {
       const reason = earlier.state === 'ADVANCE_PAID'
         ? 'По полю ' + fieldId.trim() + ' в этом сезоне уже перечислен аванс по другой заявке'
-        : 'По полю ' + fieldId.trim() + ' в этом сезоне другая заявка ждёт решения человека'
+        : 'По полю ' + fieldId.trim() + ' в этом сезоне другая заявка ждёт проверки страховщика'
       result = { ...result, decision: 'MANUAL_REVIEW', state: 'MANUAL_REVIEW', amountKopecks: 0, reasons: [reason],
         log: [...result.log, { rule: 'DOUBLE_CLAIM', evidenceIds: [], result: 'MANUAL_REVIEW', reason }] }
     }

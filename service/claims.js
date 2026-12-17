@@ -4,6 +4,8 @@ import { sources, traceability } from './connectors.js'
 import { createLedger } from './ledger.js'
 import { crossCheck } from './weather.js'
 import { monitor } from './monitoring.js'
+import { rainAt } from './rain.js'
+import { isDate } from '../src/evidence.js'
 import { nsaRules } from './nsa.js'
 import { products } from './products.js'
 import { hazardHistory, emergencyHistory } from './hazards.js'
@@ -16,7 +18,7 @@ import { targetRules } from '../src/target-wallet.js'
 // Продукт «аванс после выезда эксперта» использует те же правила контракта, но требует три независимых источника.
 export const product = { ...reference, minIndependentSources: 3 }
 
-// Доля премии, которую платит бюджет за малое хозяйство по программе страхования на случай ЧС.
+// В учебном полисе малого хозяйства субсидия покрывает 60 % премии.
 export const subsidyShare = 0.6
 
 // Шаги заявки по порядку. Каждый шаг запрашивает свои источники и ставит одну галочку.
@@ -32,8 +34,6 @@ const dayOf = iso => iso.split('-').reverse().join('.')
 
 // Ошибка запроса с кодом ответа. Код 400 означает неверные данные, 404 отсутствие записи, 409 повтор шага или нарушение порядка шагов.
 export const fail = (status, message) => Object.assign(new Error(message), { status })
-const isDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-  new Date(value + 'T00:00:00Z').toISOString().slice(0, 10) === value
 function needDate(value, name) {
   if (!isDate(value)) throw fail(400, 'Поле ' + name + ' должно быть датой в формате ГГГГ-ММ-ДД')
   if (value > reference.asOf) throw fail(400, 'Дата ' + name + ' позже дня рассмотрения ' + dayOf(reference.asOf))
@@ -49,7 +49,7 @@ export function createService(datasets, snapshot, { store: given } = {}) {
   const act = Object.entries(reference.acts)[0]
 
   if (store.count('sources') === 0) store.transaction(seed)
-  // После перезапуска память контракта восстанавливается из базы. Заявки подаются заново в прежнем порядке.
+  // При перезапуске из базы восстанавливаются решения и ограничения на повторный аванс.
   else replay()
 
   function replay() {
@@ -73,8 +73,7 @@ export function createService(datasets, snapshot, { store: given } = {}) {
     store.insert('farms', { id: 'FARM-01', name: 'КФХ «Учебное»', region: policy.region, district: policy.district, simulated: true })
     store.insert('fields', { id: policy.fieldId, farm_id: 'FARM-01', source_id: 'land', cadastral: 'учебный участок без кадастрового номера',
       crop: policy.crop, area_ha: policy.areaHa, region: policy.region, district: policy.district })
-    // Учебная премия 4 % страховой суммы. По программе страхования на случай ЧС бюджет платит
-    // 60 % премии за малые и средние хозяйства и 50 % за остальных (поддержка по закону № 260-ФЗ).
+    // Ставка премии по учебному договору составляет 4 % страховой суммы.
     const premium = Math.round(policy.sumKopecks * 0.04)
     const subsidy = Math.round(premium * subsidyShare)
     store.insert('policies', { id: policy.id, farm_id: 'FARM-01', field_id: policy.fieldId, source_id: 'insurer',
@@ -120,6 +119,9 @@ export function createService(datasets, snapshot, { store: given } = {}) {
     // Поля проверяются до записи, поэтому неверное заявление не оставляет в базе пустой заявки.
     if (typeof policyId !== 'string') throw fail(400, 'Поле policyId должно быть строкой')
     needDate(eventDate, 'eventDate')
+    if (eventDate.slice(0, 4) !== datasets.card.emergency_order_date.slice(0, 4)) {
+      throw fail(400, 'В демо загружены документы только за сезон ' + datasets.card.emergency_order_date.slice(0, 4))
+    }
     needDate(knownAt, 'knownAt')
     needDate(reportedAt, 'reportedAt')
     if (knownAt < eventDate) throw fail(400, 'Дата knownAt раньше eventDate. О событии не могли узнать раньше, чем оно произошло')
@@ -145,19 +147,23 @@ export function createService(datasets, snapshot, { store: given } = {}) {
     if (done.includes(step)) throw fail(409, 'Шаг ' + title(step) + ' уже выполнен')
     const before = order.slice(0, order.indexOf(step)).find(item => !done.includes(item))
     if (before) throw fail(409, 'Сначала нужен шаг ' + title(before))
-    // Акт обследования проверяется до записи, чтобы неверный запрос не заклинил шаг.
+    // После ошибки в дате акт можно подать повторно.
     let survey = null
     if (step === 'survey') {
       const finding = typeof options.finding === 'string' ? options.finding.trim().toLowerCase() : options.finding
       if (finding !== 'damage' && finding !== 'no_damage') throw fail(400, 'Поле finding должно быть damage или no_damage')
       const date = needDate(options.date ?? '2026-08-12', 'date')
       if (date < claim.event_date) throw fail(400, 'Обследование не может быть раньше события')
-      // Дату гибели устанавливает комиссия. Если она расходится с датой из заявления, контракт передаст заявку человеку.
+      // Комиссия указывает дату гибели отдельно от даты подписания акта.
       const damageDate = needDate(options.damageDate ?? claim.event_date, 'damageDate')
+      if (damageDate > date) throw fail(400, 'Дата гибели посевов позже даты обследования')
       survey = { finding, date, damageDate }
     }
     const policy = store.get('policies', claim.policy_id)
     const field = store.get('fields', policy.field_id)
+    // Проверка датируется получением последнего документа. Дату выдачи храним в documents.
+    const checkedAt = () => [claim.reported_at,
+      ...store.find('documents', row => row.claim_id === claimId).map(row => row.doc_date)].sort().at(-1)
     const place = { region: field.region, districts: [field.district] }
 
     if (step === 'acts') {
@@ -171,7 +177,7 @@ export function createService(datasets, snapshot, { store: given } = {}) {
       const history = emergencyHistory(datasets.acts)
       const introduced = history.reduce((sum, year) => sum + year.introduced, 0)
       check(claimId, 'acts', 'ok', 'Распоряжение № ' + entry.number + ' от ' + dayOf(entry.date) + ', отменено ' + dayOf(entry.revokedAt) +
-        '. В реестре портала ' + introduced + ' распоряжений о введении режима или уровня реагирования на ЧС с ' + history[0].year + ' года', entry.date)
+        '. В реестре портала ' + introduced + ' распоряжений о введении режима или уровня реагирования на ЧС с ' + history[0].year + ' года', checkedAt())
     }
     if (step === 'policy') {
       document(claimId, 'insurer', { id: 'POLICY', condition: 'U2', issuer: policy.insurer, method: 'policy_register',
@@ -179,31 +185,24 @@ export function createService(datasets, snapshot, { store: given } = {}) {
         sumKopecks: policy.sum_kopecks, start: policy.start_date, end: policy.end_date, areaHa: field.area_ha,
         status: 'verified', finding: 'policy_record', simulated: true })
       check(claimId, 'policy', 'ok', 'Полис ' + policy.id + ' действует с ' + dayOf(policy.start_date) + ' по ' + dayOf(policy.end_date) +
-        '. Бюджет оплатил ' + Math.round(policy.subsidy_kopecks / policy.premium_kopecks * 100) + ' % премии, поэтому аванс идёт на целевой кошелёк', policy.issued_at)
+        '. Субсидия покрыла ' + Math.round(policy.subsidy_kopecks / policy.premium_kopecks * 100) + ' % премии. Аванс перечисляет страховщик', checkedAt())
     }
     if (step === 'monitoring') {
       const result = monitor(datasets, Number(claim.event_date.slice(0, 4)))
-      const { scene, vegetation, weather } = result
+      const { scene, rain, soil } = result
       const fmt = (value, digits = 3) => (value > 0 ? '+' : '−') + Math.abs(value).toFixed(digits).replace('.', ',')
-      // Запись мониторинга остаётся неподтверждённой. Она служит поводом для выезда и не доказывает ущерб.
+      // Снимок охватывает несколько полей. Для U3 требуется акт по конкретному участку.
       document(claimId, 'satellite', { id: 'MONITOR', condition: 'U3', issuer: 'Служба агромониторинга страховщика (учебная)',
         method: 'satellite_assessment', origin: 'MONITOR-' + claimId, url: scene.stac, date: scene.to, observedAt: scene.to, ...place,
         fieldId: field.id, eventId: claim.event_id, damageDate: claim.event_date,
-        status: 'unverified', finding: result.verdict === 'signal' ? 'damage' : 'inconclusive', simulated: true })
-      const verdicts = { signal: 'Источники подтверждают признаки засухи', mixed: 'Данные источников не совпадают',
-        no_signal: 'Источники не показывают признаков засухи' }
-      const { rain, soil } = result
-      const short = { hydromet: 'УГМС', era5: 'влажность почвы ERA5-Land', spei: 'индекс SPEI', stations: 'осадки июня', weather: 'реанализ MERRA-2' }
-      const confirming = result.votes.filter(vote => vote.says === 'yes' && short[vote.source]).map(vote => short[vote.source])
-      check(claimId, 'monitoring', result.verdict, verdicts[result.verdict] + '. Засуху как явление подтверждают ' + result.event.confirmed +
-        ' из ' + result.event.of + ' источников о погоде и почве' + (confirming.length ? ' (' + confirming.join(', ') + ')' : '') +
-        '. В июне почва по ERA5-Land оказалась на ' + soil.june.rank + '-м месте по сухости из ' + soil.june.rankOf + ', SPEI составил ' + fmt(rain.spei.june, 2) +
-        ', осадки были ниже 70 % нормы в ' + rain.dryJune + ' из ' + rain.judged + ' рядов. В июле ' +
-        (rain.dryJuly ? 'осадки были ниже 70 % нормы в ' + rain.dryJuly + ' из ' + rain.judged + ' рядов' : 'дефицита осадков нет') +
-        '. Растительность не показывает гибели посевов. По MODIS за ' + vegetation.baselineYears.join('–') +
-        ' август отклонился от среднего на ' + fmt(vegetation.z, 2) + ' σ. Спад NDVI по Sentinel-2 с ' + dayOf(scene.from) + ' по ' + dayOf(scene.to) +
-        ' составил ' + fmt(scene.change) + ', но по ряду MODIS такой спад к августу обычен, потому что зерновые созревают. Дней жарче 25 °C было ' +
-        weather.season.hotDays + ' при прежнем максимуме ' + weather.hotDaysMaxBefore + '. Ущерб на поле подтверждает только выезд эксперта', scene.to)
+        status: 'unverified', finding: 'inconclusive', simulated: true })
+      const daily = rainAt(datasets.rain, claim.event_date)
+      const gauges = daily.reporting ? ' Станций с осадками за ' + dayOf(daily.date) + ' — ' + daily.wet + ' из ' + daily.reporting + '.' : ' На дату события нет показаний метеостанций.'
+      check(claimId, 'monitoring', 'unverified', 'УГМС отмечает почвенную засуху с ' + dayOf(result.hydromet.from) +
+        '. В июне влажность почвы по ERA5-Land на ' + soil.june.rank + '-м месте по сухости из ' + soil.june.rankOf +
+        ', индекс SPEI ' + fmt(rain.spei.june, 2) + '. Меньше 70 % нормы осадков в ' + rain.dryJune + ' из ' +
+        rain.judged + ' рядов.' + gauges + ' Изменение NDVI за период с ' + dayOf(scene.from) + ' по ' + dayOf(scene.to) +
+        ' составило ' + fmt(scene.change) + '. Для участка ' + field.id + ' требуется отдельный акт комиссии.', checkedAt())
     }
     if (step === 'survey') {
       const { finding, date, damageDate } = survey
@@ -211,7 +210,7 @@ export function createService(datasets, snapshot, { store: given } = {}) {
         origin: 'SURVEY-' + claimId, url: 'urn:demo:survey:' + claimId, date, ...place, fieldId: field.id, eventId: claim.event_id,
         damageDate, status: 'verified', finding, simulated: true })
       check(claimId, 'survey', finding === 'damage' ? 'ok' : 'no_damage',
-        finding === 'damage' ? 'Акт обследования от ' + dayOf(date) + ' подтверждает гибель посевов' : 'По акту обследования от ' + dayOf(date) + ' ущерб не выявлен', date)
+        finding === 'damage' ? 'Акт обследования от ' + dayOf(date) + ' подтверждает гибель посевов' : 'По акту обследования от ' + dayOf(date) + ' ущерб не выявлен', checkedAt())
     }
     decide(claimId, step)
     return dossier(claimId)
@@ -241,7 +240,7 @@ export function createService(datasets, snapshot, { store: given } = {}) {
       state: receipt.state, rule: receipt.log.at(-1).rule, amount_kopecks: receipt.amountKopecks,
       independent_count: receipt.independentCount, reasons: receipt.reasons, missing: receipt.missing, at })
     store.update('claims', claimId, { status: receipt.state })
-    // Аванс уходит цифровыми рублями на целевой кошелёк. Прежний перевод ищется в базе, поэтому второй перевод по заявке невозможен.
+    // Перед зачислением учебного аванса проверяем журнал переводов.
     if (receipt.decision === 'PAY_ADVANCE' && !paid) {
       ledger.transfer({ from: 'W-INSURER', to: 'W-FARM-TARGET', amountKopecks: receipt.amountKopecks, claimId, at,
         purpose: 'Аванс 30 % по заявке ' + claimId + ', полис ' + claim.policy_id + '. Целевой: восстановление производства' })
@@ -252,12 +251,14 @@ export function createService(datasets, snapshot, { store: given } = {}) {
   function spend(claimId, payment) {
     const claim = store.get('claims', claimId)
     if (!claim) throw fail(404, 'Заявка ' + claimId + ' не найдена')
-    if (!store.find('transfers', row => row.claim_id === claimId && row.to_wallet === 'W-FARM-TARGET').length) {
+    const advance = store.find('transfers', row => row.claim_id === claimId && row.to_wallet === 'W-FARM-TARGET')[0]
+    if (!advance) {
       throw fail(409, 'По заявке ' + claimId + ' аванса не было, тратить нечего')
     }
     // Из тела берутся только поля покупки. Кошелёк и заявку задаёт сервис, а не запрос.
     const { sellerId, category, amountKopecks, batchId = null } = payment
-    const at = needDate(payment.at ?? '2026-08-20', 'at')
+    const at = needDate(payment.at ?? (advance.at > '2026-08-20' ? advance.at : '2026-08-20'), 'at')
+    if (at < advance.at) throw fail(400, 'Покупка датирована раньше зачисления аванса ' + dayOf(advance.at))
     const result = ledger.spend({ walletId: 'W-FARM-TARGET', claimId, at, sellerId, category, amountKopecks, batchId })
     return { ...result, wallet: store.get('wallets', 'W-FARM-TARGET') }
   }
@@ -292,7 +293,7 @@ export function createService(datasets, snapshot, { store: given } = {}) {
       advanceKopecks: advances.reduce((sum, row) => sum + row.amount_kopecks, 0),
       spentKopecks: purchases.reduce((sum, row) => sum + row.amount_kopecks, 0),
       remainderKopecks: target.balance_kopecks, byCategory,
-      purchases: purchases.map(row => ({ transfer: row.id, at: row.at, category: row.category, amountKopecks: row.amount_kopecks,
+      purchases: purchases.map(row => ({ transfer: row.id, claimId: row.claim_id, at: row.at, category: row.category, amountKopecks: row.amount_kopecks,
         seller: store.find('sellers', seller => seller.wallet_id === row.to_wallet)[0]?.name,
         batch: row.batch_id ? store.get('batches', row.batch_id) : null, system: traceability[row.category] })),
       refusals: store.all('refusals'), chain: ledger.verify(),
@@ -304,6 +305,14 @@ export function createService(datasets, snapshot, { store: given } = {}) {
     const years = [...new Set(datasets.scenes.map(scene => Number(scene.date.slice(0, 4))))].filter(y => datasets.scenes.some(scene => scene.date.startsWith(String(y - 1))))
     if (!years.includes(year)) throw fail(404, 'Нет данных за сезон ' + year + '. Доступен: ' + years.join(', '))
     return year
+  }
+
+  function monitoring(year, date = datasets.scenario.event.date) {
+    seasonYear(year)
+    if (!isDate(date) || date < year + '-05-01' || date > year + '-09-30') {
+      throw fail(400, 'Выберите дату с 1 мая по 30 сентября ' + year + ' года')
+    }
+    return { ...monitor(datasets, year), rainAtDate: rainAt(datasets.rain, date) }
   }
 
   // Для сверки погоды нужен хотя бы один прежний сезон и июль выбранного года в ряду.
@@ -323,15 +332,18 @@ export function createService(datasets, snapshot, { store: given } = {}) {
     const transfers = store.find('transfers', row => row.claim_id === claimId)
     const sourceName = id => store.get('sources', id)?.system ?? id
     return {
-      claim: { id: claim.id, status: claim.status, event_date: claim.event_date },
+      simulated: true,
+      rainAtEvent: rainAt(datasets.rain, claim.event_date),
+      claim: { id: claim.id, status: claim.status, event_date: claim.event_date, reported_at: claim.reported_at, risk: claim.risk },
       policy: { id: policy.id, source: sourceName(policy.source_id), sum_kopecks: policy.sum_kopecks, subsidy_kopecks: policy.subsidy_kopecks },
       field: { id: field.id, area_ha: field.area_ha, district: field.district, farm: store.get('farms', field.farm_id).name },
       documents: store.find('documents', row => row.claim_id === claimId)
-        .map(row => ({ id: row.id, source: sourceName(row.source_id), mode: store.get('sources', row.source_id)?.mode, status: row.status, finding: row.finding })),
+        .map(row => ({ id: row.id, condition: row.condition, externalId: row.external_id, date: row.doc_date,
+          url: row.url, hash: row.payload_hash, source: sourceName(row.source_id), mode: store.get('sources', row.source_id)?.mode, status: row.status, finding: row.finding })),
       decision: store.find('decisions', row => row.claim_id === claimId).at(-1) ?? null,
       transfers: transfers.map(row => {
         const batch = row.batch_id ? store.get('batches', row.batch_id) : null
-        return { id: row.id, from: store.get('wallets', row.from_wallet).owner, to: store.get('wallets', row.to_wallet).owner,
+        return { id: row.id, at: row.at, purpose: row.purpose, from: store.get('wallets', row.from_wallet).owner, to: store.get('wallets', row.to_wallet).owner,
           amount_kopecks: row.amount_kopecks, category: row.category, hash: row.hash,
           batch: batch && { id: batch.id, product: batch.product, system: sourceName(batch.source_id) } }
       }),
@@ -360,7 +372,7 @@ export function createService(datasets, snapshot, { store: given } = {}) {
     sellers: () => store.all('sellers'), weather: year => crossCheck(datasets.weather, weatherYear(year)),
     emergencyActs: () => ({ ...datasets.acts, years: emergencyHistory(datasets.acts) }),
     hazards: () => hazardHistory(datasets.weather),
-    monitoring: year => monitor(datasets, seasonYear(year)), vegetation: () => datasets.modis,
+    monitoring, vegetation: () => datasets.modis,
     neighbours: () => ({ acts: datasets.regions, events: datasets.eonet }), snapshot: () => store.snapshot(),
   }
 }

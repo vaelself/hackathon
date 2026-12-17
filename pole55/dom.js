@@ -106,3 +106,8 @@ export function copy(text, button) {
     area.remove()
   }
 }
+
+// В распакованном комплекте PDF и слайды лежат рядом с приложением.
+export function material(path) {
+  return location.protocol === 'file:' ? path : 'https://vaelself.github.io/hackathon/' + path
+}

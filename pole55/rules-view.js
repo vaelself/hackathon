@@ -1,4 +1,4 @@
-import { h, fill, plural } from './dom.js'
+import { h, fill, plural, material } from './dom.js'
 import { rules, walletRules, conditions, decisions } from './labels.js'
 
 // Раздел «Правила»: пункты НСА и проверки, которые их исполняют, порядок правил контракта,
@@ -47,21 +47,20 @@ function nsaCard(nsa, card) {
   const heads = ['Пункт', 'Суть пункта', 'Способ исполнения', 'Проверки контракта']
   const cell = (index, ...children) => h('td', { 'data-label': heads[index] }, children)
   return h('section', { class: 'card rl-card' },
-    h('h1', {}, 'Правила НСА, переведённые в проверки'),
-    h('p', { class: 'lead' }, 'Из ' + nsa.length + ' ' + plural(nsa.length, ['пункта', 'пунктов', 'пунктов']) + ' правил ' + auto + ' ' +
-      plural(auto, ['исполняется', 'исполняются', 'исполняются']) + ' проверками контракта, ещё ' + (nsa.length - auto) + ' исполняет человек на выезде. ' +
-      'Суть каждого пункта пересказана. Точный текст приведён в скане правил на указанной странице.'),
+    h('h1', {}, 'Правила НСА и условия выплаты'),
+    h('p', { class: 'lead' }, 'Контракт проверяет ' + auto + ' из ' + nsa.length + ' пунктов. Эксперт на месте проверяет, сохранило ли хозяйство посевы до осмотра. ' +
+      'В таблице дан пересказ. Ссылка под номером пункта открывает оригинал.'),
     scan ? h('p', { class: 'fine' }, 'Источник: ', h('a', { href: scan.url, target: '_blank', rel: 'noopener' },
       scan.issuer + '. ' + scan.type.replace(/, пп\..*$/, '') + ' от ' + day(scan.date))) : null,
     h('div', { class: 'rl-scroll' }, h('table', { class: 'rl-table' },
       h('thead', {}, h('tr', {}, heads.map(name => h('th', { scope: 'col' }, name)))),
       h('tbody', {}, nsa.map(item => h('tr', {},
-        cell(0, h('strong', { class: 'rl-clause' }, 'п. ' + item.clause), h('span', { class: 'fine' }, 'страница ' + item.page + ' скана')),
-        cell(1, h('p', {}, item.gist), h('p', { class: 'fine' }, 'Пересказ. Точный текст приведён в скане правил, страница ' + item.page)),
+        cell(0, h('strong', { class: 'rl-clause' }, 'п. ' + item.clause), h('a', { class: 'fine', href: material('data/case24/sources/nsa-2021-09-24.pdf') + '#page=' + parseInt(item.page, 10), target: '_blank', rel: 'noopener' }, 'Стр. ' + item.page + ' · PDF')),
+        cell(1, h('p', {}, item.gist)),
         cell(2, h('p', {}, item.how), params(item).map(text => h('p', { class: 'fine' }, text))),
         cell(3, item.checks.length
           ? h('ul', { class: 'rl-checks' }, item.checks.map(check))
-          : h('span', { class: 'tag tone-mute' }, 'вне автоматики, проверяет эксперт'))))))))
+          : h('span', { class: 'tag tone-mute' }, 'осмотр поля'))))))))
 }
 
 // Решения в дательном падеже для фразы «к выплате ведёт 1, к отказу 3».
@@ -97,7 +96,7 @@ function productsCard(products, sources) {
   const count = status => products.filter(product => product.status === status).length
   return h('section', { class: 'card rl-card' },
     h('h2', {}, 'Продукты для агрострахования'),
-    h('p', { class: 'lead' }, 'Из оцифрованных правил и связанных данных следует ' + products.length + ' ' +
+    h('p', { class: 'lead' }, 'В проекте ' + products.length + ' ' +
       plural(products.length, ['продукт', 'продукта', 'продуктов']) + '. ' + count('built') + ' ' +
       plural(count('built'), ['работает', 'работают', 'работают']) + ' в сервисе, ' + count('proposal') + ' ' +
       plural(count('proposal'), ['остаётся предложением', 'остаются предложениями', 'остаются предложениями']) +
@@ -148,7 +147,7 @@ function architectureCard(client, schema, sources, nsa, year) {
       ': ' + real + ' с настоящими данными, ' + (sources.length - real) + ' с учебными записями в формате системы.'))
   const mode = client.mode() === 'http'
     ? 'Сейчас страницу отдаёт сервер, запросы идут по HTTP.'
-    : 'Сейчас страница открыта как файл, поэтому тот же обработчик маршрутов работает внутри страницы на встроенных данных.'
+    : 'В этой вкладке запросы обрабатываются локально. При перезагрузке учебная база сбросится.'
 
   // Маршруты. Запросы на чтение без идентификатора выполняются кнопкой в таблице.
   const out = h('div', { class: 'rl-try', 'aria-live': 'polite' })

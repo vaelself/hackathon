@@ -292,6 +292,15 @@ test('Написание района, риска и программы не о�
   const honest = sample()
   Object.assign(honest.policy, { program: 'ЧС ', region: 'Омская область', risks: ['почвенная засуха'] })
   assert.equal(evaluate(honest).decision, 'PAY_ADVANCE')
+  for (const risk of ['Град', 'Суховей', 'Атмосферная засуха', 'Град после засухи']) {
+    const changed = sample()
+    changed.policy.risks = [risk]
+    changed.event.risk = risk
+    const review = evaluate(changed)
+    assert.equal(review.log.at(-1).rule, 'HAZARD', risk)
+    assert.equal(review.decision, 'MANUAL_REVIEW')
+    assert.equal(review.amountKopecks, 0)
+  }
 })
 
 test('Для района без записи УГМС ориентиром служит начало явлений по преамбуле акта', () => {
