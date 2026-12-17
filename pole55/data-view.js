@@ -263,8 +263,8 @@ function rainByDate(monitoring, client, card) {
     const title = !day.reporting ? 'Нет показаний станций' : day.wet
       ? 'Осадки на ' + day.wet + ' из ' + day.reporting + ' станций'
       : 'На станциях осадков не было'
-    const note = nearest ? 'Ближайшая станция с данными — ' + nearest.name.replace(/^Метеостанция /, '') +
-      ', ' + number(nearest.distanceKm, 1) + ' км от участка. Осадки за сутки — ' + mm(nearest.mm) + '.' : ''
+    const note = nearest ? 'Ближайшая станция с данными, ' + nearest.name.replace(/^Метеостанция /, '') +
+      ', находится в ' + number(nearest.distanceKm, 1) + ' км от участка. За сутки там выпало ' + mm(nearest.mm) + '.' : ''
     fill(output,
       h('div', { class: 'rain-fact' }, h('strong', {}, date(day.date) + ' · ' + title), h('p', {}, note)),
       table([['Источник'], ['За сутки'], ['За 7 дней, ' + span(day.from, day.date)], [date(day.previous, { year: true })]],

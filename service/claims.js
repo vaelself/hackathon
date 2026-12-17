@@ -197,7 +197,7 @@ export function createService(datasets, snapshot, { store: given } = {}) {
         fieldId: field.id, eventId: claim.event_id, damageDate: claim.event_date,
         status: 'unverified', finding: 'inconclusive', simulated: true })
       const daily = rainAt(datasets.rain, claim.event_date)
-      const gauges = daily.reporting ? ' Станций с осадками за ' + dayOf(daily.date) + ' — ' + daily.wet + ' из ' + daily.reporting + '.' : ' На дату события нет показаний метеостанций.'
+      const gauges = daily.reporting ? ' Осадки за ' + dayOf(daily.date) + ' отмечены на ' + daily.wet + ' из ' + daily.reporting + ' станций.' : ' На дату события нет показаний метеостанций.'
       check(claimId, 'monitoring', 'unverified', 'УГМС отмечает почвенную засуху с ' + dayOf(result.hydromet.from) +
         '. В июне влажность почвы по ERA5-Land на ' + soil.june.rank + '-м месте по сухости из ' + soil.june.rankOf +
         ', индекс SPEI ' + fmt(rain.spei.june, 2) + '. Меньше 70 % нормы осадков в ' + rain.dryJune + ' из ' +

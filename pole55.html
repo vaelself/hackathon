@@ -4019,7 +4019,7 @@ function createService(datasets, snapshot, { store: given } = {}) {
         fieldId: field.id, eventId: claim.event_id, damageDate: claim.event_date,
         status: 'unverified', finding: 'inconclusive', simulated: true })
       const daily = rainAt(datasets.rain, claim.event_date)
-      const gauges = daily.reporting ? ' Станций с осадками за ' + dayOf(daily.date) + ' — ' + daily.wet + ' из ' + daily.reporting + '.' : ' На дату события нет показаний метеостанций.'
+      const gauges = daily.reporting ? ' Осадки за ' + dayOf(daily.date) + ' отмечены на ' + daily.wet + ' из ' + daily.reporting + ' станций.' : ' На дату события нет показаний метеостанций.'
       check(claimId, 'monitoring', 'unverified', 'УГМС отмечает почвенную засуху с ' + dayOf(result.hydromet.from) +
         '. В июне влажность почвы по ERA5-Land на ' + soil.june.rank + '-м месте по сухости из ' + soil.june.rankOf +
         ', индекс SPEI ' + fmt(rain.spei.june, 2) + '. Меньше 70 % нормы осадков в ' + rain.dryJune + ' из ' +
@@ -5275,8 +5275,8 @@ function rainByDate(monitoring, client, card) {
     const title = !day.reporting ? 'Нет показаний станций' : day.wet
       ? 'Осадки на ' + day.wet + ' из ' + day.reporting + ' станций'
       : 'На станциях осадков не было'
-    const note = nearest ? 'Ближайшая станция с данными — ' + nearest.name.replace(/^Метеостанция /, '') +
-      ', ' + number(nearest.distanceKm, 1) + ' км от участка. Осадки за сутки — ' + mm(nearest.mm) + '.' : ''
+    const note = nearest ? 'Ближайшая станция с данными, ' + nearest.name.replace(/^Метеостанция /, '') +
+      ', находится в ' + number(nearest.distanceKm, 1) + ' км от участка. За сутки там выпало ' + mm(nearest.mm) + '.' : ''
     fill(output,
       h('div', { class: 'rain-fact' }, h('strong', {}, date(day.date) + ' · ' + title), h('p', {}, note)),
       table([['Источник'], ['За сутки'], ['За 7 дней, ' + span(day.from, day.date)], [date(day.previous, { year: true })]],
