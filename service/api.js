@@ -5,6 +5,7 @@ export const routes = [
   ['GET', '/api/rules/nsa', 'Пункты правил НСА и проверки, которые их исполняют'],
   ['GET', '/api/products', 'Продукты для агрострахования: работающие и предложенные'],
   ['GET', '/api/schema', 'Таблицы хранилища и связи между ними'],
+  ['GET', '/api/registry/emergency', 'Акты о введении режима ЧС по регионам с датой отмены, если она найдена'],
   ['GET', '/api/registry/acts', 'Распоряжения о режимах ЧС с портала правовой информации и счёт по годам'],
   ['GET', '/api/weather/:year', 'Сверка сезона с погодой по ряду NASA POWER'],
   ['GET', '/api/monitoring/:year', 'Мониторинг сезона: УГМС, осадки по девяти рядам, почва, индекс засухи, MODIS, Sentinel-2 и общий вывод'],
@@ -21,6 +22,11 @@ export const routes = [
   ['GET', '/api/wallets', 'Кошельки цифрового рубля'],
   ['GET', '/api/ledger', 'Переводы и сверка цепочки хэшей'],
   ['GET', '/api/traceability', 'Продавцы и партии в системах прослеживаемости'],
+  ['POST', '/api/assessments/evaluate', 'Решение контракта по заявке из формы, без сохранения: form'],
+  ['GET', '/api/assessments', 'Заявки, сохранённые в разделе «Проверка заявки»'],
+  ['POST', '/api/assessments', 'Проверить и сохранить заявку из формы: form, weather'],
+  ['GET', '/api/assessments/:id', 'Сохранённая заявка: форма, решение, погода, история решений'],
+  ['POST', '/api/assessments/:id', 'Обновить сохранённую заявку, например после выезда эксперта: решение пересчитывается, история дописывается'],
   ['POST', '/api/reset', 'Вернуть учебную базу к начальному состоянию'],
   ['GET', '/api/report/state', 'Отчёт для государства: субсидия, аванс, покупки по категориям, остаток'],
 ]
@@ -44,6 +50,7 @@ export function handle(service, method, path, body = {}) {
     if (is('GET', 'api', 'products')) return ok(service.products())
     if (is('GET', 'api', 'schema')) return ok(service.schema())
     if (is('GET', 'api', 'registry', 'acts')) return ok(service.emergencyActs())
+    if (is('GET', 'api', 'registry', 'emergency')) return ok(service.emergencyRegistry())
     if (is('GET', 'api', 'monitoring', ':year')) {
       const date = new URLSearchParams(path.split('?')[1]).get('date')
       return ok(service.monitoring(year(parts[2]), date ?? undefined))
@@ -62,6 +69,11 @@ export function handle(service, method, path, body = {}) {
     if (is('GET', 'api', 'wallets')) return ok(service.wallets())
     if (is('GET', 'api', 'ledger')) return ok({ transfers: service.transfers(), chain: service.ledger.verify() })
     if (is('GET', 'api', 'traceability')) return ok({ sellers: service.sellers(), batches: service.batches() })
+    if (is('POST', 'api', 'assessments', 'evaluate')) return ok(service.evaluateForm(body))
+    if (is('GET', 'api', 'assessments')) return ok(service.assessments())
+    if (is('POST', 'api', 'assessments')) return ok(service.saveAssessment(body), 201)
+    if (is('GET', 'api', 'assessments', ':id')) return ok(service.assessment(parts[2]))
+    if (is('POST', 'api', 'assessments', ':id')) return ok(service.updateAssessment(parts[2], body))
     if (is('POST', 'api', 'reset')) return ok(service.reset())
     if (is('GET', 'api', 'report', 'state')) return ok(service.stateReport())
     return { status: 404, body: { error: 'Нет такого маршрута: ' + method + ' ' + path } }

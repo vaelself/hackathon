@@ -152,6 +152,22 @@ CREATE TABLE refusals (
   at TEXT NOT NULL
 );
 
+-- Заявки, введённые вручную в разделе «Проверка заявки». Решение пересчитывает сервис, форма, погода и история решений хранятся как JSON.
+CREATE TABLE assessments (
+  id TEXT PRIMARY KEY,
+  policy_id TEXT NOT NULL,
+  region TEXT NOT NULL,
+  district TEXT NOT NULL,
+  event_date TEXT NOT NULL,
+  decision TEXT NOT NULL,
+  rule TEXT NOT NULL,
+  amount_kopecks INTEGER NOT NULL,
+  form TEXT NOT NULL,
+  weather TEXT,
+  history TEXT NOT NULL,
+  saved_at TEXT NOT NULL
+);
+
 -- Один аванс на заявку: второй перевод на целевой кошелёк по той же заявке база не примет.
 CREATE UNIQUE INDEX one_advance_per_claim ON transfers (claim_id) WHERE to_wallet = 'W-FARM-TARGET';
 CREATE INDEX documents_by_claim ON documents (claim_id);

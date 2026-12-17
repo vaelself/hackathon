@@ -14,6 +14,9 @@ import { createContract } from '../src/wallet.js'
 import { reference } from '../src/reference.js'
 import { addWorkingDays } from '../src/calendar.js'
 import { targetRules } from '../src/target-wallet.js'
+import { evaluate } from '../src/contract.js'
+import { buildCase, missingFields } from './intake.js'
+import { emergencyRegistry } from './registry.js'
 
 // Продукт «аванс после выезда эксперта» использует те же правила контракта, но требует три независимых источника.
 export const product = { ...reference, minIndependentSources: 3 }
@@ -352,14 +355,64 @@ export function createService(datasets, snapshot, { store: given } = {}) {
 
   // Возвращает показ к начальному состоянию с пустыми заявками и исходными остатками.
   function reset() {
+    // Заявки из раздела «Проверка заявки» не относятся к учебному показу и переживают сброс.
+    const kept = store.all('assessments')
     store.clear()
+    for (const row of kept) store.insert('assessments', row)
     seed()
     contract = createContract({ reference: product })
     return { status: 'ok', claims: 0 }
   }
 
+  // Решение по заявке, введённой вручную. Сервис сам собирает вход контракта из формы и сам принимает решение.
+  function assess(body, keep) {
+    const form = body?.form
+    if (!form || typeof form !== 'object' || Array.isArray(form)) throw fail(400, 'Нужна форма заявки в поле form')
+    const gaps = missingFields(form)
+    if (gaps.length) throw fail(400, 'Заполните поля: ' + gaps.join(', '))
+    const { input, ref } = buildCase(form, new Date().toISOString().slice(0, 10))
+    const result = evaluate(input, ref)
+    // Срок письменного уведомления по п. 8.6.3.1 правил НСА: три рабочих дня со дня, когда хозяйство узнало о событии.
+    const known = input.event.knownAt
+    const deadline = known && isDate(known) ? addWorkingDays(known, ref.noticeWorkingDays ?? 3) : null
+    const out = {
+      decision: result.decision, state: result.state, rule: result.log.at(-1)?.rule, amountKopecks: result.amountKopecks,
+      reasons: result.reasons, missing: result.missing, evidenceByCondition: result.evidenceByCondition,
+      independentCount: result.independentCount, required: ref.minIndependentSources,
+      documents: result.log.filter(entry => entry.rule === 'EVIDENCE')
+        .map(entry => ({ id: entry.evidenceIds[0], condition: entry.condition, result: entry.result, reason: entry.reason ?? null })),
+      conditions: result.log.filter(entry => ['U1', 'U2', 'U3'].includes(entry.rule)).map(entry => ({ code: entry.rule, result: entry.result })),
+      notice: deadline ? { deadline, late: Boolean(input.event.reportedAt && input.event.reportedAt > deadline) } : null,
+      input,
+    }
+    if (!keep) return out
+    const weather = body.weather && typeof body.weather === 'object' && !Array.isArray(body.weather) ? body.weather : null
+    const at = new Date().toISOString()
+    const row = { policy_id: input.policy.id, region: input.policy.region, district: input.policy.district,
+      event_date: input.event.date, decision: out.decision, rule: out.rule, amount_kopecks: out.amountKopecks, form, weather, saved_at: at }
+    const step = { at, decision: out.decision, rule: out.rule, amountKopecks: out.amountKopecks }
+    // Повторное сохранение той же заявки, например после выезда эксперта, пересчитывает решение и дописывает историю.
+    if (typeof keep === 'string') {
+      const earlier = assessmentOf(keep)
+      store.update('assessments', keep, { ...row, history: [...earlier.history, step] })
+      return { ...out, id: keep, history: [...earlier.history, step] }
+    }
+    const id = store.nextId('assessments', 'AS')
+    store.insert('assessments', { id, ...row, history: [step] })
+    return { ...out, id, history: [step] }
+  }
+  const assessmentOf = id => {
+    const row = store.get('assessments', id)
+    if (!row) throw fail(404, 'Заявка ' + id + ' не найдена')
+    return row
+  }
+
   return {
     store, ledger, dossier, stateReport, packageOf,
+    evaluateForm: body => assess(body, false), saveAssessment: atomic(body => assess(body, true)),
+    updateAssessment: atomic((id, body) => { assessmentOf(id); return assess(body, id) }),
+    assessments: () => store.all('assessments').slice().reverse(), assessment: assessmentOf,
+    emergencyRegistry: () => emergencyRegistry(datasets),
     openClaim: atomic(openClaim), runStep: atomic(runStep), spend: atomic(spend), reset: atomic(reset),
     trace: claimId => trace(claimId),
     claims: () => store.all('claims'), sources: () => store.all('sources'), rules: () => nsaRules,

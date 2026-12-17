@@ -20,9 +20,11 @@ test('Файл для показа автономен и не обращаетс
   assert.ok(!/<link[^>]+href=/i.test(page))
   assert.ok(!/url\(\s*['"]?(https?:|\/\/|fonts\/)/i.test(page))
   assert.ok(!/XMLHttpRequest|import\(/.test(page))
-  // Запросы возможны только к собственному серверу сервиса и только когда страница открыта по HTTP.
+  // Запросы идут к собственному серверу сервиса, когда страница открыта по HTTP, и к архиву Open-Meteo
+  // только по кнопке «Проверить погоду у поля» в разделе «Проверка заявки».
   const fetches = page.match(/\bfetch\([^,)]*/g) ?? []
-  assert.deepEqual(fetches, ["fetch('api/health'", 'fetch(path.replace(/^\\//'])
+  assert.deepEqual(fetches, ["fetch('api/health'", 'fetch(path.replace(/^\\//', 'fetch(archiveUrl(lat'])
+  assert.deepEqual([...new Set(page.match(/https:\/\/[a-z-]+\.open-meteo\.com[^'"]*/g))], ['https://archive-api.open-meteo.com/v1/archive'])
   assert.match(page, /location\.protocol === 'http:' \|\| location\.protocol === 'https:'/)
 })
 

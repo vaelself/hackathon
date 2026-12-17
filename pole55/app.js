@@ -8,6 +8,7 @@ import { createClient } from './client.js'
 import { serviceView } from './service-view.js'
 import { dataView } from './data-view.js'
 import { rulesView } from './rules-view.js'
+import { checkView } from './check-view.js'
 
 const root = document.getElementById('app')
 const tabs = [...document.querySelectorAll('[data-view]')]
@@ -43,6 +44,7 @@ views.extras = extrasView(DATA)
 views.data = dataView(DATA, client)
 views.service = serviceView(DATA, client)
 views.rules = rulesView(DATA, client)
+views.check = checkView(client)
 root.replaceChildren(...tabs.map(tab => views[tab.dataset.view].node))
 
 for (const tab of tabs) tab.addEventListener('click', () => go(tab.dataset.view))
